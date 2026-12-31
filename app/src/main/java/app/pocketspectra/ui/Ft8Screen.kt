@@ -67,7 +67,7 @@ private fun distance(km: Double?, bearing: Int?): String? =
     km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
 
 /**
- * FT8 / FT4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * FT8 / FT4 / MSK144 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
  * with the running time slot, the decoded messages per slot and the stations heard.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -97,8 +97,8 @@ fun Ft8Screen() {
         item {
             ScreenHeader(
                 icon = Icons.Default.Public,
-                title = "FT8 / FT4",
-                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau."),
+                title = "FT8 / FT4 / MSK144",
+                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). MSK144: Meteorscatter ab 6 m. Geräteuhr auf ±1 s genau."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },
@@ -142,7 +142,8 @@ fun Ft8Screen() {
         if (msgs.isEmpty() && stations.isEmpty()) {
             item {
                 Text(
-                    if (active) tr("Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.") else tr("Empfang starten, um Stationen zu sehen"),
+                    if (active && mode == Ft8Mode.MSK144) tr("Noch nichts dekodiert. Eine Meldung erscheint, sobald eine Meteorspur sie herüberträgt; das kann Minuten dauern.")
+                    else if (active) tr("Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.") else tr("Empfang starten, um Stationen zu sehen"),
                     color = TextDim, fontSize = Type.Body,
                 )
             }
@@ -214,7 +215,8 @@ private fun MessageRow(m: Ft8Message) {
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp),
                 )
             }
-            distance(m.distanceKm, m.bearing)?.let { Text(it, color = TextDim, fontSize = Type.Hint, maxLines = 1) }
+            val more = listOfNotNull(distance(m.distanceKm, m.bearing), if (m.ping) tr("Ping bei {0} s", String.format(I18n.locale, "%.1f", m.dt)) else null)
+            if (more.isNotEmpty()) Text(more.joinToString(" · "), color = TextDim, fontSize = Type.Hint, maxLines = 1)
         }
     }
 }

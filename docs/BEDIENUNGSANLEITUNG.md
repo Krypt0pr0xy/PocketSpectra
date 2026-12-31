@@ -306,6 +306,12 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Kurzwelle:** Unter 24 MHz braucht es einen RTL-SDR Blog V4 oder beim V3 „Direct Sampling“ (Einstellungen) und eine lange Drahtantenne. 6 m und 2 m gehen mit jedem Stick.
 - **Grenzen:** Die App empfängt nur. Sehr schwache Signale (unter etwa −18 dB bei FT8) und einige Contest-Meldungen dekodiert sie nicht.
 
+**MSK144** (im selben Bereich, Knopf „MSK144“): Meteorscatter auf 6 m, 4 m, 2 m und 70 cm. Verglühende Meteore hinterlassen für Sekundenbruchteile eine leitende Spur in etwa 100 km Höhe, die ein Signal über 500 bis 2200 km herüberträgt. Die Stationen senden deshalb 15 Sekunden lang dieselbe kurze Meldung, 14-mal in der Sekunde, und wechseln sich danach ab.
+- **Empfang:** Band antippen (Arbeitsfrequenzen der IARU-Region 1: 50,380, 70,230, 144,360 und 432,360 MHz; in Amerika und Asien meist 50,260 MHz, eintippen), „Empfangen“ und Geduld: Meldungen kommen, wenn ein Meteor passt, am ehesten in den frühen Morgenstunden und bei Meteorströmen wie den Perseiden im August. Eine Richtantenne hilft viel.
+- **Anzeige:** Eine Meldung steht weniger als eine Sekunde nach dem Ping da, mit SNR, Tonfrequenz und der Sekunde im Zeitschlitz. Kommt sie im selben Zeitschlitz noch einmal, bleibt ein Eintrag mit dem stärksten Ping.
+- **Kurzmeldungen (Sh):** „&lt;DL1ABC HB9XYZ&gt; R+03“ enthält nur den Rapport und eine Prüfzahl beider Rufzeichen. Die App zeigt sie erst, wenn beide Rufzeichen vorher ganz zu hören waren und die Kurzmeldung zum zweiten Mal kommt; ein Irrtum ist dabei selten, aber möglich.
+- **Grenzen:** Stationen mehr als 200 Hz neben der Frequenz hört die App nicht. Q65, FSK441 und JT65 sind andere Betriebsarten.
+
 **ACARS:** Kurze Textnachrichten zwischen Flugzeugen und Bodenstationen. Alle vier europäischen Kanäle werden gleichzeitig empfangen. Das Suchfeld filtert nach Kennzeichen, Flug oder Text. Das Filter-Symbol an einer Nachricht zeigt nur dieses Flugzeug.
 
 ---

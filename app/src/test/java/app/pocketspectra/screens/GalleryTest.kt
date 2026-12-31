@@ -581,6 +581,27 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g15h_sonden_suche") { app.pocketspectra.ui.SondeScreen() }
     }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
+    @Test fun msk144() {
+        demo()  // nothing runs yet: another mode would start the receiver
+        val old = Radio.ft8Freq.value
+        Radio.setFt8(144_360_000, app.pocketspectra.sdr.Ft8Mode.MSK144)
+        demo(Function.FT8)
+        Radio.ft8.clear()
+        Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.MSK144
+        val now = System.currentTimeMillis()
+        val t = now - now % 15_000 - 45_000
+        Radio.ft8.handle("$t\n6|3.4|1502|CQ OE3KAB JN88\n")
+        Radio.ft8.handle("${t + 15_000}\n-2|1.2|1548|OE3KAB DL1ABC JN48\n")
+        Radio.ft8.handle("${t + 15_000}\n9|11.8|1547|OE3KAB DL1ABC JN48\n3|12.1|1455|CQ SM5ABC JO89\n")
+        Radio.ft8.handle("${t + 30_000}\n12|0.7|1501|DL1ABC OE3KAB R+06\n1|8.9|1503|<DL1ABC OE3KAB> R+06\n")
+        try {
+            shot("g13g_msk144") { app.pocketspectra.ui.Ft8Screen() }
+        } finally {
+            demo()
+            Radio.setFt8(old, app.pocketspectra.sdr.Ft8Mode.FT8)
+            Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.FT8
+        }
+    }
     @Test fun ft8() { demo(Function.FT8); shot("g15h_ft8") { app.pocketspectra.ui.Ft8Screen() } }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     private fun signallingCalls(now: Long): List<app.pocketspectra.sdr.VoiceCall> {

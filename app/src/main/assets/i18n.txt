@@ -6716,12 +6716,12 @@ es Sintonizar
 fr Accorder
 pt Sintonizar
 zh 调谐
-@ Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau.
-en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). Device clock within ±1 s.
-es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). Reloj del dispositivo con ±1 s.
-fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). Horloge de l’appareil à ±1 s.
-pt Modo digital de radioamador: indicativo, locator, relatório em janelas de 15 s (FT8) ou 7,5 s (FT4). Relógio do aparelho com ±1 s.
-zh 业余无线电数字模式：呼号、网格、信号报告，时隙 15 秒（FT8）或 7.5 秒（FT4）。设备时钟误差需在 ±1 秒内。
+@ Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). MSK144: Meteorscatter ab 6 m. Geräteuhr auf ±1 s genau.
+en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). MSK144: meteor scatter from 6 m up. Device clock within ±1 s.
+es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). MSK144: dispersión meteórica desde 6 m. Reloj del dispositivo con ±1 s.
+fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). MSK144 : diffusion météorique à partir de 6 m. Horloge de l’appareil à ±1 s.
+pt Modo digital de radioamador: indicativo, locator, relatório em janelas de 15 s (FT8) ou 7,5 s (FT4). MSK144: dispersão meteórica a partir de 6 m. Relógio do aparelho com ±1 s.
+zh 业余无线电数字模式：呼号、网格、信号报告，时隙 15 秒（FT8）或 7.5 秒（FT4）。MSK144：6 米及更高频段的流星散射。设备时钟误差需在 ±1 秒内。
 @ Nachrichten ({0})
 en Messages ({0})
 es Mensajes ({0})
@@ -6734,6 +6734,12 @@ es Estaciones ({0})
 fr Stations ({0})
 pt Estações ({0})
 zh 电台（{0}）
+@ Noch nichts dekodiert. Eine Meldung erscheint, sobald eine Meteorspur sie herüberträgt; das kann Minuten dauern.
+en Nothing decoded yet. A message appears as soon as a meteor trail carries it over; that can take minutes.
+es Aún no se ha decodificado nada. Un mensaje aparece en cuanto una estela de meteoro lo transporta; puede tardar minutos.
+fr Rien de décodé pour l’instant. Un message apparaît dès qu’une traînée de météore le transporte ; cela peut prendre des minutes.
+pt Nada decodificado ainda. Uma mensagem aparece assim que um rastro de meteoro a transporta; isso pode levar minutos.
+zh 尚未解码任何内容。流星余迹把信号反射过来时才会出现消息，可能需要几分钟。
 @ Noch nichts dekodiert. Die Meldungen erscheinen am Ende jedes Zeitschlitzes.
 en Nothing decoded yet. Messages appear at the end of each time slot.
 es Aún no se ha decodificado nada. Los mensajes aparecen al final de cada intervalo.
@@ -6746,6 +6752,12 @@ es en pausa
 fr en pause
 pt em pausa
 zh 已暂停
+@ Ping bei {0} s
+en Ping at {0} s
+es Ping en {0} s
+fr Ping à {0} s
+pt Ping em {0} s
+zh 回波在第 {0} 秒
 @ Erste Schritte
 en Getting started
 es Primeros pasos

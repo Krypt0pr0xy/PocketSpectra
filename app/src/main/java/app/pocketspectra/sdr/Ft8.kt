@@ -11,11 +11,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
-/** FT8 (15 s time slots) and FT4 (7.5 s), both starting at the full minute UTC. */
-enum class Ft8Mode(val label: String, val slotMs: Long) {
-    FT8("FT8", 15_000),
-    FT4("FT4", 7_500);
+/**
+ * FT8 (15 s time slots) and FT4 (7.5 s), both starting at the full minute UTC, and MSK144 (meteor scatter: stations
+ * take turns every 15 s, a message comes whenever a meteor lets one through). [id] is the engine's number of the mode.
+ */
+enum class Ft8Mode(val label: String, val slotMs: Long, val id: Int) {
+    FT8("FT8", 15_000, 0),
+    FT4("FT4", 7_500, 1),
+    MSK144("MSK144", 15_000, 5);
 
     /** Start (UTC ms) of the slot [nowMs] lies in. */
     fun slotStart(nowMs: Long): Long = nowMs - Math.floorMod(nowMs, slotMs)
@@ -24,15 +29,19 @@ enum class Ft8Mode(val label: String, val slotMs: Long) {
     fun slotProgress(nowMs: Long): Float = Math.floorMod(nowMs, slotMs).toFloat() / slotMs
 }
 
-/** Dial frequencies (USB) of one amateur band; FT4 has none on 160 m. */
-data class Ft8Band(val name: String, val ft8: Long, val ft4: Long?) {
-    fun freq(mode: Ft8Mode): Long? = if (mode == Ft8Mode.FT8) ft8 else ft4
+/** Dial frequencies (USB) of one amateur band; FT4 has none on 160 m, MSK144 only from 6 m up. */
+data class Ft8Band(val name: String, val ft8: Long?, val ft4: Long?, val msk144: Long? = null) {
+    fun freq(mode: Ft8Mode): Long? = when (mode) {
+        Ft8Mode.FT8 -> ft8
+        Ft8Mode.FT4 -> ft4
+        Ft8Mode.MSK144 -> msk144
+    }
 }
 
 /**
  * Standard working frequencies 160 m to 6 m and 2 m: the default frequency list of WSJT-X
  * (models/FrequencyList.cpp, FrequencyList_v2_101, entries for all IARU regions; of the two
- * FT8 frequencies on 6 m the general one).
+ * FT8 frequencies on 6 m the general one). MSK144: the same list, IARU region 1 (Europe, Africa).
  */
 val FT8_BANDS = listOf(
     Ft8Band("160 m", 1_840_000, null),
@@ -44,11 +53,16 @@ val FT8_BANDS = listOf(
     Ft8Band("15 m", 21_074_000, 21_140_000),
     Ft8Band("12 m", 24_915_000, 24_919_000),
     Ft8Band("10 m", 28_074_000, 28_180_000),
-    Ft8Band("6 m", 50_313_000, 50_318_000),
-    Ft8Band("2 m", 144_174_000, 144_170_000),
+    Ft8Band("6 m", 50_313_000, 50_318_000, 50_380_000),
+    Ft8Band("4 m", null, null, 70_230_000),
+    Ft8Band("2 m", 144_174_000, 144_170_000, 144_360_000),
+    Ft8Band("70 cm", null, null, 432_360_000),
 )
 
-/** One decoded message: [time] is the start of its slot, [freq] the audio frequency above the dial frequency. */
+/**
+ * One decoded message: [time] is the start of its slot, [freq] the audio frequency above the dial frequency. [ping]
+ * (MSK144): [dt] is the time within the slot at which the meteor let the message through.
+ */
 data class Ft8Message(
     val time: Long,
     val snr: Int,
@@ -60,6 +74,7 @@ data class Ft8Message(
     val cq: Boolean = false,
     val distanceKm: Double? = null,
     val bearing: Int? = null,
+    val ping: Boolean = false,
 )
 
 /** A station heard in this session. */
@@ -106,6 +121,11 @@ object Ft8Parser {
     private val callRe = Regex("""^([A-Z0-9]{1,4}/)?[A-Z0-9]{0,6}[0-9][A-Z]{1,4}(/[A-Z0-9]{1,4})?$""")
     private val gridRe = Regex("""^[A-R]{2}[0-9]{2}$""")
 
+    // MSK144: the short message "<CALL1 CALL2> R+03", and the one of the European VHF contests
+    // "<CALL1> <CALL2> R 590003 IO91NP" (report, serial number, locator)
+    private val shortRe = Regex("""^<\S+ (\S+)> \S+$""")
+    private val contestRe = Regex("""^<\S+> (<\S+>) (?:R )?5\d{5} ([A-R]{2}[0-9]{2}[A-X]{2})$""")
+
     /** A callsign in full; one known only by its hash comes as "<CALL>", an unknown one as "<...>". */
     private fun call(token: String): String? =
         token.removeSurrounding("<", ">").takeIf { it.length in 3..11 && callRe.matches(it) }
@@ -114,6 +134,8 @@ object Ft8Parser {
     private fun grid(token: String): String? = token.takeIf { gridRe.matches(it) && it != "RR73" }
 
     fun parse(text: String): Parsed {
+        shortRe.find(text)?.let { return Parsed(call(it.groupValues[1]), null, false) }
+        contestRe.find(text)?.let { m -> return call(m.groupValues[1]).let { Parsed(it, m.groupValues[2].takeIf { _ -> it != null }, false) } }
         val t = text.trim().split(' ').filter { it.isNotEmpty() }
         if (t.size !in 2..4) return Parsed(null, null, false)
         val cq = t[0] == "CQ"
@@ -126,8 +148,8 @@ object Ft8Parser {
 }
 
 /**
- * FT8/FT4 reception: the native side collects the audio of the USB receiver per time slot
- * and decodes it with ft8_lib (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
+ * FT8/FT4/MSK144 reception: the native side collects the audio of the USB receiver per time slot
+ * and decodes it with ft8_lib or, for MSK144 and every 0.3 s, its own decoder (Engine.ft8Pump / ft8Decode). This class runs the pump, turns
  * the decoder's lines into messages and keeps the list of stations heard. [clock] is the
  * phone's UTC time: the slots follow it.
  */
@@ -146,14 +168,17 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
     val paused: StateFlow<Boolean> = _paused
     var home: Pair<Double, Double>? = null
         internal set
+    /** What is received; [start] sets it. */
+    internal var mode = Ft8Mode.FT8
     private var job: Job? = null
 
     /** Starts collecting slots; [home] (the phone's position) gives distance and bearing. */
     fun start(mode: Ft8Mode, home: Pair<Double, Double>?) {
         stop()
         this.home = home
+        this.mode = mode
         _slots.value = 0
-        Engine.ft8Start(mode == Ft8Mode.FT4)
+        Engine.ft8Start(mode.id)
         Engine.setAudioTap(true)
         job = scope.launch(Dispatchers.Default) {
             while (isActive) {
@@ -189,7 +214,8 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
 
     /**
      * Takes the text of Engine.ft8Decode: the slot start (UTC ms) in the first line, then
-     * "snr|dt|freq|text" per message. Returns the number of messages, -1 if no slot was decoded.
+     * "snr|dt|freq|text" per message; MSK144: the start of the audio decoded, and dt counts from it.
+     * Returns the number of messages, -1 if no slot was decoded.
      */
     @Synchronized
     internal fun handle(out: String): Int {
@@ -202,26 +228,48 @@ class Ft8Runner(private val scope: CoroutineScope, val clock: () -> Long = Syste
             val p = Ft8Parser.parse(f[3])
             val pos = p.grid?.let(Maidenhead::toLatLon)
             val db = if (pos != null) home?.let { AdsbRunner.distanceBearing(it.first, it.second, pos.first, pos.second) } else null
+            val dt = f[1].toFloatOrNull() ?: 0f
+            val ping = mode == Ft8Mode.MSK144
+            val at = time + (dt * 1000).roundToLong()
+            val slot = if (ping) mode.slotStart(at) else time
             Ft8Message(
-                time, f[0].toIntOrNull() ?: return@mapNotNull null, f[1].toFloatOrNull() ?: 0f, f[2].toFloatOrNull()?.roundToInt() ?: 0,
-                f[3], p.call, p.grid, p.cq, db?.first, db?.second?.roundToInt(),
+                slot, f[0].toIntOrNull() ?: return@mapNotNull null, if (ping) (at - slot) / 1000f else dt, f[2].toFloatOrNull()?.roundToInt() ?: 0,
+                f[3], p.call, p.grid, p.cq, db?.first, db?.second?.roundToInt(), ping,
             )
         }.sortedBy { it.freq }
         if (_paused.value) return msgs.size
-        _messages.value = (msgs + _messages.value).take(MAX_MESSAGES)
+        val new = if (mode == Ft8Mode.MSK144) msgs.filter(::addPing) else msgs
+        if (mode != Ft8Mode.MSK144) _messages.value = (msgs + _messages.value).take(MAX_MESSAGES)
         var list = _stations.value
-        for (m in msgs) {
+        for (m in new) {
             val call = m.call ?: continue
             val old = list.firstOrNull { it.call == call }
             // a message without locator keeps the one heard before
             val st = Ft8Station(
-                call, m.grid ?: old?.grid, time, maxOf(m.snr, old?.bestSnr ?: Int.MIN_VALUE), (old?.count ?: 0) + 1,
+                call, m.grid ?: old?.grid, m.time, maxOf(m.snr, old?.bestSnr ?: Int.MIN_VALUE), (old?.count ?: 0) + 1,
                 m.distanceKm ?: old?.distanceKm, m.bearing ?: old?.bearing,
             )
             list = listOf(st) + list.filter { it.call != call }
         }
         _stations.value = list.take(MAX_STATIONS)
         return msgs.size
+    }
+
+    /**
+     * MSK144: a station sends the same all through its 15 s, and a trail that lasts gives it again every 0.3 s. One entry
+     * per message and slot, with the strongest ping. True: a new one.
+     */
+    private fun addPing(m: Ft8Message): Boolean {
+        val old = _messages.value.firstOrNull { it.ping && it.time == m.time && it.text == m.text }
+        if (old == null) {
+            _messages.value = (listOf(m) + _messages.value).sortedByDescending { it.time }.take(MAX_MESSAGES)
+            return true
+        }
+        if (m.snr > old.snr) {
+            _messages.value = _messages.value.map { if (it === old) m else it }
+            _stations.value = _stations.value.map { if (it.call == m.call) it.copy(bestSnr = maxOf(it.bestSnr, m.snr)) else it }
+        }
+        return false
     }
 
     private companion object {

@@ -677,7 +677,7 @@ object Radio : UsbConnector.Listener {
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
         _ft8Freq.value = prefs.ft8Freq
-        _ft8Mode.value = if (prefs.ft8Ft4) Ft8Mode.FT4 else Ft8Mode.FT8
+        _ft8Mode.value = Ft8Mode.entries.firstOrNull { it.name == prefs.ft8Mode } ?: Ft8Mode.FT8
         _faxFreq.value = prefs.faxFreq
         _rtty.value = prefs.rtty
         _psk.value = prefs.psk
@@ -5185,7 +5185,7 @@ object Radio : UsbConnector.Listener {
         sstv.start()
     }
 
-    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder)
+    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder), MSK144
 
     /** Dial frequency and mode; a running reception goes on with them (another mode starts with a new slot). */
     fun setFt8(freq: Long, mode: Ft8Mode) {
@@ -5193,7 +5193,7 @@ object Radio : UsbConnector.Listener {
         _ft8Freq.value = freq
         _ft8Mode.value = mode
         prefs.ft8Freq = freq
-        prefs.ft8Ft4 = mode == Ft8Mode.FT4
+        prefs.ft8Mode = mode.name
         if (_function.value != Function.FT8) return
         if (modeChanged) ft8.start(mode, ft8.home)
         applyFt8Tuning()

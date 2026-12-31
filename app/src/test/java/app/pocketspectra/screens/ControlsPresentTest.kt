@@ -402,7 +402,7 @@ class ControlsPresentTest {
         decoder("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)  // APRS starts with the spectrum (and its Fokus button) closed
         decoder("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("VDL2"); see("G-12", "VDL2"); see("E-13", "Ganzes Spektrum", icon = true)
-        decoder("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen ("); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("FT8"); see("G-16", "FT8 / FT4 / MSK144"); see("G-51", "MSK144"); see("G-17", "20 m"); see("G-18", "Stationen ("); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
         decoder("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-38", "Spektrum"); see("G-38", "Schrittweise"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)

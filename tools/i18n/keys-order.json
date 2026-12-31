@@ -9350,5 +9350,17 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). MSK144: Meteorscatter ab 6 m. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:101"
+],
+[
+"Noch nichts dekodiert. Eine Meldung erscheint, sobald eine Meteorspur sie herüberträgt; das kann Minuten dauern.",
+"ui/Ft8Screen.kt:145"
+],
+[
+"Ping bei {0} s",
+"ui/Ft8Screen.kt:218"
 ]
 ]

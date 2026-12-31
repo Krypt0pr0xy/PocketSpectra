@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** FT8/FT4 in Kotlin: who sent a message, locator to position, time slots, list of stations heard. */
+/** FT8/FT4/MSK144 in Kotlin: who sent a message, locator to position, time slots, list of stations heard. */
 class Ft8Test {
     private fun p(text: String) = Ft8Parser.parse(text)
 
@@ -71,10 +71,12 @@ class Ft8Test {
     }
 
     @Test fun workingFrequenciesOfTheBands() {
-        assertEquals(11, FT8_BANDS.size)
+        assertEquals(13, FT8_BANDS.size)
         assertEquals(14_074_000L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.FT8))
         assertEquals(7_047_500L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.FT4))
         assertNull(FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FT4))
+        assertEquals(listOf("6 m", "4 m", "2 m", "70 cm"), FT8_BANDS.filter { it.freq(Ft8Mode.MSK144) != null }.map { it.name })
+        assertEquals(144_360_000L, FT8_BANDS.first { it.name == "2 m" }.freq(Ft8Mode.MSK144))
         for (m in Ft8Mode.entries) {
             val f = FT8_BANDS.mapNotNull { it.freq(m) }
             assertEquals("ascending, each once", f.sorted().distinct(), f)
@@ -99,6 +101,37 @@ class Ft8Test {
         // the next slot goes on top
         r.handle("${now + 15_000}\n0|0.2|500|CQ G4ABC IO91\n")
         assertEquals(listOf(now + 15_000, now, now), r.messages.value.map { it.time })
+    }
+
+    @Test fun msk144Messages() {
+        assertEquals(Ft8Parser.Parsed("HB9XYZ", null, false), Ft8Parser.parse("<DL1ABC HB9XYZ> R+03"))
+        assertEquals(Ft8Parser.Parsed("PA3XYZ/P", "IO91NP", false), Ft8Parser.parse("<G4XYZ> <PA3XYZ/P> R 590003 IO91NP"))
+        assertEquals(Ft8Parser.Parsed("G4ABC", "JO22AB", false), Ft8Parser.parse("<...> <G4ABC> 550012 JO22AB"))
+        assertEquals(Ft8Parser.Parsed(null, null, false), Ft8Parser.parse("<PA3XYZ> <...> 550012 JO22AB"))
+    }
+
+    @Test fun pingsOfASlotAreOneEntry() {
+        val r = runner().apply { mode = Ft8Mode.MSK144 }
+        // the start of the audio and the time from there: 13.1 s into the slot
+        assertEquals(1, r.handle("${now + 12_800}\n3|0.3|1502|CQ G4ABC IO91\n"))
+        val a = r.messages.value.single()
+        assertEquals(now, a.time)
+        assertEquals(13.1f, a.dt, 0.001f)
+        assertTrue(a.ping)
+        // the same trail 0.3 s later: stronger counts, weaker does not
+        r.handle("${now + 13_100}\n7|0.2|1501|CQ G4ABC IO91\n")
+        r.handle("${now + 13_400}\n-1|0.2|1500|CQ G4ABC IO91\n")
+        assertEquals(listOf(7), r.messages.value.map { it.snr })
+        assertEquals(13.3f, r.messages.value.single().dt, 0.001f)
+        assertEquals(7, r.stations.value.single().bestSnr)
+        assertEquals(1, r.stations.value.single().count)
+        // over the end of the slot: another entry, on top
+        r.handle("${now + 14_900}\n2|0.3|1500|CQ G4ABC IO91\n5|0.0|1450|CQ OE3KAB JN88\n")
+        assertEquals(listOf(now + 15_000, now, now), r.messages.value.map { it.time })
+        assertEquals(2, r.stations.value.first { it.call == "G4ABC" }.count)
+        // several blocks at once, when the phone was behind: one entry as well
+        r.handle("${now + 30_000}\n2|1.3|1500|CQ SM5ABC JO89\n4|1.6|1501|CQ SM5ABC JO89\n")
+        assertEquals(listOf(4), r.messages.value.filter { it.call == "SM5ABC" }.map { it.snr })
     }
 
     @Test fun heardStations() {
