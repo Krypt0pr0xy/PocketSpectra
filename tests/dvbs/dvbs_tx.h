@@ -28,6 +28,7 @@ inline bool good(const uint8_t* p, uint32_t* k) {
 class S2 {
 public:
     S2(int modcod, bool sh, bool pilots, int rolloff) : m_(modcod), sh_(sh), pil_(pilots), ro_(rolloff) {}
+    uint32_t sent() const { return n_; }
     void frame(std::vector<cf>& out) {
         const auto& mc = dvb::modcod(m_);
         const auto* L = dvb::LdpcCode::get(sh_, mc.rate);
@@ -113,6 +114,7 @@ private:
 class S1 {
 public:
     explicit S1(int rate) : p_(dvb::puncture(rate)) { for (int i = 0; i < 12; i++) fifo_[i].assign((size_t)(17 * i), 0); }
+    uint32_t sent() const { return k_; }
     void packets(int n, std::vector<cf>& out) {
         const float h = (float)std::sqrt(0.5);
         while (n--) {
