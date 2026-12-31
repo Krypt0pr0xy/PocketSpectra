@@ -50,7 +50,7 @@ Für `pass` braucht die App den Standort (Satelliten-Bildschirm).
 | `function` | ja | siehe unten |
 | `mhz` | je nach Funktion | Frequenz in MHz |
 | `modulation` | bei `RADIO` | `WFM` `NFM` `AM` `SAM` `USB` `LSB` `CW` `DSB`; bei `SSTV` freiwillig: `NFM` `USB` `LSB` |
-| `mode` | nein | `DIGIVOICE`: `AUTO` `DMR` `DPMR` `NXDN` `DSTAR` `YSF` `M17`; `FT8`: `FT8` `FT4` |
+| `mode` | nein | `DIGIVOICE`: `AUTO` `DMR` `DPMR` `NXDN` `DSTAR` `YSF` `M17`; `FT8`: `FT8` `FT4` `JS8` |
 | `minutes` | ja | 1 bis 1440 |
 
 | Funktionen | `mhz` |
