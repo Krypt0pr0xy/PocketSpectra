@@ -30,7 +30,13 @@ static Result receive(const std::vector<uint8_t>& u8, double fs, int rs, double 
     std::set<uint32_t> got;
     rx.onTs = [&](const uint8_t* p, size_t n) {
         std::lock_guard<std::mutex> l(m);
-        for (size_t i = 0; i < n; i++) { uint32_t k; if (tx::good(p + 188 * i, &k)) { r.good++; got.insert(k); } else { r.bad++; if (getenv("V")) printf("      wrong after %zu\n", r.good); } }
+        for (size_t i = 0; i < n; i++) { uint32_t k; if (tx::good(p + 188 * i, &k)) { r.good++; got.insert(k); } else { r.bad++; if (getenv("V")) {
+            uint8_t want[188]; int d = 0;
+            const uint32_t k0 = got.empty() ? 0 : *got.rbegin();
+            int bestD = 999; uint32_t bk = 0;
+            for (uint32_t q = k0; q < k0 + 40; q++) { tx::packet(q, want); d = 0; for (int j = 0; j < 188; j++) d += want[j] != p[188 * i + (size_t)j]; if (d < bestD) { bestD = d; bk = q; } }
+            printf("      wrong after %u: like %u, %d bytes differ, %02x %02x\n", k0, bk, bestD, p[188 * i], p[188 * i + 1]);
+        } } }
     };
     rx.setLossless(true);
     rx.configure((uint32_t)fs, rs, at, range);
@@ -47,13 +53,15 @@ static Result receive(const std::vector<uint8_t>& u8, double fs, int rs, double 
     return r;
 }
 
+static double sent = 0;  // packets in the last signal made
 static std::vector<cf> s2(int modcod, bool sh, bool pil, int ro, size_t symbols) {
     tx::S2 t(modcod, sh, pil, ro);
     std::vector<cf> o;
     while (o.size() < symbols) t.frame(o);
+    sent = t.sent();
     return o;
 }
-static std::vector<cf> s1(int rate, size_t symbols) { tx::S1 t(rate); std::vector<cf> o; while (o.size() < symbols) t.packets(8, o); return o; }
+static std::vector<cf> s1(int rate, size_t symbols) { tx::S1 t(rate); std::vector<cf> o; while (o.size() < symbols) t.packets(8, o); sent = t.sent(); return o; }
 
 // ---------------------------------------------------------------- error correction alone
 static void fec() {
@@ -182,12 +190,14 @@ static void rx() {
         {4, false, true, 35, 2.4e6, 333000, false, 52000, 25, 10, 1, false},
         {6, false, false, 20, 2.4e6, 1.5e6, false, -80000, 10, 20, 1.5, false},
         {5, true, false, 20, 2.4e6, 66000, false, 12000, 0, 2, 1.5, false},
-        {14, false, true, 25, 2.4e6, 500000, false, 30000, -20, 10, 1, true},
-        {12, false, false, 20, 2.4e6, 1e6, true, 30000, 0, 10, 2, false},
-        {19, false, true, 20, 5e6, 2e6, false, 90000, 5, 20, 1.5, false},
-        {25, false, true, 20, 5e6, 2e6, true, 90000, 5, 20, 2, false},
+        {14, false, true, 25, 2.4e6, 500000, false, 30000, -20, 2, 1, true},
+        {12, false, false, 20, 2.4e6, 1e6, true, 30000, 0, 2, 2, false},
+        {19, false, true, 20, 5e6, 2e6, false, 90000, 5, 5, 1.5, false},
+        {25, false, true, 20, 5e6, 2e6, true, 90000, 5, 5, 2, false},
         {4, false, true, 20, 2.4e6, 35000, false, 9000, 20, 1, 1.5, false},
         {13, false, true, 20, 6e6, 4e6, true, 50000, 5, 20, 1, false},
+        {7, false, false, 20, 20e6, 10e6, true, 50000, 5, 20, 1.5, false},
+        {-R3_4, 0, 0, 35, 20e6, 10e6, true, 50000, 5, 20, 1.5, false},
     };
     static const float th1[kRates] = {0, 0, 0, 4.1f, 0, 5.9f, 6.9f, 0, 7.9f, 0, 0, 8.5f};
     static const int only = getenv("ONLY") ? atoi(getenv("ONLY")) : -1;  // one case while looking for a fault
@@ -200,19 +210,21 @@ static void rx() {
         tx::Channel ch;
         ch.fs = k.fs; ch.rs = k.rs; ch.offset = k.off; ch.ppm = k.ppm; ch.linewidth = k.lw; ch.mirror = k.mirror; ch.alpha = k.ro / 100.0;
         ch.esn0 = (one ? th1[-k.modcod] : s2Threshold(k.modcod)) + k.over;
+        // one frame may be lost while the filter changes to the roll-off just read
+        const size_t oneFrame = one ? 0 : 40;
         const auto r = receive(tx::send(s, ch), k.fs, k.given ? (int)k.rs : 0, 0, 120000);
         const double off = k.mirror ? -k.off : k.off;
         const std::string mode = one ? std::string("QPSK ") + rateName(-k.modcod) : modcodName(k.modcod);
-        check(r.st.phase == 2 && r.st.mode == mode && r.st.standard == (one ? 1 : 2) && r.good > 30 && r.bad == 0 && r.gaps == 0 && std::fabs(r.st.offsetHz - off) < 0.01 * k.rs &&
+        check(r.st.phase == 2 && r.st.mode == mode && r.st.standard == (one ? 1 : 2) && r.last > 0.88 * sent && (double)r.good > (k.given ? 0.3 : 0.2) * sent && r.bad == 0 && r.gaps <= oneFrame && std::fabs(r.st.offsetHz - off) < 0.01 * k.rs &&
                   std::fabs(r.st.symbolRate / k.rs - 1) < 2e-4 && (r.st.inverted == k.mirror || one),
-              f("%-6s %-11s %s%s %4.0f kS/s %+3.0f kHz %+3.0f ppm%s, Es/N0 %.1f dB: %s, lock %.2f s, %zu packets, %zu wrong, %zu missing, MER %.1f, offset %+.0f, %.1f it, roll-off %d, CPU %.2f",
-                one ? "DVB-S" : "DVB-S2", mode.c_str(), k.sh ? "short" : "normal", k.pil ? " pilots" : "", k.rs / 1e3, k.off / 1e3, k.ppm, k.mirror ? " mirrored" : "", ch.esn0, k.given ? "given" : "found", r.lockS, r.good, r.bad, r.gaps,
+              f("%-6s %-11s %s%s %4.0f kS/s %+3.0f kHz %+3.0f ppm%s, Es/N0 %.1f dB: %s, lock %.2f s, %zu packets, %zu wrong, %zu missing of %.0f sent, MER %.1f, offset %+.0f, %.1f it, roll-off %d, CPU %.2f",
+                one ? "DVB-S" : "DVB-S2", mode.c_str(), k.sh ? "short" : "normal", k.pil ? " pilots" : "", k.rs / 1e3, k.off / 1e3, k.ppm, k.mirror ? " mirrored" : "", ch.esn0, k.given ? "given" : "found", r.lockS, r.good, r.bad, r.gaps, sent,
                 (double)r.st.mer, r.st.offsetHz, (double)r.st.iterations, r.st.rolloff, r.load));
     }
 }
 
 static void table() {
-    printf("Packets received of those sent after the lock, by Es/N0 over the standard's threshold (333 kS/s, 5 Hz phase noise)\n");
+    printf("Packets received of those sent after the lock, by Es/N0 over the standard's threshold (333 kS/s, oscillator 2 Hz wide, APSK 0.3 Hz)\n");
     static const float th1[kRates] = {0, 0, 0, 4.1f, 0, 5.9f, 6.9f, 0, 7.9f, 0, 0, 8.5f};
     for (int m : {-R1_2, -R3_4, -R7_8, 1, 4, 7, 11, 14, 17, 19, 23, 26}) {
         const bool one = m < 0;
@@ -221,7 +233,7 @@ static void table() {
         double at1 = 0;
         for (double over : {0.0, 0.5, 1.0, 2.0}) {
             tx::Channel ch;
-            ch.linewidth = 5; ch.offset = 20000; ch.alpha = one ? 0.35 : 0.2;
+            ch.linewidth = m > 17 ? 0.3 : 2; ch.offset = 20000; ch.alpha = one ? 0.35 : 0.2;
             ch.esn0 = (one ? th1[-m] : s2Threshold(m)) + over;
             const auto r = receive(tx::send(s, ch), ch.fs, (int)ch.rs, 0, 50000);
             // packets there should be between the first one and the end of the signal

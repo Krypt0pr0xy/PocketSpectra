@@ -143,11 +143,10 @@ void DvbFront::feed(const cf* in, size_t n, std::vector<cf>& out) {
             const double most = 5e-7 * rs_ * (double)m * rs_ / fs_;  // 5e-7 of the symbol rate a symbol
             ch_.setHz(hz + std::max(-most, std::min(most, target_ - hz)));
         }
-        if (ch_.hz() != hz0_) {
-            const double w = 2 * M_PI * (ch_.hz() - hz0_) / fs_ * (double)m;
-            back_ *= cf((float)std::cos(w), (float)std::sin(w));
-            back_ /= std::abs(back_);
-        }
+        // what the mixer was moved, a symbol
+        const double w = 2 * M_PI * (ch_.hz() - hz0_) / rs_;
+        const cf turn((float)std::cos(w), (float)std::sin(w));
+        back_ /= std::abs(back_);
         alignas(32) float px[Channel::kBlock], py[Channel::kBlock];
         const size_t pn = ch_.feed(in + at, m, px, py);
         room(mi, mn_ + pn); room(mq, mn_ + pn);
@@ -173,6 +172,7 @@ void DvbFront::feed(const cf* in, size_t n, std::vector<cf>& out) {
                 st -= step_ * kp_ * e;
                 prev_ = z;
                 out.push_back(z * back_);
+                back_ *= turn;
             } else mid_ = z;
             half_ = !half_;
             mpos_ += st;
@@ -306,7 +306,7 @@ inline float wrapPi(float a) { return a - 2 * (float)M_PI * std::round(a / (2 * 
 void S2Demod::reset(double rs) {
     rs_ = rs;
     b_.clear(); peaks_.clear();
-    track_ = false; scanned_ = 0; f_ = 0; fN_ = 0; pls_ = -1; miss_ = 0; n0_ = 0; q_ = 1; snrDb_ = merDb_ = 0;
+    track_ = false; scanned_ = 0; f_ = 0; fN_ = 0; pls_ = -1; miss_ = 0; n0_ = 0; q_ = 4; snrDb_ = merDb_ = 0;
     points.clear();
 }
 
@@ -407,7 +407,7 @@ bool S2Demod::hunt() {
                     track_ = true;
                     miss_ = 0;
                     pls_ = p.pls;
-                    q_ = 1;
+                    q_ = 4;
                     n0_ = 0;
                     peaks_.clear();
                     return true;
@@ -613,7 +613,8 @@ void S2Demod::frame(size_t len, int pls) {
 
     // Phase over the frame: a Kalman filter forwards from this header and one backwards from the
     // next, on blocks of symbols decided with the phase predicted for them, then the two combined.
-    constexpr size_t B = 60;
+    // Points closer together bear less turning within a block.
+    const size_t B = mc.bits < 4 ? 60 : 30;
     struct Blk { size_t at, n; int knot; };
     std::vector<Blk> bl;
     bl.push_back({0, 90, 0});
@@ -664,7 +665,7 @@ void S2Demod::frame(size_t len, int pls) {
     };
     // Phase noise allowed: an LNB's oscillator taken as a few hertz wide, scaled by what the
     // measured phases show (q_)
-    const double qp = 2 * M_PI * 2.0 / rs_ * q_, qf = qp * 1e-7;  // per symbol; rad^2 and (rad/symbol)^2
+    double qp = 0, qf = 0;  // per symbol; rad^2 and (rad/symbol)^2
     const size_t nb = bl.size();
     struct St { float ph, p; };
     std::vector<St> fw(nb), bw(nb);
@@ -674,6 +675,7 @@ void S2Demod::frame(size_t len, int pls) {
     auto pass = [&](bool fwd, std::vector<St>& o) {
         const size_t first = fwd ? 0 : nb - 1;
         const auto& k0 = kn[fwd ? 0 : kn.size() - 1];
+        const float slip = mc.bits == 2 ? 0.7f : mc.bits == 3 ? 0.36f : 0.24f;
         double ph = std::arg(k0.z), w = 0;
         double p00 = 1 / (2 * gam * (double)k0.n), p01 = 0, p11;
         // without pilots the frequency comes from the frames before; its error shrinks as they pass
@@ -693,6 +695,8 @@ void S2Demod::frame(size_t len, int pls) {
             if (b.knot >= 0) {
                 z = wrapPi(std::arg(kn[(size_t)b.knot].z) - (float)ph);
                 r = 1 / (2 * gam * (double)b.n);
+                // off by near a symmetry of the constellation: slipped since the last pilots, start again from here
+                if (std::fabs(z) > slip && z * z > 9 * r) { ph += z; p00 = r; p01 = 0; o[i] = {(float)ph, (float)p00}; continue; }
             } else {
                 const auto v = look(b, (float)ph, (float)w);
                 z = std::arg(v.first);
@@ -709,12 +713,18 @@ void S2Demod::frame(size_t len, int pls) {
             o[i] = {(float)ph, (float)p00};
         }
     };
-    pass(true, fw);
-    pass(false, bw);
-    if (innN > 10) {
+    for (int again = 0; again < 3; again++) {
+        qp = 2 * M_PI * 2.0 / rs_ * q_; qf = qp * 1e-7;
+        inn = innS = 0; innN = 0;
+        pass(true, fw);
+        pass(false, bw);
+        if (innN <= 10) break;
+        // slipping hides noise from this measure, so upwards fast, and the same frame once more
         const double ratio = inn / innS;
-        q_ *= (float)(ratio > 1.15 ? 1.4 : ratio < 1.0 ? 0.85 : 1.0);
-        q_ = std::max(0.02f, std::min(300.f, q_));
+        const bool up = ratio > 1.3 && q_ < 100;
+        q_ *= (float)(up ? 2.5 : ratio > 1.1 ? 1.3 : ratio < 0.95 ? 0.85 : 1.0);
+        q_ = std::max(3.f, std::min(300.f, q_));
+        if (!up) break;
     }
     // where the two disagree by a symmetry of the constellation, one of them slipped in between:
     // forwards holds up to the least certain block, backwards from there
@@ -846,8 +856,8 @@ bool S1Demod::acquire() {
 
 void S1Demod::carrier(const cf* s, size_t n) {
     // second order, decision directed; bandwidth by the symbol rate: an LNB's phase noise needs a
-    // few hundred hertz, a fast signal gets there with a narrower loop
-    const double bn = std::max(1.5e-3, std::min(8e-3, 300 / rs_)), th = bn / 1.06, z = 0.707;
+    // thousand hertz or so, a fast signal gets there with a narrower loop
+    const double bn = std::max(2e-3, std::min(1e-2, 1500 / rs_)), th = bn / 1.06, z = 0.707;
     const double kp = 4 * z * th, ki = 4 * th * th;
     const float hs = std::sqrt(0.5f);
     double de = 0, dp = 0;
