@@ -55,7 +55,7 @@ Für `pass` braucht die App den Standort (Satelliten-Bildschirm).
 
 | Funktionen | `mhz` |
 |---|---|
-| `RADIO` `PAGER` `ISM` (Sensoren) `APRS` `SONDE` `DIGIVOICE` `TETRA` `TETRAPOL` `P25` `MPT1327` `FT8` `SSTV` `FAX` `RTTY` `PSK` `NAVTEX` | Pflicht |
+| `RADIO` `PAGER` `ISM` (Sensoren) `APRS` `SONDE` `DIGIVOICE` `TETRA` `TETRAPOL` `P25` `MPT1327` `FT8` `SSTV` `FAX` `RTTY` `PSK` `MFSK` `NAVTEX` | Pflicht |
 | `ADSB` `DAB` `AIS` `ACARS` `VDL2` `LORA` `DCF77` | keine, die Funktion kennt ihre Frequenzen |
 
 ## Schritt mit einem Satelliten
