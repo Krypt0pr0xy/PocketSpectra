@@ -256,6 +256,31 @@ class ControlsPresentTest {
         done()
     }
 
+    /** D-20: P25 phase 2 names the time slot of a call and the site its scrambling belongs to, or says why nothing can be read. */
+    @Test fun p25Phase2ShowsSlotAndSite() {
+        start(Function.DIGIVOICE, Demod.NFM, 1)
+        val now = System.currentTimeMillis()
+        val p = app.pocketspectra.sdr.VoiceMode.P25
+        set(Radio, "_voiceMode", p)
+        set(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(p, now - 3_000, slot = 2, colorCode = 0x3A1, source = "2620001", target = "4711", freq = 855_000_000),
+        ))
+        set(Radio.voice, "_p25Phase2", app.pocketspectra.sdr.P25Phase2(true, 0xBEE00, 0x4A2, 0x3A1, now))
+        compose.waitForIdle()
+        see("D-20", "TG 4711")
+        see("D-20", "Zeitschlitz 2")
+        see("D-20", "P25 Phase 2")
+        see("D-20", "WACN BEE00")
+        see("D-20", "System 4A2")
+        set(Radio.voice, "_p25Phase2", app.pocketspectra.sdr.P25Phase2(false, 0, 0, 0, now))
+        compose.waitForIdle()
+        see("D-20", "Signal erkannt, noch nicht lesbar")
+        set(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
+        set(Radio.voice, "_p25Phase2", null)
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
+        done()
+    }
+
     /** D-12: NXDN shows who talks with the RAN, encrypted calls marked; a control channel shows its site. */
     @Test fun nxdnShowsCallAndSite() {
         start(Function.DIGIVOICE, Demod.NFM, 1)

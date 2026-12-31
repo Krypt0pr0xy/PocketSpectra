@@ -9362,5 +9362,21 @@
 [
 "P25 (Phase 1): Sprechgruppe, Kennungen und Sprache.",
 "ui/DigitalVoiceScreen.kt:117"
+],
+[
+"P25 (Phase 1 und 2): Sprechgruppe, Kennungen und Sprache.",
+"ui/DigitalVoiceScreen.kt:119"
+],
+[
+"Kennungen des Netzes, aus dem Signal selbst errechnet; mit ihnen ist es verwürfelt.",
+"ui/DigitalVoiceScreen.kt:555"
+],
+[
+"Signal erkannt, noch nicht lesbar",
+"ui/DigitalVoiceScreen.kt:557"
+],
+[
+"Phase 2 ist mit WACN, System und NAC des Netzes verwürfelt. Die App errechnet sie aus dem Signal, sobald genug davon sauber ankommt; bei schwachem Empfang gelingt das nicht.",
+"ui/DigitalVoiceScreen.kt:559"
 ]
 ]

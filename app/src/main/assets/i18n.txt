@@ -5815,12 +5815,12 @@ es M17: indicativo, texto, posición y voz.
 fr M17 : indicatif, texte, position et voix.
 pt M17: indicativo, texto, posição e voz.
 zh M17：呼号、文本、位置和语音。
-@ P25 (Phase 1): Sprechgruppe, Kennungen und Sprache.
-en P25 (phase 1): talk group, IDs and voice.
-es P25 (fase 1): grupo de conversación, identificadores y voz.
-fr P25 (phase 1) : groupe de conversation, identifiants et voix.
-pt P25 (fase 1): grupo de conversação, identificadores e voz.
-zh P25（第 1 阶段）：通话组、标识和语音。
+@ P25 (Phase 1 und 2): Sprechgruppe, Kennungen und Sprache.
+en P25 (phase 1 and 2): talk group, IDs and voice.
+es P25 (fase 1 y 2): grupo de conversación, identificadores y voz.
+fr P25 (phase 1 et 2) : groupe de conversation, identifiants et voix.
+pt P25 (fase 1 e 2): grupo de conversação, identificadores e voz.
+zh P25（第 1 和第 2 阶段）：通话组、标识和语音。
 @ Gespräch läuft
 en Call in progress
 es Llamada en curso
@@ -6175,6 +6175,24 @@ es Trunking NXDN: sitio según las difusiones. La app no sigue los canales de tr
 fr Réseau à ressources partagées NXDN : site d’après les diffusions. L’appli ne suit pas les canaux de trafic.
 pt Trunking NXDN: local a partir das difusões. O app não segue os canais de tráfego.
 zh NXDN 集群：站点来自广播信息。应用不会跟随业务信道。
+@ Kennungen des Netzes, aus dem Signal selbst errechnet; mit ihnen ist es verwürfelt.
+en The network's identifiers, worked out from the signal itself; they are what it is scrambled with.
+es Identificadores de la red, calculados a partir de la propia señal; con ellos está aleatorizada.
+fr Identifiants du réseau, calculés à partir du signal lui-même ; c’est avec eux qu’il est embrouillé.
+pt Identificadores da rede, calculados a partir do próprio sinal; é com eles que está embaralhado.
+zh 网络标识，由信号本身推算得出；信号就是用它们加扰的。
+@ Signal erkannt, noch nicht lesbar
+en Signal detected, not readable yet
+es Señal detectada, aún no legible
+fr Signal détecté, pas encore lisible
+pt Sinal detetado, ainda não legível
+zh 已检测到信号，尚无法读取
+@ Phase 2 ist mit WACN, System und NAC des Netzes verwürfelt. Die App errechnet sie aus dem Signal, sobald genug davon sauber ankommt; bei schwachem Empfang gelingt das nicht.
+en Phase 2 is scrambled with the network's WACN, system and NAC. The app works them out from the signal as soon as enough of it arrives cleanly; with weak reception this does not succeed.
+es La fase 2 está aleatorizada con el WACN, el sistema y el NAC de la red. La app los calcula a partir de la señal en cuanto llega limpia una parte suficiente; con recepción débil no lo consigue.
+fr La phase 2 est embrouillée avec le WACN, le système et le NAC du réseau. L’app les calcule à partir du signal dès qu’une part suffisante arrive proprement ; en cas de réception faible, elle n’y parvient pas.
+pt A fase 2 está embaralhada com o WACN, o sistema e o NAC da rede. A app calcula-os a partir do sinal assim que uma parte suficiente chega limpa; com receção fraca não consegue.
+zh 第 2 阶段用网络的 WACN、系统和 NAC 加扰。只要收到足够多的干净信号，应用就会从中推算出这些值；信号弱时则无法做到。
 @ Ruhekanal LSN {0}: Relais {1}, Zeitschlitz {2}
 en Rest channel LSN {0}: repeater {1}, time slot {2}
 es Canal de reposo LSN {0}: repetidor {1}, intervalo {2}

@@ -50,6 +50,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Digitale Sprache
         - Betriebsart ▾: Auto · DMR · dPMR · NXDN · D-STAR · YSF · M17 · P25
         - Auto: gefundene Betriebsart („Auto · DMR“); TETRA, TETRA DMO, Tetrapol, P25-Steuerkanal nur erkannt → Netzanzeige öffnen
+        - P25: bei Phase 2 Karte mit WACN, System, NAC oder „Signal erkannt, noch nicht lesbar“
         - Filter
         - Rauschsperre
         - Kanalsuche (mit fester Betriebsart)

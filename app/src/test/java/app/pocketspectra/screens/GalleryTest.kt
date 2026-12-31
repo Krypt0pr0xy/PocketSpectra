@@ -110,6 +110,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.DMR)
         setFlow(Radio.voice, "_found", null)
         setFlow(Radio.voice, "_nxdnSite", null)
+        setFlow(Radio.voice, "_p25Phase2", null)
         setFlow(Radio, "_toneHeard", app.pocketspectra.sdr.ToneHeard())
         setFlow(Radio, "_cw", app.pocketspectra.sdr.CwState())
         setFlow(Radio, "_toneSystems", emptySet<app.pocketspectra.sdr.ToneSystem>())
@@ -639,6 +640,30 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             androidx.compose.foundation.layout.Column(
                 Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             ) { app.pocketspectra.ui.VoiceChoiceMenu(app.pocketspectra.sdr.VoiceChoice.P25, null, 439_000_000L); calls.forEach { app.pocketspectra.ui.CallCard(it, highlight = it.running) } }
+        }
+    }
+    // P25 phase 2: read with the site's values (a call in each time slot, one encrypted), and a signal that cannot be read yet
+    @Test fun digitalVoiceP25Phase2() {
+        demo(Function.DIGIVOICE)
+        val now = System.currentTimeMillis()
+        val p = app.pocketspectra.sdr.VoiceMode.P25
+        setFlow(Radio, "_voiceMode", p)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.P25)
+        setFlow(Radio, "_voiceFreq", 855_012_500L)
+        val calls = listOf(
+            app.pocketspectra.sdr.VoiceCall(p, now - 7_000, slot = 1, source = "2620001", target = "10100", colorCode = 0x3A1, freq = 855_012_500),
+            app.pocketspectra.sdr.VoiceCall(p, now - 9_000, slot = 2, source = "2620007", target = "10200", colorCode = 0x3A1, encrypted = true, freq = 855_012_500),
+            app.pocketspectra.sdr.VoiceCall(p, now - 60_000, now - 48_000, slot = 2, source = "2620003", target = "10100", colorCode = 0x3A1, info = "Notruf", freq = 855_012_500),
+        )
+        shot("g13i_p25_phase2") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                app.pocketspectra.ui.VoiceChoiceMenu(app.pocketspectra.sdr.VoiceChoice.P25, null, 855_012_500L)
+                app.pocketspectra.ui.P25Phase2Card(app.pocketspectra.sdr.P25Phase2(true, 0xBEE00, 0x4A2, 0x3A1, now))
+                calls.forEach { app.pocketspectra.ui.CallCard(it, highlight = it.running) }
+                app.pocketspectra.ui.P25Phase2Card(app.pocketspectra.sdr.P25Phase2(false, 0, 0, 0, now))
+            }
         }
     }
     // M17: a running voice call with text and position, a repeated stream, a voice + data call, a packet, an encrypted one

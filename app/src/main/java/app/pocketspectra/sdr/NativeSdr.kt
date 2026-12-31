@@ -130,7 +130,8 @@ object NativeSdr {
      * D-STAR: S|V/H/E|MY|suffix|UR|RPT1|RPT2|latitude|longitude|text
      * System Fusion: Y|V/H/E|source|destination|downlink|uplink|data type|call mode|DG-ID
      * M17: M|V/H/E|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
-     * P25: A|V/H/E|NAC|caller|talk group or called unit|group|encrypted|emergency
+     * P25: A|V/H/E|NAC|caller|talk group or called unit|group|encrypted|emergency|time slot (phase 2; 0: phase 1)
+     * P25 phase 2: T|1 not readable, 2 read|WACN|system ID|NAC
      * NXDN: N|V/H/E|RAN|source|destination|group|encrypted|EFR  NXDN control channel: Q|RAN|category|system code|site code
      */
     external fun digitalVoicePoll(): String

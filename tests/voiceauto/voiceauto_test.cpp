@@ -23,6 +23,7 @@
 #include "p25_tx.h"
 #include "p25_ldus.h"
 #include "p25_voice.h"
+#include "p25p2_tx.h"
 #include "tetrapol_tx.h"
 #include "tetra_dmo_tx.h"
 #include "voice_auto.h"
@@ -61,7 +62,7 @@ struct Heard {
 // was found as in the app
 // each: called after every block (i = its first byte) to act as the app does (retune, set the filter)
 static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool narrowPath = true,
-                    const std::function<void(DstarDecoder&, YsfDecoder&, P25VoiceDecoder&, VoiceAuto&)>& sinks = nullptr,
+                    const std::function<void(DstarDecoder&, YsfDecoder&, P25VoiceDecoder&, P25Phase2Decoder&, VoiceAuto&)>& sinks = nullptr,
                     const std::function<void(AnalogRx&, VoiceAuto&, size_t)>& each = nullptr) {
     AudioOut ao;
     AnalogRx rx(ao);
@@ -72,6 +73,7 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
     TetrapolDecoder tp;
     P25Decoder p25;
     P25VoiceDecoder p25v;
+    P25Phase2Decoder p25p2;
     VoiceAuto va;
     va.setNarrowPathForTest(narrowPath);
     rx.setInputRate(AnalogRx::kNarrowRate);
@@ -81,9 +83,9 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
     rx.setSquelch(-200.f);
     VoiceAuto::Decoders d;
     d.dmr = &rx.dmr; d.dpmr = &rx.dpmr; d.nxdn48 = &rx.nxdn; d.nxdn96 = &rx.nxdnHi;
-    d.dstar = &ds; d.ysf = &ys; d.m17 = &m17; d.tetra = &te; d.tetrapol = &tp; d.p25 = &p25; d.p25Voice = &p25v;
+    d.dstar = &ds; d.ysf = &ys; d.m17 = &m17; d.tetra = &te; d.tetrapol = &tp; d.p25 = &p25; d.p25Voice = &p25v; d.p25Phase2 = &p25p2;
     va.start(mask, d);
-    if (sinks) sinks(ds, ys, p25v, va);
+    if (sinks) sinks(ds, ys, p25v, p25p2, va);
     rx.setVoiceAuto([&](const cf* pre, const cf* chan, const float* disc, size_t n, int hz, bool carrier) { va.feed(pre, chan, disc, n, hz, carrier); },
                     [&](int k) { return va.plays(k); }, [&] { return va.fm(); });
     Heard h;
@@ -127,7 +129,7 @@ static Heard listen(const std::vector<uint8_t>& cu8, unsigned mask = kAuto, bool
         h.events[VoiceAuto::Dstar] += ds.poll().size();
         h.events[VoiceAuto::Ysf] += ys.poll().size();
         h.events[VoiceAuto::M17] += m17.poll().size();
-        h.events[VoiceAuto::P25Voice] += p25v.poll().size();
+        h.events[VoiceAuto::P25Voice] += p25v.poll().size() + p25p2.poll().size();
     }
     for (float v : ao.L) h.peak = std::max(h.peak, std::fabs(v));
     h.seconds = (double)cu8.size() / 2 / kFs;
@@ -180,6 +182,22 @@ static std::vector<double> p25VoiceDev() {
             d.push_back((uint8_t)(v & 3));
         }
     return p25tx::c4fm(d, kFs);
+}
+// phase 2: a call in one time slot; not a constant envelope, so as I/Q
+static std::vector<uint8_t> p25Phase2Iq(float noise, std::mt19937& g) {
+    P25P2Tx t(0xBEE00, 0x4A2, 0x3A1);
+    t.begin(0, 0x80, 0, t.speech(180));
+    t.run(100);
+    const auto x = t.signal();
+    std::normal_distribution<float> nd(0, noise);
+    std::vector<uint8_t> cu8;
+    const size_t up = kFs / 48000;
+    for (size_t i = 0; i < x.size() * up; i++) {
+        const float r = (float)(i % up) / (float)up;
+        const auto z = 0.6f * (x[i / up] * (1 - r) + x[std::min(i / up + 1, x.size() - 1)] * r) * std::polar(1.f, (float)(2 * M_PI * std::fmod((double)kOff * (double)i / kFs, 1.0)));
+        for (float v : {z.real(), z.imag()}) cu8.push_back((uint8_t)std::clamp((int)lrint(127.4 + 100 * (v + nd(g))), 0, 255));
+    }
+    return cu8;
 }
 static std::vector<double> tetrapolDev() {
     tptx::ControlChannel cc;
@@ -368,6 +386,7 @@ static std::vector<Sig> voiceSignals(const std::vector<std::string>& dmrFiles, f
     sigs.push_back({"M17", fmIq(netid::m17Dev(rng), 0, noise, rng), VoiceAuto::M17, -1});
     std::mt19937 own(12);  // its own generator: the random signals of the tests behind stay what they were
     sigs.push_back({"P25", fmIq(p25VoiceDev(), 0, noise, own), VoiceAuto::P25Voice, -1});
+    sigs.push_back({"P25 Phase 2", p25Phase2Iq(noise, own), VoiceAuto::P25Voice, -1});
     return sigs;
 }
 
@@ -408,10 +427,11 @@ static void dvSpeech(const std::vector<std::string>& dmrFiles) {
             if (first) c[i].firsts++;
             if (va.state().kind != kind) c[i].wrong++;  // played while another mode won or none
         };
-        listen(s.iq, kAuto, true, [&](DstarDecoder& ds, YsfDecoder& ys, P25VoiceDecoder& p25v, VoiceAuto& va) {
+        listen(s.iq, kAuto, true, [&](DstarDecoder& ds, YsfDecoder& ys, P25VoiceDecoder& p25v, P25Phase2Decoder& p25p2, VoiceAuto& va) {
             ds.setVoiceSink([&](const char[4][24], bool first) { take(va, 0, VoiceAuto::Dstar, first); });
             ys.setVoiceSink([&](const YsfDecoder::Voice& v) { take(va, 1, VoiceAuto::Ysf, v.first); });
             p25v.setVoiceSink([&](const char[8][23], bool first) { take(va, 2, VoiceAuto::P25Voice, first); });
+            p25p2.setVoiceSink([&](int, const char[4][24], bool first) { take(va, 2, VoiceAuto::P25Voice, first); });
         });
         printf("   %-26s D-STAR %d / %d, YSF %d / %d, P25 %d / %d\n", s.name.c_str(), c[0].played, c[0].held, c[1].played, c[1].held, c[2].played, c[2].held);
         for (int i = 0; i < 3; i++) {
@@ -932,11 +952,11 @@ static void cost(const std::vector<std::string>& dmrFiles) {
         rx.setOffset(kOff);
         rx.setDemod(Demod::NFM, 12500);
         rx.setSquelch(-200.f);
-        DstarDecoder ds; YsfDecoder ys; M17Decoder m17; TetraDecoder te; TetrapolDecoder tp; P25Decoder p25; P25VoiceDecoder p25v;
+        DstarDecoder ds; YsfDecoder ys; M17Decoder m17; TetraDecoder te; TetrapolDecoder tp; P25Decoder p25; P25VoiceDecoder p25v; P25Phase2Decoder p25p2;
         if (va) {
             VoiceAuto::Decoders d;
             d.dmr = &rx.dmr; d.dpmr = &rx.dpmr; d.nxdn48 = &rx.nxdn; d.nxdn96 = &rx.nxdnHi;
-            d.dstar = &ds; d.ysf = &ys; d.m17 = &m17; d.tetra = &te; d.tetrapol = &tp; d.p25 = &p25; d.p25Voice = &p25v;
+            d.dstar = &ds; d.ysf = &ys; d.m17 = &m17; d.tetra = &te; d.tetrapol = &tp; d.p25 = &p25; d.p25Voice = &p25v; d.p25Phase2 = &p25p2;
             va->start(kAuto, d);
             rx.setVoiceAuto([&](const cf* pre, const cf* chan, const float* disc, size_t n, int hz, bool carrier) { va->feed(pre, chan, disc, n, hz, carrier); },
                             [&](int k) { return va->plays(k); }, [&] { return va->fm(); });
