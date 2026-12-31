@@ -95,7 +95,7 @@ en {0} – reconnecting automatically (attempt {1}) …
 es {0} – reconectando automáticamente (intento {1}) …
 fr {0} – reconnexion automatique (tentative {1}) …
 pt {0} – reconectando automaticamente (tentativa {1}) …
-zh {0} – 正在自动重新连接（第 {1} 次尝试）…
+zh {0} – 正在自动重新连接（第 {1} 次尝试） …
 @ {0} – verbinde automatisch neu …
 en {0} – reconnecting automatically …
 es {0} – reconectando automáticamente …
@@ -445,61 +445,61 @@ en CB radio channels
 es Canales de CB
 fr Canaux CB
 pt Canais de CB
-zh CB 频道
+zh CB 信道
 @ Kanäle 1–80 nach deutscher Zuteilung (26,565–27,405 MHz)
 en Channels 1–80 as allocated in Germany (26.565–27.405 MHz)
 es Canales 1–80 según la asignación alemana (26,565–27,405 MHz)
 fr Canaux 1–80 selon l’attribution allemande (26,565–27,405 MHz)
 pt Canais 1–80 segundo a atribuição alemã (26,565–27,405 MHz)
-zh 德国分配的 1–80 频道（26.565–27.405 MHz）
+zh 德国分配的 1–80 信道（26.565–27.405 MHz）
 @ PMR446-Kanäle
 en PMR446 channels
 es Canales PMR446
 fr Canaux PMR446
 pt Canais PMR446
-zh PMR446 频道
+zh PMR446 信道
 @ Kanäle 1–16 (446,00625–446,19375 MHz)
 en Channels 1–16 (446.00625–446.19375 MHz)
 es Canales 1–16 (446,00625–446,19375 MHz)
 fr Canaux 1–16 (446,00625–446,19375 MHz)
 pt Canais 1–16 (446,00625–446,19375 MHz)
-zh 1–16 频道（446.00625–446.19375 MHz）
+zh 1–16 信道（446.00625–446.19375 MHz）
 @ Freenet-Kanäle
 en Freenet channels
 es Canales Freenet
 fr Canaux Freenet
 pt Canais Freenet
-zh Freenet 频道
+zh Freenet 信道
 @ Kanäle 1–6 (149,025–149,0875 MHz)
 en Channels 1–6 (149.025–149.0875 MHz)
 es Canales 1–6 (149,025–149,0875 MHz)
 fr Canaux 1–6 (149,025–149,0875 MHz)
 pt Canais 1–6 (149,025–149,0875 MHz)
-zh 1–6 频道（149.025–149.0875 MHz）
+zh 1–6 信道（149.025–149.0875 MHz）
 @ LPD-Kanäle (433 MHz)
 en LPD channels (433 MHz)
 es Canales LPD (433 MHz)
 fr Canaux LPD (433 MHz)
 pt Canais LPD (433 MHz)
-zh LPD 频道（433 MHz）
+zh LPD 信道（433 MHz）
 @ Kanäle 1–69 (433,075–434,775 MHz)
 en Channels 1–69 (433.075–434.775 MHz)
 es Canales 1–69 (433,075–434,775 MHz)
 fr Canaux 1–69 (433,075–434,775 MHz)
 pt Canais 1–69 (433,075–434,775 MHz)
-zh 1–69 频道（433.075–434.775 MHz）
+zh 1–69 信道（433.075–434.775 MHz）
 @ Seefunk-Kanäle
 en Marine channels
 es Canales marítimos
 fr Canaux marine
 pt Canais marítimos
-zh 海事频道
+zh 海事信道
 @ UKW-Kanäle mit der Frequenz, die man hört (Küstenfunk bei Duplex), AIS
 en VHF channels at the frequency you hear (coast station for duplex), AIS
 es Canales VHF en la frecuencia que se oye (estación costera en dúplex), AIS
 fr Canaux VHF à la fréquence entendue (station côtière en duplex), AIS
 pt Canais VHF na frequência que se ouve (estação costeira em duplex), AIS
-zh VHF 频道按收听到的频率标注（双工时为岸台频率），AIS
+zh VHF 信道按收听到的频率标注（双工时为岸台频率），AIS
 @ DX-Spots
 en DX spots
 es Spots DX
@@ -517,13 +517,13 @@ en Ch16 distress and calling
 es C16 socorro y llamada
 fr C16 détresse et appel
 pt C16 socorro e chamada
-zh 16 频道 遇险和呼叫
+zh 16 信道 遇险和呼叫
 @ K70 DSC (digitaler Selektivruf)
 en Ch70 DSC (digital selective calling)
 es C70 LSD (llamada selectiva digital)
 fr C70 ASN (appel sélectif numérique)
 pt C70 DSC (chamada seletiva digital)
-zh 70 频道 DSC（数字选择性呼叫）
+zh 70 信道 DSC（数字选择性呼叫）
 @ Rundfunk
 en Broadcast
 es Radiodifusión
@@ -5358,7 +5358,7 @@ en PTB time signal (Mainflingen, 77.5 kHz): time, date, announcements.
 es Señal horaria de la PTB (Mainflingen, 77,5 kHz): hora, fecha, avisos.
 fr Signal horaire de la PTB (Mainflingen, 77,5 kHz) : heure, date, annonces.
 pt Sinal horário da PTB (Mainflingen, 77,5 kHz): hora, data, avisos.
-zh PTB 授时信号（Mainflingen，77.5 kHz）：时间、日期、预告。
+zh PTB 授时信号（美因弗林根，77.5 kHz）：时间、日期、预告。
 @ Empfangen
 en Receive
 es Recibir
@@ -5700,7 +5700,7 @@ en Without digital radio, Auto plays the channel as analogue FM.
 es Sin radio digital, Auto reproduce el canal como FM analógica.
 fr Sans radio numérique, Auto diffuse le canal en FM analogique.
 pt Sem rádio digital, o Auto reproduz o canal como FM analógico.
-zh 没有数字通信时，自动模式按模拟 FM 播放该频道。
+zh 没有数字通信时，自动模式按模拟 FM 播放该信道。
 @ Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.
 en Digital voice: DMR repeaters (mostly 438–439 MHz) and dPMR446 (446.0–446.2 MHz). Encrypted calls stay muted.
 es Voz digital: repetidores DMR (sobre todo 438–439 MHz) y dPMR446 (446,0–446,2 MHz). Lo cifrado queda en silencio.
@@ -5742,7 +5742,7 @@ en Looking for the mode …
 es Buscando el modo …
 fr Recherche du mode …
 pt A procurar o modo …
-zh 正在识别模式……
+zh 正在识别模式 …
 @ Warte auf Gespräch …
 en Waiting for a call …
 es Esperando una llamada …
@@ -5916,7 +5916,7 @@ en Auto listens on the channel set. For the channel search, pick a mode above.
 es Auto escucha en el canal ajustado. Para la búsqueda de canales, elige un modo arriba.
 fr Auto écoute sur le canal réglé. Pour la recherche de canaux, choisissez un mode ci-dessus.
 pt O Auto escuta no canal definido. Para a pesquisa de canais, escolha um modo acima.
-zh 自动模式只在当前频道收听。要搜索频道，请在上方选择一种模式。
+zh 自动模式只在当前信道收听。要搜索信道，请在上方选择一种模式。
 @ Rauschsperre (Squelch)
 en Squelch
 es Silenciador (squelch)
@@ -6192,7 +6192,7 @@ en Fetching …
 es Obteniendo …
 fr Récupération …
 pt Obtendo …
-zh 正在获取…
+zh 正在获取 …
 @ {0} Spots der letzten Stunde, abgerufen {1}
 en {0} spots of the last hour, fetched {1}
 es {0} spots de la última hora, obtenidos a las {1}
@@ -6817,7 +6817,7 @@ en The squelch keeps the sound muted until a signal is above the threshold.
 es El squelch mantiene el sonido en silencio hasta que una señal supera el umbral.
 fr Le squelch coupe le son jusqu’à ce qu’un signal dépasse le seuil.
 pt O squelch mantém o som mudo até um sinal passar do limiar.
-zh 静噪会让声音保持静音，直到信号超过门限。
+zh 静噪会让声音保持静音，直到信号超过阈值。
 @ Speicher und Scanner
 en Memory and scanner
 es Memoria y escáner
@@ -6937,7 +6937,7 @@ en Put a short antenna (about 7 cm per element) as high and clear as possible.
 es Coloca una antena corta (unos 7 cm por elemento) lo más alta y despejada posible.
 fr Placez une antenne courte (environ 7 cm par élément) aussi haut et dégagée que possible.
 pt Coloque uma antena curta (cerca de 7 cm por elemento) o mais alta e livre possível.
-zh 将短天线（每个振子约 7 厘米）尽量架高并避开遮挡。
+zh 将短天线（每个振子约 7 cm）尽量架高并避开遮挡。
 @ Überflüge, Bilder und Doppler
 en Passes, pictures and Doppler
 es Pasos, imágenes y Doppler
@@ -8962,7 +8962,7 @@ en Middle of the signal. Received in USB on {0} (1 kHz below).
 es Centro de la señal. Recepción en USB en {0} (1 kHz por debajo).
 fr Milieu du signal. Réception en USB sur {0} (1 kHz en dessous).
 pt Centro do sinal. Recepção em USB em {0} (1 kHz abaixo).
-zh 信号中心。以 USB 在 {0} 接收（低 1 kHz）。
+zh 信号中心。以上边带（USB）接收 {0}（低 1 kHz）。
 @ Bänder
 en Bands
 es Bandas
@@ -11070,7 +11070,7 @@ en At {0} MHz the strongest line in the channel is the station’s carrier – n
 es En {0} MHz la línea más fuerte del canal es la portadora de la emisora – nunca se marca en AM/FM. Si ella es la interferencia, márcala en CW (justo encima) o USB (aprox. 1 kHz por debajo).
 fr À {0} MHz, la raie la plus forte du canal est la porteuse de la station – jamais marquée en AM/FM. Si c’est elle le parasite, marque-la en CW (pile dessus) ou en USB (env. 1 kHz en dessous).
 pt Em {0} MHz a linha mais forte do canal é a portadora da emissora – nunca marcada em AM/FM. Se ela for a interferência, marque-a em CW (exatamente nela) ou USB (aprox. 1 kHz abaixo).
-zh {0} MHz 处信道内最强的线是电台载波——AM/FM 中绝不标记。若它本身就是干扰，请在 CW（正对它）或 USB（约低 1 kHz）中标记。
+zh {0} MHz 处信道内最强的线是电台载波——AM/FM 中绝不标记。若它本身就是干扰，请在 CW（正对它）或上边带（USB，约低 1 kHz）中标记。
 @ Noch kein Spektrum
 en No spectrum yet
 es Aún no hay espectro
@@ -11094,7 +11094,7 @@ en Checking: the stick is retuned by about half its bandwidth for a moment …
 es Comprobando: el stick se desintoniza un momento en aproximadamente la mitad de su ancho de banda …
 fr Vérification : la clé est désaccordée un instant d’environ la moitié de sa bande …
 pt Verificando: o stick é dessintonizado por um momento em cerca de metade da sua largura de banda …
-zh 检查中：接收器暂时偏调约一半带宽……
+zh 检查中：接收器暂时偏调约一半带宽 …
 @ Umstimmen und prüfen
 en Retune and check
 es Resintonizar y comprobar
