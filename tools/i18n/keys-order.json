@@ -9270,5 +9270,21 @@
 [
 "Ohne Digitalfunk spielt Auto den Kanal als analoges FM.",
 "ui/DigitalVoiceScreen.kt:111"
+],
+[
+"Frequenz kopieren",
+"ui/FrequencyClipboard.kt:34"
+],
+[
+"{0} kopiert",
+"ui/FrequencyClipboard.kt:44"
+],
+[
+"Keine Frequenz in der Zwischenablage",
+"ui/FrequencyInput.kt:210"
+],
+[
+"Frequenz einfügen",
+"ui/FrequencyInput.kt:213"
 ]
 ]

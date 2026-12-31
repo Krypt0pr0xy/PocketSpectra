@@ -438,7 +438,7 @@ private fun StepDialog(s: RecStep, onDismiss: () -> Unit, onDone: (RecStep) -> U
                         }
                     }
                 }
-                if (tunable) OutlinedTextField(
+                if (tunable) MhzTextField(
                     mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true, isError = !ok && min != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )

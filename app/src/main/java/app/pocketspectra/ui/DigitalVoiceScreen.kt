@@ -130,7 +130,7 @@ fun DigitalVoiceScreen() {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 VoiceChoiceMenu(choice, found, freq)
-                if (!LocalDigitalFrame.current) Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
+                if (!LocalDigitalFrame.current) FrequencySurface(freq, onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
                     Text(formatMhz(freq, 5), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
                 }
             }
@@ -184,7 +184,8 @@ fun DigitalVoiceScreen() {
         if (scan.hits.isNotEmpty()) {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
-                Surface(
+                FrequencySurface(
+                    h.heardHz,
                     // where the signal is: a hit of «Frei» carries the decoder's frequency error
                     selected = h.freq == freq || h.heardHz == freq,  // announced, not only drawn
                     onClick = { Radio.setVoiceFreq(h.heardHz) },
@@ -430,13 +431,13 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     val toBad = error != null && !fromBad && (raster in app.pocketspectra.sdr.VoiceRange.RASTERS || raster == app.pocketspectra.sdr.VoiceRange.FREE)
     val msgOn = if (fromBad) 0 else if (toBad) 1 else -1
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        MhzTextField(
             value = fromText, onValueChange = { fromText = it; edited = true }, label = { Text(tr("von MHz"), maxLines = 1) },
             singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = fromBad,
             supportingText = if (msgOn == 0) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
-        OutlinedTextField(
+        MhzTextField(
             value = toText, onValueChange = { toText = it; edited = true }, label = { Text(tr("bis MHz"), maxLines = 1) },
             singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = toBad,
             supportingText = if (msgOn == 1) ({ Text(error!!) }) else null,
