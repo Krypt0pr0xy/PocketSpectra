@@ -73,7 +73,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **NXDN48 und NXDN96** mit Sprache: Quelle, Ziel (Sprechgruppe oder Einzelruf), RAN; verschlüsselte Rufe stumm; auf dem Steuerkanal System- und Standortcode.
 - **M17** mit Sprache (Codec 2): Rufzeichen, Text, Position, Reflektor.
 - **D-STAR** und **System Fusion (YSF)** mit Sprache: wer sendet (Rufzeichen, Ziel, Text, Position); YSF in V/D-Modus 1 und 2 („DN“) und Voice FR („VW“); Fast Data und Data FR bleiben stumm.
-- **Kanalsuche** auf 70 cm, 2 m, PMR446 oder in einem eigenen Bereich (Anfang, Ende, Raster 6,25/12,5/25 kHz, je Betriebsart gespeichert, mit Dauer eines Durchlaufs) mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
+- **Kanalsuche** auf 70 cm, 2 m, PMR446 oder in einem eigenen Bereich (Anfang, Ende, Raster 6,25/12,5/25 kHz oder „Frei“ ohne Raster, je Betriebsart gespeichert, mit Dauer eines Durchlaufs) mit Trefferliste; Gesprächsliste mit Frequenz, Dauer und Zeitschlitz.
 - Filter Auto oder 6,25–25 kHz.
 
 ## Flugzeuge

@@ -338,6 +338,7 @@ double rrc(double t, double a) {
 }  // namespace
 
 void DmrDecoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     fir_.resize(kFirTaps);
     double sum = 0;
     for (int n = 0; n < kFirTaps; n++) sum += rrc((double)(n - kFirDelay) / kSps, 0.2);
@@ -444,6 +445,7 @@ void DmrDecoder::checkSync(int64_t end) {
             if (std::fabs(sampleAt(se - (23 - k) * kSps) - dc - L * p) > 0.6f * L) return;
         }
         syncs_++;
+        syncDc_.store(dc, std::memory_order_relaxed);
         const int64_t due = se + 54 * kSps + 5;
         if (type & 1) {
             // a voice sync replaces a scheduled voice burst at the same place: burst A

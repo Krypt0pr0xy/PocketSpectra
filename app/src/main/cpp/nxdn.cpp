@@ -223,6 +223,7 @@ void NxdnDecoder::setRate(int baud) {
 }
 
 void NxdnDecoder::reset() {
+    syncDc_.store(0, std::memory_order_relaxed);
     if (fir_.empty()) fir_ = shaping(sps_, kSpan, false);
     raw_.assign(kRaw, 0.f);
     hist_.assign(kHist, 0.f);
@@ -403,6 +404,7 @@ void NxdnDecoder::refine(Pending& q) const {
 }
 
 void NxdnDecoder::processFrame(Pending q) {
+    frameDc_ = q.dc;
     if (q.expected) {
         // where the FSW should be: the best correlation within two samples, if most of its
         // symbols have their sign; levels from it if they fit the call's
@@ -462,6 +464,7 @@ void NxdnDecoder::processFrame(Pending q) {
         uint8_t cac[155];
         if (!decode(Cac, soft, cac)) return;
         syncs_++;
+        syncDc_.store(q.dc, std::memory_order_relaxed);
         controlFrame(q.se, cac);
         return;
     }
@@ -526,7 +529,10 @@ void NxdnDecoder::handleVoice(int64_t se, int lich, const float* sv, bool checke
         }
     }
     // syncs(): frames that passed their checks, a SACCH alone (6-bit CRC) only as the second of a pair
-    if (checked && (facchOk[0] || facchOk[1] || follows(prevChecked_) || inCall_)) syncs_++;
+    if (checked && (facchOk[0] || facchOk[1] || follows(prevChecked_) || inCall_)) {
+        syncs_++;
+        syncDc_.store(frameDc_, std::memory_order_relaxed);
+    }
     if (checked) prevChecked_ = se;
 
     // what the frame says of the call: its end (TX_REL), a VCALL or VCALL_IV (that a call runs)

@@ -8708,24 +8708,24 @@
 "ui/TetraScreen.kt:257"
 ],
 [
-"(reserved #2177)",
-"open pull requests #206 to #208"
+"Durchlauf ohne Funde über {0} s: Bereich kleiner wählen.",
+"sdr/VoiceRange.kt:95"
 ],
 [
-"(reserved #2178)",
-"open pull requests #206 to #208"
+"Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s||Einzahl",
+"sdr/VoiceRange.kt:101"
 ],
 [
-"(reserved #2179)",
-"open pull requests #206 to #208"
+"Frei · {0} Stick-Fenster · Durchlauf ohne Funde ca. {1} s",
+"sdr/VoiceRange.kt:101"
 ],
 [
-"(reserved #2180)",
-"open pull requests #206 to #208"
+"Frei||Raster",
+"ui/DigitalVoiceScreen.kt:347"
 ],
 [
-"(reserved #2181)",
-"open pull requests #206 to #208"
+"Frei: findet Signale überall im Bereich, auch neben jedem Raster, und prüft jedes an seiner gemessenen Mitte. Belegter Kanal: kurze Prüfung, ein Gespräch so lange es dauert.",
+"ui/DigitalVoiceScreen.kt:352"
 ],
 [
 "(reserved #2182)",

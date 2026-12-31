@@ -619,6 +619,13 @@ JNIEXPORT void JNICALL FN(setVolume)(JNIEnv*, jobject, jfloat v) { E().audio.set
 // Sync words of the digital voice decoders found so far (the channel scan checks whether a
 // channel carries the chosen mode); M17 counts frames that passed their checks
 JNIEXPORT jlong JNICALL FN(voiceSyncs)(JNIEnv*, jobject) { return E().analog.dmr.syncs() + E().analog.dpmr.syncs() + E().analog.nxdn.syncs() + dstarRx.syncs() + ysfRx.syncs() + m17Rx.syncs(); }
+// How far beside the tuned frequency the carrier was at the last sync of a decoder (Hz, positive:
+// above): 0 DMR, 1 dPMR, 2 NXDN, 3 D-STAR, 4 System Fusion, 5 M17; the discriminator's DC there
+JNIEXPORT jfloat JNICALL FN(voiceOffsetHz)(JNIEnv*, jobject, jint decoder) {
+    const float dc = decoder == 0 ? E().analog.dmr.syncDc() : decoder == 1 ? E().analog.dpmr.syncDc() : decoder == 2 ? E().analog.nxdn.syncDc()
+                   : decoder == 3 ? dstarRx.syncDc() : decoder == 4 ? ysfRx.syncDc() : decoder == 5 ? m17Rx.syncDc() : 0.f;
+    return dc * 10000.f;  // nfmScale: 1.0 = 10 kHz
+}
 // NFM tone squelch: mode 0 noise, 1 CTCSS (tone index), 2 DCS (code, negative = inverted)
 JNIEXPORT void JNICALL FN(setToneSquelch)(JNIEnv*, jobject, jint mode, jint value) { E().analog.setToneSquelch(mode, value); }
 // heard signalling: [CTCSS index or -1, DCS code (negative = inverted) or 0]

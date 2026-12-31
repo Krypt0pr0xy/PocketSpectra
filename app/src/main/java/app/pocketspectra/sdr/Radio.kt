@@ -4952,14 +4952,14 @@ object Radio : UsbConnector.Listener {
 
     /** The own range of the search for the current mode: the one the user stored for it, else 1 MHz from the frequency. */
     fun voiceRange(): VoiceRange =
-        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name)) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
+        VoiceRange.decode(prefs.voiceRange(_voiceMode.value.name), _voiceMode.value) ?: VoiceRange.default(_voiceMode.value, _voiceFreq.value)
 
     /** Stores [r] as the own range of the current mode (only a range that can be searched). */
     fun setVoiceRange(r: VoiceRange) {
-        if (VoiceRange.check(r.from, r.to, r.raster) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
+        if (VoiceRange.check(r.from, r.to, r.raster, mode = _voiceMode.value) == null) prefs.setVoiceRange(_voiceMode.value.name, r.encode())
     }
 
-    /** The own range as a band for [startVoiceScan]. */
+    /** The own range as a band for [startVoiceScan] (raster [VoiceRange.FREE]: «Frei»). */
     fun voiceRangeBand(r: VoiceRange) = VoiceBand(tr("Eigener Bereich"), r.from, r.to, r.raster)
 
     val voiceScanner by lazy { Scanner(scope) }
@@ -5021,14 +5021,42 @@ object Radio : UsbConnector.Listener {
     }
 
     /**
+     * «Frei»: the same check as [voiceActivity]; a hit is listed with the decoder's frequency error
+     * at its last sync ([Engine.voiceOffsetHz]), so the list shows where the signal really is when
+     * the spectrum's estimate of its centre was a little off.
+     */
+    private val voiceFreeActivity = object : Scanner.Activity {
+        override suspend fun verify(): Boolean = voiceActivity.verify()
+        override fun active(): Boolean = voiceActivity.active()
+        override fun hit(ch: ScanChannel): Pair<ScanChannel, Int> =
+            ch to freeOffsetHz(Engine.voiceOffsetHz(voiceDecoder(_voiceMode.value)))
+    }
+
+    /**
      * Channel scan over [band]: the stick returns to the full 1.92 MHz, the scanner looks at all
      * channels of a window in the spectrum and stops on channels that carry sync words of the chosen mode.
-     * It listens until the channel has been quiet for 2 s, then goes on.
+     * It listens until the channel has been quiet for 2 s, then goes on. A band with the raster
+     * [VoiceRange.FREE] is searched without a raster ([Scanner.startFree]): every signal of the
+     * mode's width ([VoiceRange.freeProfile]) the searches' spectrum shows in the range is checked
+     * at its own centre.
      */
     fun startVoiceScan(band: VoiceBand) {
         if (_function.value != Function.DIGIVOICE) {
             startDigitalVoice()
             if (!runsOrWaits(Function.DIGIVOICE) { startVoiceScan(band) }) return
+        }
+        if (band.raster == VoiceRange.FREE) {
+            Engine.setAnalogNarrow(false, true)
+            _voiceRate.value = Engine.sampleRate()
+            val network = _source.value.network
+            val mean = FloatArray(NativeSdr.SEARCH_BINS)
+            val max = FloatArray(NativeSdr.SEARCH_BINS)
+            val free = FreeRange(band.from, band.to, VoiceRange.freeProfile(_voiceMode.value), voiceFilter(), _settings.value.ppm) { _, dwellMs ->
+                lookOnce(mean, max, dwellMs, network)
+            }
+            AppLog.i("Kanalsuche ${_voiceMode.value.label} ${band.name}: frei, ${band.from / 1000}–${band.to / 1000} kHz")
+            startScanWhole { voiceScanner.startFree(free, 2000, voiceScanHost, voiceFreeActivity) }
+            return
         }
         val channels = VoiceRange.channels(band.from, band.to, band.raster).map { ScanChannel(it, Demod.NFM, voiceFilter()) }
         Engine.setAnalogNarrow(false, true)

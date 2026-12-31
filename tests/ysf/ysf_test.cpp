@@ -19,6 +19,7 @@ constexpr int kBw = 12500;  // the app's "Auto" for System Fusion (Radio.kt voic
 struct Heard {
     std::vector<YsfDecoder::Event> ev;
     long syncs = 0, dstarSyncs = 0;
+    float dcHz = 0;  // syncDc() in Hz: the carrier's offset at the last sync
     size_t dstarEvents = 0;
     Others others;
     const YsfDecoder::Event* last(YsfDecoder::Event::Kind k) const {
@@ -34,6 +35,7 @@ static Heard hear(const std::vector<uint8_t>& cu8, int bw = kBw, bool others = f
     receive(cu8, bw, [&](const float* x, size_t n) { dec.feed(x, n); if (others) dstar.feed(x, n); },
             [&] { for (auto& e : dec.poll()) h.ev.push_back(e); h.dstarEvents += dstar.poll().size(); }, others ? &h.others : nullptr);
     h.syncs = dec.syncs();
+    h.dcHz = dec.syncDc() * 10000.f;
     h.dstarSyncs = dstar.syncs();
     return h;
 }
@@ -397,6 +399,7 @@ int main(int argc, char** argv) {
         Heard h = hear(fmIq(c4fm(symbols(kCall, 2, 16, false), kFs), ferr, 0.05f, rng));
         const auto* end = h.last(YsfDecoder::Event::End);
         CHECK(end && isCall(*end) && h.syncs == 17, "Ablage %+.0f Hz: %ld von 17 Rahmen, Rufzeichen", ferr, h.syncs);
+        CHECK(std::fabs(h.dcHz - ferr) <= 150, "Ablage %+.0f Hz: der Decoder misst %+.0f Hz (freie Kanalsuche)", ferr, h.dcHz);
     }
     {
         YsfTx::Call c = kCall;
