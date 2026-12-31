@@ -109,7 +109,7 @@ fun DigitalVoiceScreen() {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 VoiceMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { Radio.setVoiceMode(m) }, label = { Text(m.label, maxLines = 1, softWrap = false) }) }
-                if (!LocalDigitalFrame.current) Surface(onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
+                if (!LocalDigitalFrame.current) FrequencySurface(freq, onClick = { keypad = true }, color = Surface2, shape = RoundedCornerShape(Corner.M)) {
                     Text(formatMhz(freq, 5), fontSize = Type.Lead, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
                 }
             }
@@ -159,7 +159,8 @@ fun DigitalVoiceScreen() {
         if (scan.hits.isNotEmpty()) {
             item { SectionTitle(tr("Gefundene Kanäle ({0})", scan.hits.size)) }
             items(scan.hits, key = { "hit-${it.freq}" }) { h ->
-                Surface(
+                FrequencySurface(
+                    h.freq,
                     selected = h.freq == freq,  // announced, not only drawn
                     onClick = { Radio.setVoiceFreq(h.freq) },
                     color = if (h.freq == freq) Selected else Surface1, border = selectedBorder(h.freq == freq),
@@ -313,13 +314,13 @@ private fun ownVoiceRange(mode: VoiceMode, enabled: Boolean): app.pocketspectra.
     val msgOn = if (fromBad) 0 else if (toBad) 1 else -1
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-            value = fromText, onValueChange = { fromText = it; edited = true }, label = { Text(tr("von MHz"), maxLines = 1) },
+            value = fromText, onValueChange = { fromText = pastedMhz(fromText, it); edited = true }, label = { Text(tr("von MHz"), maxLines = 1) },
             singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = fromBad,
             supportingText = if (msgOn == 0) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
         OutlinedTextField(
-            value = toText, onValueChange = { toText = it; edited = true }, label = { Text(tr("bis MHz"), maxLines = 1) },
+            value = toText, onValueChange = { toText = pastedMhz(toText, it); edited = true }, label = { Text(tr("bis MHz"), maxLines = 1) },
             singleLine = true, enabled = enabled, modifier = Modifier.weight(1f), isError = toBad,
             supportingText = if (msgOn == 1) ({ Text(error!!) }) else null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

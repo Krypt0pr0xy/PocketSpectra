@@ -6418,6 +6418,18 @@ es Mostrar todo por frecuencia
 fr Tout afficher par fréquence
 pt Mostrar tudo por frequência
 zh 按频率显示全部
+@ Frequenz kopieren
+en Copy frequency
+es Copiar frecuencia
+fr Copier la fréquence
+pt Copiar frequência
+zh 复制频率
+@ {0} kopiert
+en {0} copied
+es {0} copiada
+fr {0} copiée
+pt {0} copiada
+zh 已复制 {0}
 @ Frequenz eingeben
 en Enter frequency
 es Introducir frecuencia
@@ -6436,6 +6448,18 @@ es {0} más abajo
 fr {0} plus bas
 pt {0} abaixo
 zh 调低 {0}
+@ Keine Frequenz in der Zwischenablage
+en No frequency on the clipboard
+es No hay ninguna frecuencia en el portapapeles
+fr Aucune fréquence dans le presse-papiers
+pt Nenhuma frequência na área de transferência
+zh 剪贴板中没有频率
+@ Frequenz einfügen
+en Paste frequency
+es Pegar frecuencia
+fr Coller la fréquence
+pt Colar frequência
+zh 粘贴频率
 @ Bereich: {0} – {1} MHz
 en Range: {0} – {1} MHz
 es Rango: {0} – {1} MHz

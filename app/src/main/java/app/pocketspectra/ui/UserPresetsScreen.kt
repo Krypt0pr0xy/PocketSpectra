@@ -89,7 +89,7 @@ fun UserPresetsScreen() {
         itemsIndexed(own, key = { _, p -> p.nameDe }) { i, p ->
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
+                    Column(Modifier.weight(1f).copyableFrequency(p.freq).padding(start = 12.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold, fontSize = Type.Body)
                         Text(
                             (if (p.decoder != null) listOf(p.hint, formatFreq(p.freq), digitalMode(p.decoder)?.title ?: p.decoder)
@@ -160,7 +160,7 @@ internal fun UserPresetDialog(p: BandPreset, old: BandPreset?, onDismiss: () -> 
                 )
                 OutlinedTextField(hint, { hint = it }, label = { Text(tr("Hinweis (optional)")) }, singleLine = true)
                 OutlinedTextField(
-                    mhz, { mhz = it }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true,
+                    mhz, { mhz = pastedMhz(mhz, it) }, label = { Text(tr("Frequenz (MHz)")) }, singleLine = true,
                     isError = freq == null || freq !in range,
                     supportingText = if (freq != null && freq !in range) { { Text(tr("Bereich: {0} – {1} MHz", rangeMhz(range.first), rangeMhz(range.last))) } } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

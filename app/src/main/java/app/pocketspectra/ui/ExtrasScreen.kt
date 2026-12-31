@@ -103,7 +103,7 @@ private fun AntennaCalculator() {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = text,
-                        onValueChange = { text = it },
+                        onValueChange = { text = pastedMhz(text, it, 100_000L..3_000_000_000L) },
                         singleLine = true,
                         label = { Text(tr("Frequenz")) },
                         suffix = { Text("MHz") },
