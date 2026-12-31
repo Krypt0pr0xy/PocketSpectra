@@ -9350,5 +9350,33 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure auf 64 Trägern zugleich: Knackser und Störungen auf einzelnen Frequenzen schaden dem Text kaum.",
+"ui/Mt63Screen.kt:58"
+],
+[
+"Mitte des Signals. Empfang in USB auf {0} (1,5 kHz darunter).",
+"ui/Mt63Screen.kt:74"
+],
+[
+"Verschachtelung",
+"ui/Mt63Screen.kt:101"
+],
+[
+"Lang",
+"ui/Mt63Screen.kt:101"
+],
+[
+"Kurz",
+"ui/Mt63Screen.kt:101"
+],
+[
+"Bandbreite und Verschachtelung müssen stimmen, sonst kommt kein Text. Die Breite zeigt das Spektrum; üblich sind 1000 Hz und „Lang“. Der erste Text braucht je nach Bandbreite 2 bis 15 Sekunden.",
+"ui/Mt63Screen.kt:105"
+],
+[
+"Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.",
+"ui/Mt63Screen.kt:133"
 ]
 ]

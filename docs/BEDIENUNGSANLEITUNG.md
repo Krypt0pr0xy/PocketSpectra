@@ -223,6 +223,14 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Art:** PSK31 ist üblich, PSK63 und PSK125 hört man vor allem in Wettbewerben; sie sind doppelt und viermal so breit.
 - **Text** und „Mithören“ wie bei RTTY.
 
+**MT63:** Eine Fernschreibart der Funkamateure, die jedes Zeichen auf 64 Träger und mehrere Sekunden verteilt. Im Spektrum ist sie ein gleichmäßiger, scharf begrenzter Block, im Lautsprecher ein Rauschen. Knackser, Schwund und fremde Träger auf einzelnen Frequenzen schaden dem Text kaum. Auch hier brauchst du einen V4 oder einen V3 mit Direct Sampling und eine Kurzwellenantenne.
+- **Band wählen:** Die Knöpfe unten stellen Frequenzen ein, auf denen MT63 üblich ist (Mitte des Signals). Es ist selten geworden; oft ist nichts zu hören.
+- **Bandbreite:** 500, 1000 oder 2000 Hz, wie breit der Block im Spektrum ist. Je breiter, desto schneller der Text: 5, 10 oder 20 Zeichen in der Sekunde.
+- **Verschachtelung:** „Lang“ ist üblich. Bleibt der Text trotz klarem Signal aus, probiere „Kurz“.
+- **Abstimmhilfe:** Die beiden Linien zeigen, wie breit das Signal sein soll. Tippe auf seine Mitte; bis etwa 60 Hz (bei 1000 Hz Breite 125, bei 2000 Hz 250 Hz) daneben findet die App es selbst.
+- **Geduld:** Der Text kommt um einige Sekunden verzögert, bei 500 Hz und „Lang“ um etwa 15. Bandbreite und Verschachtelung müssen stimmen; die App probiert sie nicht selbst durch.
+- **Text** und „Mithören“ wie bei RTTY.
+
 **NAVTEX:** Küstenstationen senden Navigations- und Sturmwarnungen, Wetterberichte und Suchmeldungen als Text auf Mittelwelle: international auf Englisch auf 518 kHz, in der Landessprache auf 490 kHz. Nötig sind ein V4 oder ein V3 mit Direct Sampling und eine lange Drahtantenne oder eine Aktivantenne; mit der kleinen Stabantenne ist auf dieser Frequenz kaum etwas zu hören.
 - **Laufen lassen:** Alle Stationen teilen sich dieselbe Frequenz und wechseln sich ab, jede hat alle 4 Stunden etwa 10 Minuten. Am besten lässt du die App abends oder über Nacht laufen, auch als Schritt im Auto-Recorder.
 - **Nachrichten:** Jede Nachricht wird eine Karte mit Art, Kennung, Zeit und Station. Die Kennung (z. B. SA47) besteht aus Stationsbuchstabe, Art und Nummer. Eine Station sendet dieselbe Nachricht mehrmals; die App behält davon die am besten empfangene. Warnungen und Suchmeldungen sind gelb.

@@ -348,6 +348,12 @@ class Prefs(context: Context) {
             app.pocketspectra.sdr.PskSettings(p.getLong("pskFreq", d.freq), p.getInt("pskBaud100", Math.round(d.baud * 100).toInt()) / 100.0)
         }
         set(v) = p.edit().putLong("pskFreq", v.freq).putInt("pskBaud100", Math.round(v.baud * 100).toInt()).apply()
+    /** MT63 frequency, bandwidth and interleave. */
+    var mt63: app.pocketspectra.sdr.Mt63Settings
+        get() = app.pocketspectra.sdr.Mt63Settings().let { d ->
+            app.pocketspectra.sdr.Mt63Settings(p.getLong("mt63Freq", d.freq), p.getInt("mt63Bandwidth", d.bandwidth), p.getBoolean("mt63Long", d.longInterleave))
+        }
+        set(v) = p.edit().putLong("mt63Freq", v.freq).putInt("mt63Bandwidth", v.bandwidth).putBoolean("mt63Long", v.longInterleave).apply()
     var navtexFreq: Long
         get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
         set(v) = p.edit().putLong("navtexFreq", v).apply()

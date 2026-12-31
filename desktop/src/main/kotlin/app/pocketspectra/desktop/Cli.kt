@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.MT63, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
         Function.MPT1327,
     )
 
@@ -424,6 +424,7 @@ Beispiele:
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> Radio.startRtty()
             Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
+            Function.MT63 -> { f?.let { Radio.setMt63(Radio.mt63Settings.value.copy(freq = it)) }; Radio.startMt63() }
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             else -> fail("${o.fn.name.lowercase()} gibt es in der Kommandozeile noch nicht")
         }

@@ -1,8 +1,9 @@
-// Host test: decodes 48 kHz float32 audio from the radio path with the app's PskDecoder or
-// NavtexDecoder and compares the text with what was sent (character error rate: edit distance /
+// Host test: decodes 48 kHz float32 audio from the radio path with the app's PskDecoder,
+// NavtexDecoder or Mt63Decoder and compares the text with what was sent (character error rate: edit distance /
 // sent characters; characters NAVTEX marks as unreadable count as errors).
-// Usage: java TextTest psk|navtex <in.f32> <ref.txt> [key=value ...]
+// Usage: java TextTest psk|navtex|mt63 <in.f32> <ref.txt> [key=value ...]
 //   baud=31.25       PSK: decoder setting
+//   bw=1000 long=1   MT63: decoder setting
 //   cer=<max>        highest character error rate allowed (default 0: exact)
 //   offset=<Hz>      tuning error the frequency search must have found (+-tol, default 4 Hz)
 //   reversed=1       NAVTEX: the tones must have been found the other way round
@@ -10,6 +11,7 @@
 //   noise=<dB>       adds noise here: signal over noise in 3 kHz for an amplitude of 0.8 (sine)
 //   table=1          print the error rate only (for the noise sweep)
 import app.pocketspectra.rtty.AudioBaseband;
+import app.pocketspectra.rtty.Mt63Decoder;
 import app.pocketspectra.rtty.NavtexDecoder;
 import app.pocketspectra.rtty.PskDecoder;
 import java.nio.ByteBuffer;
@@ -55,18 +57,20 @@ public class TextTest {
 
         boolean psk = args[0].equals("psk");
         PskDecoder p = psk ? new PskDecoder(48000) : null;
-        NavtexDecoder nav = psk ? null : new NavtexDecoder(48000);
+        Mt63Decoder mt = args[0].equals("mt63") ? new Mt63Decoder(48000) : null;
+        NavtexDecoder nav = psk || mt != null ? null : new NavtexDecoder(48000);
         if (psk) p.configure(Double.parseDouble(o.getOrDefault("baud", "31.25")));
-        AudioBaseband d = psk ? p : nav;
+        if (mt != null) mt.configure(Integer.parseInt(o.getOrDefault("bw", "1000")), o.getOrDefault("long", "1").equals("1"));
+        AudioBaseband d = psk ? p : mt != null ? mt : nav;
         StringBuilder text = new StringBuilder();
         double offset = 0;
         boolean reversed = false;
         for (int i = 0; i < audio.length; i += 4096) {
             d.process(audio, i, Math.min(4096, audio.length - i));
             text.append(d.takeText());
-            if (psk ? p.open() : nav.open()) {
-                offset = d.offsetHz();
-                reversed = !psk && nav.reversed();
+            if (psk ? p.open() : mt != null ? mt.open() : nav.open()) {
+                offset = mt != null ? mt.signalHz() : d.offsetHz();
+                reversed = nav != null && nav.reversed();
             }
         }
         String got = text.toString();

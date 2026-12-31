@@ -335,6 +335,20 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
     }
 
+    // MT63 1000 Hz wide: 64 carriers, a flat block in the spectrum
+    @Test fun mt63() {
+        demo(Function.MT63)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.Mt63Decoder.DISPLAY_SPAN / n - app.pocketspectra.rtty.Mt63Decoder.DISPLAY_SPAN / 2
+            (3 + 1.5 * kotlin.math.sin(i * 2.1) + if (kotlin.math.abs(hz - 12) < 500) 14 + 2 * kotlin.math.cos(i * 1.3) else 0.0).toFloat()
+        }
+        setFlow(Radio, "_mt63", app.pocketspectra.sdr.Mt63Settings())
+        setFlow(Radio.mt63, "_tuning", app.pocketspectra.sdr.Mt63Tuning(spec, 12.0, 0.78f, true))
+        setFlow(Radio.mt63, "_text", "CQ CQ de DL0XYZ DL0XYZ pse k\nHB9XYZ de DL0XYZ = Guten Tag! QTH Musterstadt (JN47)\n")
+        shot("g13e_mt63") { app.pocketspectra.ui.Mt63Screen() }
+    }
+
     // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
     @Test fun navtex() {
         demo(Function.NAVTEX)

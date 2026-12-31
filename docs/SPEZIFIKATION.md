@@ -44,6 +44,7 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | Fax | Wetterfax 120 Zeilen/min. | DWD oder Northwood; Start/Stopp automatisch oder von Hand. | Kurzwelle. |
 | RTTY | 45–75 Baud, Shift 85–850 Hz. | Sender wählen; Abstimmhilfe antippen. | Kurzwelle, USB. |
 | PSK31 | BPSK 31/63/125 Baud. | Band wählen; Spitze in der Abstimmhilfe antippen. | Kurzwelle, USB. |
+| MT63 | 64 Träger in 500, 1000 oder 2000 Hz, kurze und lange Verschachtelung. | Band wählen; Mitte des Signals antippen, Bandbreite und Verschachtelung einstellen. | Kurzwelle, USB. |
 | NAVTEX | Warnungen und Wetter für die Schifffahrt (SITOR-B). | Frequenz wählen und laufen lassen. | 518 / 490 kHz; Sendezeiten alle 4 h. |
 | LoRa | Meshtastic, MeshCore und LoRa-APRS zugleich, Netz wird erkannt. | Band wählen und starten; eigene Kanäle unter „Kanäle“. | 868 / 433 MHz; nur öffentliche Kanäle und solche mit eingegebenem Schlüssel. |
 | Satelliten | Überflüge, Meteor-Bilder (LRPT). | Standort setzen; Empfang startet zum Überflug. | NOAA seit 08/2025 aus. |

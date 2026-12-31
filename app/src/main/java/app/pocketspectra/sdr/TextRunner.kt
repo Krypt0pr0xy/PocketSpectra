@@ -13,7 +13,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Reception of a text mode in SSB (RTTY, PSK31, NAVTEX): the USB audio of the analog receiver (48 kHz
+ * Reception of a text mode in SSB (RTTY, PSK31, MT63, NAVTEX): the USB audio of the analog receiver (48 kHz
  * audio tap, before squelch) goes to a decoder [D]. The text is kept in memory only (cleared with
  * [clear], gone when the app ends); [paused] freezes what is shown while decoding goes on.
  */

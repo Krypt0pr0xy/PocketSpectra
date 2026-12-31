@@ -8264,6 +8264,72 @@ es Palabras de código de datos (no leídas)
 fr Mots de code de données (non lus)
 pt Palavras de código de dados (não lidas)
 zh 数据码字（未读取）
+@ Geschriebene Funkgespräche der Funkamateure auf 64 Trägern zugleich: Knackser und Störungen auf einzelnen Frequenzen schaden dem Text kaum.
+en Typed conversations of radio amateurs on 64 carriers at once: clicks and interference on single frequencies hardly harm the text.
+es Conversaciones escritas de radioaficionados en 64 portadoras a la vez: los chasquidos y las interferencias en frecuencias sueltas apenas dañan el texto.
+fr Conversations écrites des radioamateurs sur 64 porteuses à la fois : les craquements et les brouillages sur quelques fréquences n’abîment guère le texte.
+pt Conversas escritas de radioamadores em 64 portadoras ao mesmo tempo: estalidos e interferências em frequências isoladas quase não prejudicam o texto.
+zh 业余无线电爱好者的文字通信，同时使用 64 个载波：爆音和个别频率上的干扰几乎不影响文字。
+@ Mitte des Signals. Empfang in USB auf {0} (1,5 kHz darunter).
+en Middle of the signal. Received in USB on {0} (1.5 kHz below).
+es Centro de la señal. Recepción en USB en {0} (1,5 kHz por debajo).
+fr Milieu du signal. Réception en USB sur {0} (1,5 kHz en dessous).
+pt Centro do sinal. Recepção em USB em {0} (1,5 kHz abaixo).
+zh 信号中心。以上边带（USB）接收 {0}（低 1.5 kHz）。
+@ Bänder
+en Bands
+es Bandas
+fr Bandes
+pt Bandas
+zh 波段
+@ Verschachtelung
+en Interleave
+es Entrelazado
+fr Entrelacement
+pt Entrelaçamento
+zh 交织
+@ Lang
+en Long
+es Largo
+fr Long
+pt Longo
+zh 长
+@ Kurz
+en Short
+es Corto
+fr Court
+pt Curto
+zh 短
+@ Bandbreite und Verschachtelung müssen stimmen, sonst kommt kein Text. Die Breite zeigt das Spektrum; üblich sind 1000 Hz und „Lang“. Der erste Text braucht je nach Bandbreite 2 bis 15 Sekunden.
+en Bandwidth and interleave must match, otherwise no text appears. The spectrum shows the width; 1000 Hz and “Long” are common. The first text takes 2 to 15 seconds, depending on the bandwidth.
+es El ancho de banda y el entrelazado deben coincidir; si no, no aparece texto. El espectro muestra el ancho; lo habitual es 1000 Hz y «Largo». El primer texto tarda de 2 a 15 segundos según el ancho de banda.
+fr La bande passante et l’entrelacement doivent correspondre, sinon aucun texte n’apparaît. Le spectre montre la largeur ; 1000 Hz et « Long » sont courants. Le premier texte demande 2 à 15 secondes selon la bande passante.
+pt A largura de banda e o entrelaçamento têm de coincidir, senão não aparece texto. O espectro mostra a largura; o habitual é 1000 Hz e “Longo”. O primeiro texto demora 2 a 15 segundos, conforme a largura de banda.
+zh 带宽和交织必须匹配，否则不会出现文字。频谱显示信号宽度；常用 1000 Hz 和“长”。根据带宽，首段文字需要 2 到 15 秒。
+@ Signal {0} Hz neben der Mitte, Güte {1} %
+en Signal {0} Hz off the middle, quality {1} %
+es Señal a {0} Hz del centro, calidad {1} %
+fr Signal à {0} Hz du milieu, qualité {1} %
+pt Sinal a {0} Hz do centro, qualidade {1} %
+zh 信号偏离中心 {0} Hz，质量 {1} %
+@ Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.
+en Tap the middle of the signal; the lines show how wide it should be.
+es Toca el centro de la señal; las líneas muestran el ancho que debería tener.
+fr Touche le milieu du signal ; les lignes montrent la largeur qu’il devrait avoir.
+pt Toca no meio do sinal; as linhas mostram a largura que deve ter.
+zh 点击信号的中间；线条显示信号应有的宽度。
+@ Text kommt
+en Text coming in
+es Llega texto
+fr Texte en réception
+pt Recebendo texto
+zh 正在接收文本
+@ Suche Signal …
+en Looking for a signal …
+es Buscando señal …
+fr Recherche d’un signal …
+pt Procurando sinal …
+zh 正在寻找信号 …
 @ Warnungen und Wetterberichte der Küstenstationen für die Schifffahrt, als Text auf Mittelwelle.
 en Warnings and weather reports from coast stations for shipping, as text on medium wave.
 es Avisos y partes meteorológicos de las estaciones costeras para la navegación, como texto en onda media.
@@ -8336,12 +8402,6 @@ es No se oye ninguna estación. Las estaciones se turnan; entre una y otra hay s
 fr Aucune station audible. Les stations émettent à tour de rôle ; entre-temps, c’est le silence.
 pt Nenhuma estação audível. As estações se revezam; nos intervalos há silêncio.
 zh 听不到电台。各电台轮流发送，其间没有信号。
-@ Text kommt
-en Text coming in
-es Llega texto
-fr Texte en réception
-pt Recebendo texto
-zh 正在接收文本
 @ Warte auf Sender …
 en Waiting for a station …
 es Esperando una estación …
@@ -9053,12 +9113,6 @@ es Centro de la señal. Recepción en USB en {0} (1 kHz por debajo).
 fr Milieu du signal. Réception en USB sur {0} (1 kHz en dessous).
 pt Centro do sinal. Recepção em USB em {0} (1 kHz abaixo).
 zh 信号中心。以上边带（USB）接收 {0}（低 1 kHz）。
-@ Bänder
-en Bands
-es Bandas
-fr Bandes
-pt Bandas
-zh 波段
 @ Art
 en Type
 es Tipo
@@ -9071,12 +9125,6 @@ es Lo habitual es PSK31, en concursos también PSK63. De día, la mayor activida
 fr PSK31 est le plus courant, PSK63 aussi lors des concours. En journée, c’est sur 20 m qu’il y a le plus d’activité. Le texte reste jusqu’à la fermeture de l’appli.
 pt O comum é PSK31, em concursos também PSK63. Durante o dia, a maior atividade é em 20 m. O texto fica até o app ser fechado.
 zh 常用的是 PSK31，比赛中也用 PSK63。白天 20 米波段最活跃。文本保留到应用关闭为止。
-@ Signal {0} Hz neben der Mitte, Güte {1} %
-en Signal {0} Hz off the middle, quality {1} %
-es Señal a {0} Hz del centro, calidad {1} %
-fr Signal à {0} Hz du milieu, qualité {1} %
-pt Sinal a {0} Hz do centro, qualidade {1} %
-zh 信号偏离中心 {0} Hz，质量 {1} %
 @ Jede schmale Spitze kann ein Gespräch sein. Tippe darauf, um sie zu lesen.
 en Any narrow peak may be a conversation. Tap it to read it.
 es Cualquier pico estrecho puede ser una conversación. Tócalo para leerla.
@@ -9089,12 +9137,6 @@ es Señal encontrada, esperando texto …
 fr Signal trouvé, en attente de texte …
 pt Sinal encontrado, aguardando texto …
 zh 已找到信号，正在等待文本 …
-@ Suche Signal …
-en Looking for a signal …
-es Buscando señal …
-fr Recherche d’un signal …
-pt Procurando sinal …
-zh 正在寻找信号 …
 @ Verkleinern
 en Zoom out
 es Alejar

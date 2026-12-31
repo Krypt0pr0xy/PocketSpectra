@@ -164,6 +164,9 @@
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
 #   psk    own PSK31 transmitter (Varicode, shaped reversals) in USB -> AnalogRx audio tap -> PskDecoder: PSK31/63/125,
 #          tuning and baud error, drift, fading, a second signal beside it, noise sweep; noise, a carrier and idle give no text
+#   mt63   own MT63 transmitter (64 carriers, Walsh functions by formula) the same way -> Mt63Decoder: 500, 1000 and
+#          2000 Hz, both interleaves, tuning and clock error, drift, fading, a notch through the signal, a carrier on
+#          it, crashes of static, noise sweep; noise, a carrier and idle give no text
 #   navtex own NAVTEX transmitter (SITOR-B, 7-unit code, phasing) the same way -> NavtexDecoder: tuning and baud error,
 #          tones reversed, weak tone, gaps, short phasing, noise sweep; noise, a carrier and phasing give no text
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
@@ -174,7 +177,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk mt63 navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -726,7 +729,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
-    psk | navtex)
+    psk | navtex | mt63)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
@@ -736,9 +739,10 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       tt() { # name label "transmitter options" tap_snr [test options ...]
         local n=$1 l=$2 g=$3 snr=$4; shift 4
         python3 -I $T/$t/gen_$t.py $D/$n.f32 $D/$n.txt $g >/dev/null
-        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $(case $n in (plain) ;; (*_full) echo full-agc ;; (*) echo narrow ;; esac)
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr $width $(case $n in (plain) ;; (*_full) echo full-agc ;; (*) echo narrow ;; esac)
         report "$l: " java -Dstdout.encoding=UTF-8 -cp $D/java TextTest $t $D/$n-usb.f32 $D/$n.txt "$@"
       }
+      width=1800; [ $t = mt63 ] && width=2700
       if [ $t = psk ]; then
         # a character may be wrong where the transmitter switches off
         tt plain "PSK31" "" 20 cer=0.01 offset=0
@@ -758,6 +762,28 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         tt n-20 "SNR -10 dB in 3 kHz" "repeat=2" -20 cer=0.08
         tt n-18_full "SNR -8 dB in 3 kHz, 1,92 MS/s" "repeat=2" -18 cer=0.03
         tt idle "Umtastung ohne Text" "parts=idle seconds=60" 10 expect=none
+      elif [ $t = mt63 ]; then
+        for b in 500 1000 2000; do for i in 0 1; do
+          tt m$b-$i "$b Hz, $([ $i = 1 ] && echo lang || echo kurz)" "bw=$b long=$i" 20 bw=$b long=$i offset=0
+        done; done
+        tt t45 "500 Hz, 45 Hz zu hoch" "bw=500 tune=45" 20 bw=500 offset=45
+        tt t_90 "1000 Hz, 90 Hz zu tief" "tune=-90" 20 offset=-90
+        tt t150 "2000 Hz, 150 Hz zu hoch" "bw=2000 tune=150" 20 bw=2000 offset=150
+        tt utf "Umlaute (UTF-8)" "text=utf8" 20
+        tt latin "Umlaute (Latin-1)" "text=latin1" 20
+        tt drift "wandert um 5 Hz" "drift=5" 5 cer=0.01
+        tt b1 "Takt +0,05 %" "bauderr=0.05" 5
+        tt b_1 "Takt -0,05 %" "bauderr=-0.05" 5
+        tt fade "schwindet um bis zu 15 dB" "fade=15" 10 cer=0.01
+        tt selective "Lücke von 30 dB wandert durch das Signal" "selective=30" 10 cer=0.01
+        tt tone "Träger im Signal, 10 dB stärker" "carrier=10" 10 cer=0.01
+        tt crash "Knackser, 20 dB stärker" "crash=20" 10 cer=0.01
+        tt pause "60 s Rauschen, dann Text" "lead=60" -12 cer=0.01
+        tt n500 "500 Hz, SNR -9 dB in 3 kHz" "bw=500" -19 bw=500 cer=0.05
+        tt n1000 "1000 Hz, SNR -6 dB in 3 kHz" "repeat=2" -16 cer=0.05
+        tt n1000_full "1000 Hz, SNR -6 dB in 3 kHz, 1,92 MS/s" "repeat=2" -16 cer=0.05
+        tt n2000 "2000 Hz, SNR -4 dB in 3 kHz" "bw=2000 repeat=2" -14 bw=2000 cer=0.05
+        tt idle "Sendung ohne Text" "parts=idle seconds=60" 10 expect=none
       else
         tt plain "NAVTEX" "" 20 offset=0
         tt t50 "50 Hz zu hoch" "tune=50" 20 offset=50 tol=8

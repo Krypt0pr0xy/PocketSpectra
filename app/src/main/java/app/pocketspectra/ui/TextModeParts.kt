@@ -95,11 +95,11 @@ internal fun <T> ChipRow(label: String, choices: List<T>, selected: T, name: (T)
 
 /**
  * Audio spectrum of the receiver's passband (dB over its median) with the marks a decoder draws on
- * it; they get a function from Hz off the middle to x. [onTap] gets the Hz tapped; [key]: what it uses.
+ * it; they get a function from Hz off the middle to x. [onTap] gets the Hz tapped; [key]: what it uses,
+ * [span]: Hz shown.
  */
 @Composable
-internal fun AudioSpectrum(spectrum: FloatArray, key: Any?, onTap: (Double) -> Unit, marks: DrawScope.((Double) -> Float) -> Unit) {
-    val span = AudioBaseband.SPEC_SPAN
+internal fun AudioSpectrum(spectrum: FloatArray, key: Any?, onTap: (Double) -> Unit, span: Double = AudioBaseband.SPEC_SPAN, marks: DrawScope.((Double) -> Float) -> Unit) {
     Canvas(
         Modifier
             .fillMaxWidth()
