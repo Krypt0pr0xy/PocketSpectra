@@ -50,5 +50,7 @@ extern std::atomic<int> foreignFdUse;        // a returning reader found its des
 extern std::atomic<int> lastClosedFd;        // descriptor of the device closed last
 extern std::atomic<int64_t> tx2Freq;       // a second, weaker tone (0 = none)
 extern std::atomic<int64_t> relHz;         // a weak line this far from the tuned frequency (0 = none)
+extern std::atomic<bool> gainActs;   // the tuner gain scales the transmitter and the noise (30 dB = 1)
+extern std::atomic<int> gainTenth;   // last tuner gain set
 extern std::atomic<int64_t> txFreq;   // >0: simulate a transmitter on this frequency instead of the test pattern  // register accesses run into USB timeouts
 }

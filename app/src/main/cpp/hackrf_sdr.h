@@ -34,6 +34,7 @@ public:
     ~HackRfSdr() override;
     int tunerType() override { return 0; }  // not an RTL tuner
     bool rtlTuner() const override { return false; }
+    int fixedAgcTenthDb() const override { return hackrf::autoGain().db() * 10; }
     std::string describe() override { return name_; }
     std::vector<int> gains() override { return hackrf::gains(); }
     int setGainMode(bool manual) override;

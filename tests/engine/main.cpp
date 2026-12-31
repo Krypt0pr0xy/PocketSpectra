@@ -18,6 +18,7 @@
 #include <netinet/in.h>
 #include <poll.h>
 #include <string>
+#include <random>
 #include <sys/socket.h>
 using namespace std::chrono;
 static int fails = 0;
@@ -28,6 +29,11 @@ struct FakeRtlTcp {
     int lfd = -1, port = 0;
     std::thread th;
     std::atomic<bool> quit{false}, garbage{false};
+    // > 0: a tone on this frequency (from the centre and rate the client sent) with noise instead of
+    // the counter, both scaled by the last gain command (30 dB = amplitude 40, noise 2)
+    int64_t toneHz = 0;
+    std::atomic<int64_t> centre{0}, rate{2048000};
+    std::atomic<int> gain{300};
     std::mutex m;
     std::vector<std::pair<int, uint32_t>> cmds;
     bool has(int c, uint32_t v) { std::lock_guard<std::mutex> l(m); for (auto& x : cmds) if (x.first == c && x.second == v) return true; return false; }
@@ -54,8 +60,20 @@ struct FakeRtlTcp {
             send(c, hdr, 12, MSG_NOSIGNAL);
             uint8_t buf[8192], k = 0, cb[5];
             size_t cbn = 0;
+            std::mt19937 rng(3);
+            std::normal_distribution<float> noise(0.f, 2.f);
+            double ph = 0;
             while (!quit) {
-                for (auto& b : buf) b = k++;
+                if (toneHz > 0) {
+                    const double gf = std::pow(10.0, (gain - 300) / 200.0), w = 2 * M_PI * (double)(toneHz - centre) / (double)rate;
+                    for (size_t i = 0; i + 1 < sizeof buf; i += 2) {
+                        ph += w;
+                        buf[i] = (uint8_t)std::clamp(std::lround(127.5 + gf * (40 * std::cos(ph) + noise(rng))), 0L, 255L);
+                        buf[i + 1] = (uint8_t)std::clamp(std::lround(127.5 + gf * (40 * std::sin(ph) + noise(rng))), 0L, 255L);
+                    }
+                } else {
+                    for (auto& b : buf) b = k++;
+                }
                 if (send(c, buf, sizeof buf, MSG_NOSIGNAL) <= 0) break;
                 pollfd p{c, POLLIN, 0};
                 while (poll(&p, 1, 0) == 1 && recv(c, cb + cbn, 5 - cbn, MSG_DONTWAIT) > 0) {
@@ -65,6 +83,9 @@ struct FakeRtlTcp {
                     memcpy(&v, cb + 1, 4);
                     std::lock_guard<std::mutex> l(m);
                     cmds.push_back({cb[0], ntohl(v)});
+                    if (cb[0] == 0x01) centre = ntohl(v);
+                    if (cb[0] == 0x02) rate = ntohl(v);
+                    if (cb[0] == 0x04) gain = (int)ntohl(v);
                     cbn = 0;
                 }
                 std::this_thread::sleep_for(microseconds(4000));  // ~2 MB/s
@@ -748,6 +769,17 @@ static void hackRfTest(Engine& e) {
     const bool manual = fakehrf::lna == 40 && fakehrf::vga == 0 && fakehrf::amp == 0;
     e.setGain(-1);
     CHECK(manual && fakehrf::lna == 16 && fakehrf::vga == 20, "HackRF: gain 40 dB = LNA 40; the tuner's AGC = fixed LNA 16, VGA 20");
+    // the squelch: that fixed setting is a known 36 dB, and a HackRF has no direct sampling
+    std::this_thread::sleep_for(milliseconds(400));
+    const float hrfAgc = e.analog.squelchLevelDb() - e.analog.signalDb();
+    e.setDirectSampling(true);
+    e.analogTune(7100000);
+    std::this_thread::sleep_for(milliseconds(400));
+    const float hrfDirect = e.analog.squelchLevelDb() - e.analog.signalDb();
+    e.setDirectSampling(false);
+    e.analogTune(100000000);
+    CHECK(std::fabs(hrfAgc + 6) < 0.01 && std::fabs(hrfDirect + 6) < 0.01,
+          "HackRF: the squelch takes the AGC setting as 36 dB (%+.1f dB), also with the direct sampling switch on (%+.1f dB)", hrfAgc, hrfDirect);
     e.setAnalogNarrow(true, true);
     e.analogTune(100000000);
     CHECK(fakehrf::rate == 2160000.0 && e.sampleRate() == 240000, "HackRF Fokus: the engine at %u S/s, the HackRF at %.0f", e.sampleRate(), fakehrf::rate.load());
@@ -783,11 +815,45 @@ static void hackRfTest(Engine& e) {
 }
 
 // The squelch refers the channel level to the gain (issue #55, AnalogRx::setGainDb). A gain change
-// reaches the receiver only once the samples taken before it have passed (the 40 ms of tuner settling
-// the level measurement skips, more over rtl_tcp): those are not judged with the new gain. The tuner's
-// AGC, direct sampling and playback leave the level as measured; so does a stick just opened.
+// reaches the receiver at the samples taken with it: neither early (the samples still in the ring
+// judged with the new gain) nor late (new samples with the old one; it used to wait for the gain
+// control's 40 ms of settling, over rtl_tcp 400 ms more). The fake stick's gain scales its tone and
+// noise, so the referred level must stay put through a step; the time it is off counts in the bytes
+// the stick delivered, not by the clock. The tuner's AGC, direct sampling and playback leave the
+// level as measured; so does a stick just opened.
+struct GainStep { float early = 0, late = 0; int badBlocks = 0; uint64_t badBytes = 0; float ref = 0; };
+// steps the gain to [to] from a settled [from]: how far the referred level went off, in how many of the
+// receiver's blocks (each gives a new level) it was more than 3 dB off, and over how many bytes (by
+// [bytes]). One block that holds samples of both gains lies between the two levels.
+template<class Bytes> static GainStep gainStep(Engine& e, int from, int to, Bytes bytes) {
+    GainStep r;
+    e.setGain(from);
+    std::this_thread::sleep_for(milliseconds(500));
+    r.ref = e.analog.squelchLevelDb();
+    e.setGain(to);
+    uint64_t first = 0, last = 0;
+    float prev = r.ref;
+    const auto end = steady_clock::now() + milliseconds(700);
+    while (steady_clock::now() < end) {
+        const float lv = e.analog.squelchLevelDb(), d = lv - r.ref;
+        const uint64_t b = bytes();
+        // the new gain is lower: a level too high is the old offset's lack (early), too low a late one
+        const float early = to < from ? d : -d;
+        r.early = std::max(r.early, early);
+        r.late = std::max(r.late, -early);
+        if (std::fabs(d) > 3) {
+            if (lv != prev) r.badBlocks++;
+            if (!first) first = b;
+            last = b;
+        }
+        prev = lv;
+    }
+    r.badBytes = first ? last - first : 0;
+    return r;
+}
+
 static void squelchGainTest(Engine& e, const char* fifo) {
-    // the receiver's offset now: squelch level minus channel level = 30 dB - gain
+    // the receiver's offset now: squelch level minus channel level = 30 dB - gain (above 30 dB)
     auto off = [&] { return e.analog.squelchLevelDb() - e.analog.signalDb(); };
     auto settled = [&] { std::this_thread::sleep_for(milliseconds(400)); return off(); };
     fake::txFreq = 100050000;  // a steady carrier in the channel
@@ -796,38 +862,33 @@ static void squelchGainTest(Engine& e, const char* fifo) {
     e.analog.setDemod(Demod::NFM, 12500);
     e.analogTune(100050000);
     const float fresh = settled();
-    e.setGain(300);
-    const float at30 = settled();
-    // 20 dB: while fewer samples than those 40 ms have come since the change, the old offset holds.
-    // Counted by the bytes the fake stick delivered (read before the change; it adds a buffer after
-    // handing it over, so one buffer more may already be in the ring), not by the clock
-    const int64_t settle = 2 * (int64_t)e.sampleRate() / 25, buf = 65536;
-    const int64_t d0 = (int64_t)fake::delivered.load();
     e.setGain(200);
-    float early = 0;
-    int reads = 0;
-    for (;;) {
-        const float o = off();
-        if ((int64_t)fake::delivered.load() + buf - d0 >= settle) break;
-        early = std::max(early, std::fabs(o - at30));
-        reads++;
-    }
     const float at20 = settled();
-    CHECK(std::fabs(fresh) < 1.5 && std::fabs(at30) < 1.5 && std::fabs(at20 - 10) < 1.5,
-          "squelch gain: a stick just opened %+.1f dB, at 30 dB %+.1f dB, at 20 dB %+.1f dB (level referred to 30 dB)", fresh, at30, at20);
-    CHECK(reads == 0 || early < 1.5, "squelch gain: the samples from before the change keep the old gain (%d reads, at most %.1f dB off)", reads, early);
+    e.setGain(400);
+    const float at40 = settled();
+    CHECK(std::fabs(fresh) < 1.5 && std::fabs(at20) < 1.5 && std::fabs(at40 + 10) < 1.5,
+          "squelch gain: a stick just opened %+.1f dB, at 20 dB %+.1f dB (nothing under 30 dB), at 40 dB %+.1f dB", fresh, at20, at40);
+    // a 10 dB step down and up on USB, the stick's samples at the new gain from the next transfer on
+    fake::gainActs = true;
+    const uint64_t bound = 65536 + 2 * 16384;  // a transfer and two of the engine's chunks
+    for (auto [from, to] : {std::pair{400, 300}, std::pair{300, 400}}) {
+        const GainStep g = gainStep(e, from, to, [] { return fake::delivered.load(); });
+        CHECK(g.badBlocks <= 3 && g.badBytes <= bound,
+              "squelch gain USB %d -> %d dB: the referred level stays but for %d blocks over %llu bytes (at most 3 and %llu; at most %.1f dB early, %.1f dB late)",
+              from / 10, to / 10, g.badBlocks, (unsigned long long)g.badBytes, (unsigned long long)bound, g.early, g.late);
+    }
+    fake::gainActs = false;
     e.setGain(-1);
     const float agc = settled();
     e.setGain(400);
-    const float at40 = settled();
     e.setDirectSampling(true);
     e.analogTune(7100000);
     const float direct = settled();
     e.setDirectSampling(false);
     const float tuner = settled();
     e.analogTune(100050000);
-    CHECK(std::fabs(agc) < 1.5 && std::fabs(at40 + 10) < 1.5 && std::fabs(direct) < 1.5 && std::fabs(tuner + 10) < 1.5,
-          "squelch gain: the tuner's AGC %+.1f dB, 40 dB %+.1f dB, direct sampling %+.1f dB, the tuner again %+.1f dB", agc, at40, direct, tuner);
+    CHECK(std::fabs(agc) < 1.5 && std::fabs(direct) < 1.5 && std::fabs(tuner + 10) < 1.5,
+          "squelch gain: the tuner's AGC %+.1f dB, 40 dB with direct sampling %+.1f dB, the tuner again %+.1f dB", agc, direct, tuner);
     e.close();
     fake::txFreq = 0;
     // a recording: no gain steps, whatever value the app sets
@@ -845,6 +906,24 @@ static void squelchGainTest(Engine& e, const char* fifo) {
     CHECK(std::fabs(play) < 0.01, "squelch gain: playback at a set 40 dB %+.2f dB (as measured)", play);
     e.close();
     unlink(file.c_str());
+    // rtl_tcp: the same steps through the fake server, its tone scaled by the gain it was sent
+    FakeRtlTcp srv;
+    srv.toneHz = 100050000;
+    srv.start();
+    CHECK(e.openTcp("127.0.0.1", srv.port, 2000) > 0, "squelch gain: rtl_tcp connected");
+    e.setMode(Mode::Analog);
+    e.analog.setDemod(Demod::NFM, 12500);
+    e.analogTune(100050000);
+    std::this_thread::sleep_for(milliseconds(500));
+    const uint64_t netBound = 2 * 16384 + 2 * 8192;  // two chunks and two of the server's sends
+    for (auto [from, to] : {std::pair{400, 300}, std::pair{300, 400}}) {
+        const GainStep g = gainStep(e, from, to, [&] { return e.netBytes(); });
+        CHECK(g.badBlocks <= 3 && g.badBytes <= netBound,
+              "squelch gain rtl_tcp %d -> %d dB: the referred level stays but for %d blocks over %llu bytes (at most 3 and %llu; at most %.1f dB early, %.1f dB late)",
+              from / 10, to / 10, g.badBlocks, (unsigned long long)g.badBytes, (unsigned long long)netBound, g.early, g.late);
+    }
+    e.close();
+    srv.stop();
 }
 
 int main(int argc, char** argv) {

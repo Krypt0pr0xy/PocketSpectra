@@ -127,7 +127,8 @@
 #          bad CRC, noise sweep (also at 240 kS/s, the input in "Fokus"), filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
 #   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV;
-#          the squelch takes a new gain only after the samples from before the change, none for the AGC, direct sampling, playback;
+#          the squelch takes a new gain at the samples taken with it (USB and rtl_tcp, the fake's gain acting on its tone),
+#          none for the AGC, direct sampling, playback; a HackRF's AGC setting as 36 dB;
 #          HackRF One / rad1o (fake libhackrf): USB IDs against libhackrf, every function's rate from a multiple >= 2 MS/s,
 #          the decimation filter (flat to 0.42, 60 dB from 0.58 of the rate), stations kept and signals outside not folded
 #          in (1.92 MS/s, Fokus), the centre line removed, gain table, ppm, the ADC's clipping in the level, a lost

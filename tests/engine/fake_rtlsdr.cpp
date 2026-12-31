@@ -23,6 +23,10 @@ std::atomic<bool> slowControl{false};
 std::atomic<int64_t> txFreq{0};
 std::atomic<int64_t> tx2Freq{0};  // a second, weaker tone (a whistle beside the carrier)
 std::atomic<int> tx2Amp{12};
+// the tuner's gain acts on the tone signal (txFreq): amplitude and noise scale with the last
+// rtlsdr_set_tuner_gain, 30 dB = as without it; taken once per buffer, as a stick hands on whole transfers
+std::atomic<bool> gainActs{false};
+std::atomic<int> gainTenth{300};
 std::atomic<int64_t> relHz{0};  // a weak line made "inside the stick": this far from the tuned frequency, whatever it is
 std::atomic<int64_t> lastFreq{-1};  // last frequency sent to the stick
 std::atomic<bool> hang{false};
@@ -82,7 +86,7 @@ int rtlsdr_get_usb_strings(rtlsdr_dev_t*, char* m, char* p, char*) {
 }
 int rtlsdr_get_tuner_gains(rtlsdr_dev_t*, int* g) { if (g) g[0] = 0; return 1; }
 int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t*, int) { return ctl(); }
-int rtlsdr_set_tuner_gain(rtlsdr_dev_t*, int) { return ctl(); }
+int rtlsdr_set_tuner_gain(rtlsdr_dev_t*, int g) { fake::gainTenth = g; return ctl(); }
 int rtlsdr_set_agc_mode(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_set_freq_correction(rtlsdr_dev_t*, int) { return ctl(); }
 int rtlsdr_get_freq_correction(rtlsdr_dev_t*) { return 1; }
@@ -121,16 +125,17 @@ int rtlsdr_read_async(rtlsdr_dev_t* d, rtlsdr_read_async_cb_t cb, void* ctx, uin
             static std::mt19937 rng(1);
             std::normal_distribution<float> noise(0.f, 2.f);
             double w = 2 * M_PI * (double)(fake::txFreq - d->freq) / d->rate;
+            const double gf = fake::gainActs ? std::pow(10.0, (fake::gainTenth - 300) / 200.0) : 1.0;
             // the stick's anti-alias filter: a tone outside the sampled band does not fold back in
-            const double a1 = std::llabs(fake::txFreq - d->freq) < (int64_t)d->rate / 2 ? 40 : 0;
-            double w2 = 2 * M_PI * (double)(fake::tx2Freq - d->freq) / d->rate, a2 = fake::tx2Freq ? fake::tx2Amp.load() : 0;
-            double w3 = 2 * M_PI * (double)fake::relHz.load() / d->rate, a3 = fake::relHz ? 6 : 0;
+            const double a1 = std::llabs(fake::txFreq - d->freq) < (int64_t)d->rate / 2 ? 40 * gf : 0;
+            double w2 = 2 * M_PI * (double)(fake::tx2Freq - d->freq) / d->rate, a2 = fake::tx2Freq ? fake::tx2Amp.load() * gf : 0;
+            double w3 = 2 * M_PI * (double)fake::relHz.load() / d->rate, a3 = fake::relHz ? 6 * gf : 0;
             for (size_t i = 0; i + 1 < buf.size(); i += 2) {
                 d->ph += w;
                 d->ph2 += w2;
                 d->ph3 += w3;
-                buf[i] = (uint8_t)std::lround(127.5 + a1 * std::cos(d->ph) + a2 * std::cos(d->ph2) + a3 * std::cos(d->ph3) + noise(rng));
-                buf[i + 1] = (uint8_t)std::lround(127.5 + a1 * std::sin(d->ph) + a2 * std::sin(d->ph2) + a3 * std::sin(d->ph3) + noise(rng));
+                buf[i] = (uint8_t)std::lround(127.5 + a1 * std::cos(d->ph) + a2 * std::cos(d->ph2) + a3 * std::cos(d->ph3) + gf * noise(rng));
+                buf[i + 1] = (uint8_t)std::lround(127.5 + a1 * std::sin(d->ph) + a2 * std::sin(d->ph2) + a3 * std::sin(d->ph3) + gf * noise(rng));
             }
         } else {
             if (fake::fillBefore >= 0) {

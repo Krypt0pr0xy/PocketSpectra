@@ -188,6 +188,7 @@ int Engine::attach(std::unique_ptr<SdrDevice> d) {
     dsActive_ = -1;
     // the tuner's AGC (setGainMode above) until the app sets a gain: the squelch compares as measured
     gainTenth_ = kGainAuto;
+    dsInPath_ = false;
     sqGainDue_.store(false);
     analog.setGainDb(NAN);
     retune_ = true;  // a new stick has not been tuned yet
@@ -284,9 +285,21 @@ void Engine::setGain(int tenthDb) {
 }
 
 void Engine::queueSquelchGain() {
-    const bool known = gainTenth_ != kGainAuto && dsActive_ <= 0 && dev_ && !dev_->gains().empty();
-    sqGainNext_.store(known ? gainTenth_ / 10.f : NAN);
-    sqGainDue_.store(true);
+    float g = NAN;
+    if (dev_ && !dsInPath_ && !dev_->gains().empty()) {
+        if (gainTenth_ != kGainAuto) g = gainTenth_ / 10.f;
+        else if (dev_->fixedAgcTenthDb() != SdrDevice::kNoFixedAgc) g = dev_->fixedAgcTenthDb() / 10.f;
+    }
+    // the first sample taken with it comes after what waits in the ring and in the device (rtl_tcp:
+    // the socket and the reader's part buffer; HackRF: its transfer); of an RTL stick's USB transfer
+    // being filled, on average half was sampled before. No clock: the server's own queue (rtl_tcp)
+    // is not seen
+    size_t at = rHead_.load(std::memory_order_acquire);
+    if (dev_) at += dev_->inFlightBytes() + (dev_->rtlTuner() && !dev_->isNetwork() ? bufLen_ / 2 : 0);
+    std::lock_guard<std::mutex> l(sqGainMtx_);
+    sqGainNext_ = g;
+    sqGainAt_ = at;
+    sqGainDue_.store(true, std::memory_order_release);
 }
 
 size_t Engine::bytesBeforeChange() {
@@ -496,16 +509,19 @@ void Engine::applyFrequency(int64_t hz) {
     int ds = (directSampling_ && hz < 24000000) ? 2 : 0;
     bool dsChanged = false;
     if (ds != dsActive_) {
-        timed(lost_, "direct sampling", [&] { return dev_->setDirectSampling(ds); });
+        const int r = timed(lost_, "direct sampling", [&] { return dev_->setDirectSampling(ds); });
         // leaving direct sampling sets the tuner up anew (librtlsdr: tuner init, fixed IF), which
         // forgets its filter; entering it takes the tuner out of the path
         if (dsActive_ > 0 && ds == 0) tfForce_ = true;
         dsActive_ = ds;
-        dsChanged = true;
+        // in the signal path only where the device took it (a HackRF has none: its gain stays)
+        const bool inPath = ds > 0 && r == 0;
+        dsChanged = inPath != dsInPath_;
+        dsInPath_ = inPath;
     }
     if (usable()) timed(lost_, "set frequency", [&] { return dev_->setFrequency((uint32_t)hz); });
     flushSettling(hz);
-    if (dsChanged) queueSquelchGain();  // no tuner gain in direct sampling (after the samples from before)
+    if (dsChanged) queueSquelchGain();  // no tuner gain in direct sampling
 }
 
 bool Engine::calTune(int64_t hz) {
@@ -787,6 +803,11 @@ void Engine::startStream() {
     if (ring_.size() != want) ring_.assign(want, 0);
     rHead_.store(0);
     rTail_.store(0);
+    {
+        // a new stream holds only samples taken after a queued gain change
+        std::lock_guard<std::mutex> l(sqGainMtx_);
+        sqGainAt_ = 0;
+    }
     procRun_.store(true);
     procThread_ = std::thread([this]() {
         setpriority(PRIO_PROCESS, 0, -10);
@@ -944,6 +965,14 @@ void Engine::processLoop() {
         memcpy(tmp.data(), &ring_[pos], first);
         if (first < chunk) memcpy(tmp.data() + first, &ring_[0], chunk - first);
         rTail_.store(t + chunk, std::memory_order_release);
+        // a gain change: the squelch takes it from the chunk that holds mostly samples taken with it
+        if (sqGainDue_.load(std::memory_order_acquire)) {
+            std::lock_guard<std::mutex> l(sqGainMtx_);
+            if (sqGainDue_.load(std::memory_order_relaxed) && t + chunk / 2 >= sqGainAt_) {
+                analog.setGainDb(sqGainNext_);
+                sqGainDue_.store(false, std::memory_order_relaxed);
+            }
+        }
         // a raw recording starts after the tuner filter has settled (see recordIq)
         if (recSkip_.load(std::memory_order_relaxed) > 0) recSkip_.fetch_sub((int64_t)chunk);
         else iqRec.write(tmp.data(), chunk);
@@ -951,8 +980,6 @@ void Engine::processLoop() {
             // still from before a change of gain, frequency or filter width: not measured
             lvlSkip_.fetch_sub((int64_t)chunk, std::memory_order_relaxed);
         } else {
-            // the samples from before a gain change have passed: the squelch takes the new gain
-            if (sqGainDue_.exchange(false)) analog.setGainDb(sqGainNext_.load());
             // input level for the gain control: clipped samples and mean power
             uint64_t clip = 0;
             double sq = 0;
