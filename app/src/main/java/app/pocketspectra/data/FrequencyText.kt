@@ -173,7 +173,7 @@ private fun unitAt(t: String, end: Int, decimals: Boolean): Int? =
 
 /**
  * The candidates among [list]: not followed by letters other than a unit ("10m", "1e6", "145.5abc"),
- * by a band ("2 m", "70 cm" after a whole number; "7 MHz-Band") or by ":" ("Kanal 1:", "12:30"),
+ * by a band ("2 m", "70 cm", "7 MHz-Band" after a whole number) or by ":" ("Kanal 1:", "12:30"),
  * and no whole number right after a channel word ("Kanal 1 446"). The start of a range
  * ("87,5–108 MHz") takes the unit of its end, and the end is no candidate of its own; a start of 0
  * or outside [range] leaves the end ("0-30 MHz"). Null when the only numbers cannot be read
@@ -190,10 +190,11 @@ private fun candidates(t: String, list: List<Token>, shift: Int, range: LongRang
         val (values, whole) = read
         if (whole && channelBefore(t, tok.start)) return@forEachIndexed
         var unit = unitAt(t, tok.end, !whole)
-        if (unit != null) {
+        if (unit != null && whole) {
+            // "the 433 MHz band" names a band; "433.92 MHz band" is a frequency in it
             val unitEnd = (UNIT.at(t, tok.end) ?: BARE_M.at(t, tok.end))!!.range.last + 1
             if (BAND_NAME.at(t, unitEnd) != null) return@forEachIndexed
-        } else {
+        } else if (unit == null) {
             val after = t.getOrNull(tok.end)
             if (after != null && (after.isLetter() || after == ':')) return@forEachIndexed
             if (whole && BAND.at(t, tok.end) != null) return@forEachIndexed

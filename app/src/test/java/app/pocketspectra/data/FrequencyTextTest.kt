@@ -315,6 +315,10 @@ class FrequencyTextTest {
     @Test fun bandNamesBareMAndRangesFromZero() {
         assertEquals(7_100_000L, stick("7 MHz-Band 7.100"))
         assertEquals(7_100_000L, stick("7 MHz band 7.100"))
+        // only a whole number names a band: one with decimals is a frequency in it
+        assertNull(stick("the 433 MHz band"))
+        assertEquals(433_920_000L, stick("433.92 MHz band"))
+        assertEquals(145_500_000L, stick("145.5 MHz Band 2m"))
         // "Bandbreite" is no band name
         assertEquals(145_500_000L, stick("145.5 MHz Bandbreite 12.5 kHz"))
         // a capital M after decimals is MHz; m/cm mean a band only after a whole number
