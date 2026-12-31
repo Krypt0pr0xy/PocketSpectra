@@ -14,6 +14,7 @@ namespace {
 
 typedef float v4 __attribute__((vector_size(16)));  // GCC and Clang: SSE, NEON
 inline v4 load4(const float* p) { v4 v; memcpy(&v, p, 16); return v; }
+inline void store4(float* p, v4 v) { memcpy(p, &v, 16); }
 constexpr int kPhases = 512;
 constexpr int kP1 = 2048, kC = 542, kA = 1024, kB = 482;
 
@@ -214,6 +215,65 @@ bool Front::ensure(int64_t end) {
     return true;
 }
 
+// ---- Interpolator --------------------------------------------------------------------------------
+
+void Interpolator::init(int dx, int pilots, float width, float snr) {
+    const int wq = (int)std::ceil(std::log2(std::max(width, 1e-5f)) * 4), sq = (int)std::lround(3.32 * std::log10(std::max(snr, 0.1f)));
+    if (dx == dx_ && pilots == n_ && wq == wq_ && sq == sq_) return;
+    dx_ = dx; n_ = pilots; wq_ = wq; sq_ = sq;
+    lanes_ = dx == 3 ? 4 : dx == 6 ? 8 : dx;
+    const double W = std::pow(2.0, wq / 4.0), load = std::pow(10.0, -sq / 3.32);
+    auto r = [&](double k) { const double x = M_PI * W * k; return std::abs(x) < 1e-9 ? 1.0 : std::sin(x) / x; };
+    constexpr int T = kTaps;
+    double a[T][T];
+    for (int i = 0; i < T; i++) for (int j = 0; j < T; j++) a[i][j] = r((i - j) * dx) + (i == j ? load + 1e-5 : 0);
+    for (int i = 0; i < T; i++) for (int j = 0; j <= i; j++) {  // Cholesky
+        double s = a[i][j];
+        for (int k = 0; k < j; k++) s -= a[i][k] * a[j][k];
+        a[i][j] = i == j ? std::sqrt(s) : s / a[j][j];
+    }
+    w_.assign((size_t)(T * T * lanes_), 0.f);
+    double g = 0;
+    for (int o = 0; o < T; o++) for (int c = 0; c < lanes_; c++) {
+        double b[T];
+        for (int i = 0; i < T; i++) {
+            b[i] = r(o * dx + c - i * dx);
+            for (int k = 0; k < i; k++) b[i] -= a[i][k] * b[k];
+            b[i] /= a[i][i];
+        }
+        for (int i = T - 1; i >= 0; i--) { for (int k = i + 1; k < T; k++) b[i] -= a[k][i] * b[k]; b[i] /= a[i][i]; }
+        for (int i = 0; i < T; i++) { w_[(size_t)((o * T + i) * lanes_ + c)] = (float)b[i]; if (o == T / 2 - 1 && c < dx) g += b[i] * b[i]; }
+    }
+    gain_ = (float)(g / dx);
+}
+
+template <int L> void Interpolator::go(const float* hr, const float* hi, float* outR, float* outI) const {
+    constexpr int T = kTaps, V = L / 4;
+    for (int j = 0; j < n_ - 1; j++) {
+        const int js = std::min(std::max(j - (T / 2 - 1), 0), n_ - T);
+        const float* w = w_.data() + (size_t)((j - js) * T * L);
+        v4 r[V] = {}, i[V] = {};
+        for (int t = 0; t < T; t++, w += L) {
+            const v4 a = v4{} + hr[js + t], b = v4{} + hi[js + t];
+            for (int v = 0; v < V; v++) { const v4 c = load4(w + 4 * v); r[v] += a * c; i[v] += b * c; }
+        }
+        for (int v = 0; v < V; v++) { store4(outR + j * dx_ + 4 * v, r[v]); store4(outI + j * dx_ + 4 * v, i[v]); }
+    }
+    const float* w = w_.data() + (size_t)((T - 1) * T * L);
+    float r = 0, i = 0;
+    for (int t = 0; t < T; t++) { r += w[t * L] * hr[n_ - T + t]; i += w[t * L] * hi[n_ - T + t]; }
+    outR[(n_ - 1) * dx_] = r; outI[(n_ - 1) * dx_] = i;
+}
+
+void Interpolator::run(const float* hr, const float* hi, float* outR, float* outI) const {
+    switch (lanes_) {
+        case 4: go<4>(hr, hi, outR, outI); break;
+        case 8: go<8>(hr, hi, outR, outI); break;
+        case 12: go<12>(hr, hi, outR, outI); break;
+        default: go<24>(hr, hi, outR, outI);
+    }
+}
+
 // ---- Sync ----------------------------------------------------------------------------------------
 
 void Sync::init(double fs, int bandwidth, int profile, double offsetHz) {
@@ -226,6 +286,7 @@ void Sync::init(double fs, int bandwidth, int profile, double offsetHz) {
     turn_ = 0;
     fftP1_.init(1024);
     number_ = 0;
+    known_ = true;  // begin with the first one
     { std::lock_guard<std::mutex> lk(mx_); info_ = Info(); }
     startSearch(false);
 }
@@ -236,7 +297,7 @@ void Sync::startSearch(bool next) {
         s->l = -1;
         if (onSymbol) onSymbol(s);
     }
-    if (next) turn_ = (turn_ + 1) % order_.size();
+    if (next || !known_) turn_ = (turn_ + 1) % order_.size();
     bw_ = order_[turn_];
     in_.init(fs_, DvbT2Rx::elementaryRate(bw_), offset_);
     state_ = kSearch;
@@ -322,7 +383,8 @@ bool Sync::decode(P1& p) {
     for (int i = 0; i < 1024; i++) { pw[i] = fr[i] * fr[i] + fi[i] * fi[i]; total += pw[i]; }
     // one strong line must not decide
     const float cap = (float)(total / 1024 * 12);
-    for (float& v : pw) v = std::min(v, cap);
+    float lim[1024];
+    for (int i = 0; i < 1024; i++) { lim[i] = pw[i] > cap ? std::sqrt(cap / pw[i]) : 1; pw[i] = std::min(pw[i], cap); }
     constexpr int kMost = 100;
     std::vector<std::pair<double, int>> shifts;
     for (int s = -kMost; s <= kMost; s++) {
@@ -344,7 +406,7 @@ bool Sync::decode(P1& p) {
     for (int c = 0; c < 3; c++) {
         const int s = shifts[(size_t)c].second;
         cd z[384];
-        for (int i = 0; i < 384; i++) { const int k = (kP1Carriers[i] - 426 + s + 1024) & 1023; z[i] = cd(fr[k], fi[k]) * (double)scr[i]; }
+        for (int i = 0; i < 384; i++) { const int k = (kP1Carriers[i] - 426 + s + 1024) & 1023; z[i] = cd(fr[k], fi[k]) * (double)(scr[i] * lim[k]); }
         // a delay turns neighbours against each other: twice the bit's sign away
         double b[384] = {0}, norm = 0;
         cd turn(0);
@@ -385,7 +447,7 @@ bool Sync::decode(P1& p) {
             prev = v;
         }
         p.metric = quality;
-        p.ok = quality > 0.33;
+        p.ok = quality > 0.42;
         p.late = -std::arg(acc) * 1024 / (2 * M_PI);
     }
     if (!p.ok) return false;
@@ -437,12 +499,10 @@ bool Sync::step() {
         case kSearch: {
             P1 p;
             const int r = find(at_ + second / 4, p);
+            // two frames' time without one: another bandwidth
+            if (r != 1 && order_.size() > 1 && searched_ > second * 6 / 10) { startSearch(true); return true; }
             if (r == 0) return false;
-            if (r < 0) {
-                // two frames' time without one (a gap may be longer: every other round looks longer)
-                if (order_.size() > 1 && searched_ > second * 6 / 10) startSearch(true);
-                return true;
-            }
+            if (r < 0) return true;
             if (!wanted(p.s1)) { at_ += kP1; return true; }
             first_ = p;
             in_.setHz(in_.hz() + p.cfo);
@@ -593,15 +653,18 @@ bool Sync::coarse() {
     double best = 0;
     int shift = 0;
     for (int d = -10; d <= 10; d++) {
-        double a = 0, b = 0;
-        float pr = 0, pi = 0;
+        // several distances between the pilots: two equal paths can cancel one of them
+        double a[4] = {0}, b[4] = {0}, m = 0;
+        float pr[4] = {0}, pi[4] = {0};
+        int i = 0;
         for (const Pilot& p : pil) {
             const int k = (p.k - half + d) & (n - 1);
             const float x = fr[k] * p.a, y = fi[k] * p.a;
-            a += x * pr + y * pi; b += y * pr - x * pi;
-            pr = x; pi = y;
+            for (int j = 0; j < 4; j++) { const int o = (i - 1 - j) & 3; a[j] += x * pr[o] + y * pi[o]; b[j] += y * pr[o] - x * pi[o]; }
+            pr[i & 3] = x; pi[i & 3] = y;
+            i++;
         }
-        const double m = a * a + b * b;
+        for (int j = 0; j < 4; j++) m += a[j] * a[j] + b[j] * b[j];
         if (m > best) { best = m; shift = d; }
     }
     if (shift) {
@@ -611,11 +674,9 @@ bool Sync::coarse() {
     return true;
 }
 
-// The echoes, from the pilots of the first symbol: puts the window where they all fit into the guard
-// interval. true: it moved.
-bool Sync::delays() {
+// Impulse response from the pilots of the first symbol, which is in fft_: echo_, power per bin
+void Sync::response(float& top, float& floor) {
     const int n = map_->n, step = map_->dxP2, half = (map_->kTot - 1) / 2;
-    const auto& pil = map_->map(0).pilots;
     const float pn = FrameMap::pn(0);
     int m = 256;
     const int count = (map_->kTot - 1) / step + 1;
@@ -623,45 +684,73 @@ bool Sync::delays() {
     if (fftCir_.size() != m) fftCir_.init(m);
     tr_.assign((size_t)m, 0.f); ti_.assign((size_t)m, 0.f);
     const float *fr = fft_.re(), *fi = fft_.im();
-    for (const Pilot& p : pil) {
+    for (const Pilot& p : map_->map(0).pilots) {
         if (p.k % step) continue;
         const int j = p.k / step, k = (p.k - half) & (n - 1);
         const float w = (0.5f - 0.5f * std::cos((float)(2 * M_PI) * ((float)j + 0.5f) / (float)count)) * (p.a > 0 ? pn : -pn);
         tr_[(size_t)j] = fi[k] * w; ti_[(size_t)j] = fr[k] * w;  // parts swapped: the inverse transform
     }
     fftCir_.run(tr_.data(), ti_.data());
-    std::vector<float> e((size_t)m);
-    float top = 0;
-    for (int i = 0; i < m; i++) { e[(size_t)i] = fftCir_.re()[i] * fftCir_.re()[i] + fftCir_.im()[i] * fftCir_.im()[i]; top = std::max(top, e[(size_t)i]); }
-    std::vector<float> sorted = e;
+    echo_.resize((size_t)m);
+    top = 0;
+    for (int i = 0; i < m; i++) { echo_[(size_t)i] = fftCir_.re()[i] * fftCir_.re()[i] + fftCir_.im()[i] * fftCir_.im()[i]; top = std::max(top, echo_[(size_t)i]); }
+    std::vector<float> sorted = echo_;
     std::nth_element(sorted.begin(), sorted.begin() + m / 2, sorted.end());
-    const float floor = sorted[(size_t)m / 2] / 0.69f;
+    floor = sorted[(size_t)m / 2] / 0.69f;
+}
+
+// The echoes: puts the window where they all fit into the guard interval. true: it moved.
+bool Sync::delays() {
+    const int n = map_->n, step = map_->dxP2, count = (map_->kTot - 1) / step + 1;
+    float top, floor;
+    response(top, floor);
+    const int m = (int)echo_.size();
+    // what the window's squares leave of the noise of one carrier
+    noise_ = std::max(floor / ((float)count * 0.375f), 1e-12f);
     const float thr = std::max(top * 2e-3f, std::min(floor * 14, top * 0.3f));
-    // the longest silence around the circle lies between the last path and the first
-    int lastHit = -1, firstHit = -1, gap = 0, begin = 0, end = 0;
-    for (int i = 0; i < m; i++) if (e[(size_t)i] > thr) {
-        if (firstHit < 0) firstHit = i;
-        else if (i - lastHit > gap) { gap = i - lastHit; begin = i; end = lastHit; }
-        lastHit = i;
+    std::vector<int> hits;
+    for (int i = 0; i < m; i++) if (echo_[(size_t)i] > thr) hits.push_back(i);
+    const double res = (double)n / (step * m), range = (double)n / step, from = map_->g / 2.0 - range / 2;
+    const double blur = 1.5 * (double)n / (map_->kTot - 1);  // one path is a few bins wide
+    // The response repeats after `range`: a silence lies between the last path and the first, but
+    // which one? Each that leaves no more than a guard interval is possible.
+    struct Place { double mid, wide; };
+    std::vector<Place> places;
+    Place shortest{map_->g / 2.0, 1e9};
+    for (size_t i = 0; i < hits.size(); i++) {
+        const double lo = hits[i] * res;
+        double hi = hits[(i + hits.size() - 1) % hits.size()] * res;
+        if (hi < lo) hi += range;
+        Place p{(lo + hi) / 2, std::max(0.0, hi - lo - 2 * blur)};
+        while (p.mid < from) p.mid += range;
+        while (p.mid >= from + range) p.mid -= range;
+        if (p.wide < shortest.wide) shortest = p;
+        if (p.wide <= map_->g * 1.02) places.push_back(p);
     }
-    if (firstHit + m - lastHit > gap) { begin = firstHit; end = lastHit; }
-    const double res = (double)n / (step * m), range = (double)n / step;
-    double lo = begin * res, hi = end * res;
-    if (hi < lo) hi += range;
-    // one path is a few bins wide
-    const double blur = 1.5 * (double)n / (map_->kTot - 1);
-    const double wide = std::max(0.0, hi - lo - 2 * blur);
-    double mid = (lo + hi) / 2;
-    const double from = map_->g / 2.0 - range / 2;
-    while (mid < from) mid += range;
-    while (mid >= from + range) mid -= range;
-    centre_ = mid;
-    spread_ = wide;
-    const double shift = mid - map_->g / 2.0;
-    const double room = map_->g - wide;
-    if (std::abs(shift) > std::max(room / 8, 2.0) && std::abs(shift) < range / 2) {
-        const int64_t mv = std::lround(shift);
-        const int64_t to = frameAt_ + mv;
+    Place use = shortest;
+    const int64_t start = frameAt_ + kP1 + map_->g - back_;
+    if (places.size() > 1 && places.size() < 9) {
+        double best = 1e300;
+        for (const Place& p : places) {
+            const double shift = p.mid - map_->g / 2.0;
+            double cost = std::abs(shift);
+            if (!known_) {  // the wrong one lets the next symbol in
+                const int64_t at = start + std::lround(shift);
+                if (at < in_.base()) continue;
+                transform(at);
+                float t, f;
+                response(t, f);
+                cost = f / t;
+            }
+            if (cost < best) { best = cost; use = p; }
+        }
+        if (!known_) transform(start);
+    }
+    centre_ = use.mid;
+    spread_ = use.wide;
+    const double shift = use.mid - map_->g / 2.0, room = map_->g - use.wide;
+    if (std::abs(shift) > std::max(room / 8, 2.0)) {
+        const int64_t mv = std::lround(shift), to = frameAt_ + mv;
         if (to + kP1 + map_->g - back_ >= in_.base()) { frameAt_ = to; p1Off_ -= (int)mv; centre_ -= (double)mv; return true; }
     }
     return false;
@@ -720,39 +809,41 @@ void Sync::track(Symbol& s, int l) {
     }
 }
 
+// share of the symbol the echoes take, with some room for the edges
+float Sync::width() const {
+    const double n = map_->n;
+    return (float)std::min((spread_ * 1.15 + 12 * n / map_->kTot) / n, 0.9 / map_->dxP2);
+}
+
 int Sync::l1Pre() {
     // The cells of L1-pre sit on the same carriers in the normal and the extended mode.
-    const int np = map_->np2, step = map_->dxP2, off = map_->kExt;
+    const int np = map_->np2, step = map_->dxP2;
     static thread_local std::vector<int8_t> llr;
     llr.assign(kL1PreCells, 0);
-    double noise = 0, power = 0;
-    int cnt = 0;
     std::vector<float> soft(kL1PreCells);
     const int8_t* w = prbs().data() + (map_->mode.ext ? 0 : extCarriers(map_->mode.log2n));
     const float amp = std::sqrt(step == 6 ? 37.f : 31.f) / 5;
-    const int per = kL1PreCells / np;
+    const int per = kL1PreCells / np, n = (map_->kTot - 1) / step + 1;
+    const size_t room = (size_t)map_->kTot + 64;
+    std::vector<float> pr((size_t)n), pi((size_t)n), hr(room), hi(room);
+    double power = 0;
     for (int l = 0; l < np; l++) {
         const Symbol& s = *held_[(size_t)l];
         const float pn = FrameMap::pn(l) / amp;
-        auto h = [&](int k, float& a, float& b) { const float g = pn * w[k]; a = s.re[(size_t)k] * g; b = s.im[(size_t)k] * g; };
-        for (int k = off + step; k + step < map_->kTot - off; k += step) {
-            float a0, b0, a1, b1, a2, b2;
-            h(k - step, a0, b0); h(k, a1, b1); h(k + step, a2, b2);
-            const float dr = a0 - 2 * a1 + a2, di = b0 - 2 * b1 + b2;
-            noise += dr * dr + di * di; power += a1 * a1 + b1 * b1; cnt++;
+        for (int j = 0; j < n; j++) {
+            const float g = pn * w[j * step];
+            pr[(size_t)j] = s.re[(size_t)(j * step)] * g; pi[(size_t)j] = s.im[(size_t)(j * step)] * g;
+            power += pr[(size_t)j] * pr[(size_t)j] + pi[(size_t)j] * pi[(size_t)j];
         }
+        ip_.init(step, n, width(), (float)(power / n / (l + 1) * amp * amp / noise_));
+        ip_.run(pr.data(), pi.data(), hr.data(), hi.data());
         const auto& cell = map_->map(l).cell;
         for (int p = 0; p < per; p++) {
-            const int k = cell[(size_t)p], k0 = k - k % step;
-            float a0, b0, a1, b1;
-            h(k0, a0, b0); h(k0 + step, a1, b1);
-            const float t = (float)(k - k0) / (float)step;
-            const float a = a0 + t * (a1 - a0), b = b0 + t * (b1 - b0);
-            soft[(size_t)(p * np + l)] = s.re[(size_t)k] * a + s.im[(size_t)k] * b;
+            const size_t k = cell[(size_t)p];
+            soft[(size_t)(p * np + l)] = s.re[k] * hr[k] + s.im[k] * hi[k];
         }
     }
-    noise = noise / 6 / cnt * amp * amp;
-    const float scale = (float)(4 * 4 / (noise * 1.3 + 1e-3 * power / cnt));
+    const float scale = (float)(4 * 4 / (noise_ * 1.3 + 1e-3 * power / np / n));
     for (int i = 0; i < kL1PreCells; i++) llr[(size_t)i] = (int8_t)std::lround(std::clamp(soft[(size_t)i] * scale, -120.f, 120.f));
     L1Pre x;
     if (!decodeL1Pre(llr.data(), x)) return 0;
@@ -770,7 +861,7 @@ int Sync::l1Pre() {
 bool Sync::symbol() {
     const int g = map_->g, n = map_->n;
     int64_t start = frameAt_ + kP1 + (int64_t)l_ * map_->ts;
-    if (!ensure(start + g + n + 16)) return false;
+    if (!ensure(start + g + n + (settled_ ? 16 : n / map_->dxP2 / 2 + 16))) return false;
     Timer t(seconds[2]);
     if (l_ == 0 && !settled_) {
         if (!fine_) { fine_ = true; coarse(); return true; }
@@ -802,7 +893,7 @@ bool Sync::symbol() {
             const int every = std::max(1, (int)(0.25 * in_.elementary() / ((double)map_->mode.lf * map_->ts)));
             if (!known_ || sincePre_ >= every || readPre.exchange(false)) {
                 r = l1Pre();
-                if (r) { sincePre_ = 0; preBad_ = 0; }
+                if (r) { sincePre_ = 0; preBad_ = 0; missed_ = 0; }
                 else {
                     preBad_++;
                     { std::lock_guard<std::mutex> lk(mx_); info_.preErrors++; }
@@ -822,8 +913,7 @@ bool Sync::symbol() {
                 frame_->map = map_; frame_->pre = pre_; frame_->number = ++number_; frame_->fresh = fresh_;
                 frame_->seconds = fresh_ ? 0 : (double)(frameAt_ - lastFrameAt_) / in_.elementary();
                 frame_->spread = spread_;
-                const double res = 2.0 * n / map_->kTot;
-                frame_->width = (float)std::min((spread_ * 1.15 + 6 * res) / n, 0.9 / map_->dxP2);
+                frame_->width = width(); frame_->noise = noise_;
                 fresh_ = false;
                 for (auto& h : held_) { h->f = frame_; if (onSymbol) onSymbol(h); }
             }
@@ -833,7 +923,7 @@ bool Sync::symbol() {
         s->f = frame_;
         if (onSymbol) onSymbol(s);
     } else recycle(s);
-    in_.drop(l_ < map_->np2 ? frameAt_ : start + map_->ts - 128);
+    in_.drop(l_ < map_->np2 ? frameAt_ : start + map_->ts - 3000 - g);
     if (++l_ < map_->mode.lf) return true;
     publish();
     expected_ = frameAt_ + kP1 + (int64_t)map_->mode.lf * map_->ts;
@@ -844,10 +934,12 @@ bool Sync::symbol() {
 // The P1 where it is due. Missing: the frame is taken all the same, a few times over.
 bool Sync::check() {
     const int64_t due = expected_ + p1Off_;
-    if (!ensure(due + 64 + kP1 + 16)) return false;
+    if (!ensure(due + 64 + map_->g + kP1 + 16)) return false;
     Timer t(seconds[1]);
     P1 p;
-    const bool seen = due - 48 > in_.base() && scan(due - 48, 97, 0.2, p) && decode(p);
+    // another echo may be the strongest now
+    const int64_t from = std::max(due - 48 - map_->g, in_.base() + 48);
+    const bool seen = from < due && scan(from, due - from + 48 + map_->g, 0.2, p) && decode(p);
     if (seen && p.s1 == first_.s1 && p.s2 == first_.s2) {
         missed_ = 0;
         const int64_t off = p.at - expected_;
@@ -858,7 +950,7 @@ bool Sync::check() {
         at_ = seen ? due + kP1 : due - 48;
         state_ = kGap;
     } else if (++missed_ > 4) startSearch(false);
-    else beginFrame(expected_);
+    else { const int off = p1Off_; beginFrame(expected_); p1Off_ = off; }
     return true;
 }
 

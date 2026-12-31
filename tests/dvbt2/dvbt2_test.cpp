@@ -103,7 +103,7 @@ static Result run(const Config& c, Channel ch, const Options& o) {
         size_t fed = 0;
         for (auto& v : stream) {
             rx.onSamples(v.data(), v.size());
-            if (++fed % 60 == 0) rx.flush();  // a speed test must not lose anything
+            if (++fed * 40000 > 0.3 * ch.fs) { rx.flush(); fed = 0; }  // a speed test must not lose anything
         }
         rx.flush();
         r.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -355,6 +355,7 @@ static void echoes() {
     one("32K GI 1/128, three paths", c, ch, o);
     // moving: 60 Hz between two equal paths
     c = config(11, 1, 5, false, 200, plp(0, R1_2, true, true));
+    c.l1Mod = 1;
     fill(c);
     ch = at(14);
     ch.paths = {{0, 1}, {20, 0.9, 60}, {70, 0.5, -45}};
@@ -408,15 +409,15 @@ static void sensitivity() {
     struct S { const char* name; Config c; int bw; double fs, from, step; int n; };
     std::vector<S> all;
     Config c = config(15, 4, 7, true, 60, plp(3, R2_3, false, true));
-    c.plps[0].ilLength = 3; fill(c); all.push_back({"8 MHz 32Ke 1/128 PP7 256-QAM 2/3 rotated", c, DvbT2Rx::k8, 10e6, 19.5, 0.3, 6});
-    c.plps[0].rotation = false; all.push_back({"the same, not rotated", c, DvbT2Rx::k8, 10e6, 19.5, 0.3, 6});
+    c.plps[0].ilLength = 3; fill(c); all.push_back({"8 MHz 32Ke 1/128 PP7 256-QAM 2/3 rotated", c, DvbT2Rx::k8, 10e6, 17.4, 0.3, 8});
+    c.plps[0].rotation = false; all.push_back({"the same, not rotated", c, DvbT2Rx::k8, 10e6, 17.4, 0.3, 8});
     c = config(15, 0, 6, true, 40, plp(2, R2_3, false, false));
-    c.plps[0].ilLength = 2; fill(c); all.push_back({"8 MHz 32Ke 1/32 PP6 64-QAM 2/3", c, DvbT2Rx::k8, 10e6, 14.4, 0.3, 6});
+    c.plps[0].ilLength = 2; fill(c); all.push_back({"8 MHz 32Ke 1/32 PP6 64-QAM 2/3", c, DvbT2Rx::k8, 10e6, 13.0, 0.3, 8});
     c = config(13, 1, 4, false, 60, plp(1, R3_5, false, true));
-    fill(c); all.push_back({"8 MHz 8K 1/16 PP4 16-QAM 3/5 rotated", c, DvbT2Rx::k8, 10e6, 7.8, 0.3, 6});
-    c = config(13, 0, 7, false, 60, plp(0, R1_2, true, true));
-    c.lite = true; c.l1Mod = 1; fill(c); all.push_back({"T2-Lite 1.7 MHz 8K 1/32 PP7 QPSK 1/2", c, DvbT2Rx::k1_7, 2.4e6, 0.6, 0.3, 7});
-    c = config(13, 0, 7, false, 60, plp(0, R1_3, true, true));
+    c.l1Mod = 1; fill(c); all.push_back({"8 MHz 8K 1/16 PP4 16-QAM 3/5 rotated", c, DvbT2Rx::k8, 10e6, 7.0, 0.3, 8});
+    c = config(13, 0, 7, false, 50, plp(0, R1_2, true, true));
+    c.lite = true; c.l1Mod = 0; fill(c); all.push_back({"T2-Lite 1.7 MHz 8K 1/32 PP7 QPSK 1/2", c, DvbT2Rx::k1_7, 2.4e6, 0.6, 0.3, 7});
+    c = config(13, 0, 7, false, 50, plp(0, R1_3, true, true));
     c.lite = true; c.l1Mod = 0; fill(c); all.push_back({"T2-Lite 1.7 MHz 8K 1/32 PP7 QPSK 1/3", c, DvbT2Rx::k1_7, 2.4e6, -1.6, 0.3, 7});
     for (auto& s : all) {
         printf("%s, %d blocks per frame\n", s.name, s.c.plps[0].blocks);
@@ -443,7 +444,7 @@ static void load(int n) {
     all.push_back({"8 MHz 32Ke 256-QAM 2/3 rotated, 25 dB", c, DvbT2Rx::k8, 10e6, 25});
     all.push_back({"the same at 21 dB", c, DvbT2Rx::k8, 10e6, 21.3});
     c.plps[0].rotation = false; all.push_back({"the same, not rotated, 25 dB", c, DvbT2Rx::k8, 10e6, 25});
-    c = config(13, 0, 7, false, 60, plp(0, R1_2, true, true));
+    c = config(13, 0, 7, false, 50, plp(0, R1_2, true, true));
     c.lite = true; c.l1Mod = 1; fill(c); all.push_back({"1.7 MHz T2-Lite 8K QPSK 1/2, 5 dB", c, DvbT2Rx::k1_7, 2.4e6, 5});
     for (auto& s : all) {
         Options o;

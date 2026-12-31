@@ -8,9 +8,6 @@ namespace dvb::t2 {
 
 namespace {
 
-typedef float v4 __attribute__((vector_size(16)));  // GCC and Clang: SSE, NEON
-inline v4 load4(const float* p) { v4 v; memcpy(&v, p, 16); return v; }
-inline void store4(float* p, v4 v) { memcpy(p, &v, 16); }
 
 const double kNorm[4] = {2, 10, 42, 170};
 const double kAngle[4] = {29.0 * M_PI / 180, 16.8 * M_PI / 180, 8.6 * M_PI / 180, 0.06241880999595735};
@@ -42,65 +39,6 @@ int rateOf(const L1Plp& p, bool lite) {
 }
 
 }  // namespace
-
-// ---- Interpolator --------------------------------------------------------------------------------
-
-void Interpolator::init(int dx, int pilots, float width, float snr) {
-    const int wq = (int)std::ceil(std::log2(std::max(width, 1e-5f)) * 4), sq = (int)std::lround(3.32 * std::log10(std::max(snr, 0.1f)));
-    if (dx == dx_ && pilots == n_ && wq == wq_ && sq == sq_) return;
-    dx_ = dx; n_ = pilots; wq_ = wq; sq_ = sq;
-    lanes_ = dx == 3 ? 4 : dx == 6 ? 8 : dx;
-    const double W = std::pow(2.0, wq / 4.0), load = std::pow(10.0, -sq / 3.32);
-    auto r = [&](double k) { const double x = M_PI * W * k; return std::abs(x) < 1e-9 ? 1.0 : std::sin(x) / x; };
-    constexpr int T = kTaps;
-    double a[T][T];
-    for (int i = 0; i < T; i++) for (int j = 0; j < T; j++) a[i][j] = r((i - j) * dx) + (i == j ? load + 1e-5 : 0);
-    for (int i = 0; i < T; i++) for (int j = 0; j <= i; j++) {  // Cholesky
-        double s = a[i][j];
-        for (int k = 0; k < j; k++) s -= a[i][k] * a[j][k];
-        a[i][j] = i == j ? std::sqrt(s) : s / a[j][j];
-    }
-    w_.assign((size_t)(T * T * lanes_), 0.f);
-    double g = 0;
-    for (int o = 0; o < T; o++) for (int c = 0; c < lanes_; c++) {
-        double b[T];
-        for (int i = 0; i < T; i++) {
-            b[i] = r(o * dx + c - i * dx);
-            for (int k = 0; k < i; k++) b[i] -= a[i][k] * b[k];
-            b[i] /= a[i][i];
-        }
-        for (int i = T - 1; i >= 0; i--) { for (int k = i + 1; k < T; k++) b[i] -= a[k][i] * b[k]; b[i] /= a[i][i]; }
-        for (int i = 0; i < T; i++) { w_[(size_t)((o * T + i) * lanes_ + c)] = (float)b[i]; if (o == T / 2 - 1 && c < dx) g += b[i] * b[i]; }
-    }
-    gain_ = (float)(g / dx);
-}
-
-template <int L> void Interpolator::go(const float* hr, const float* hi, float* outR, float* outI) const {
-    constexpr int T = kTaps, V = L / 4;
-    for (int j = 0; j < n_ - 1; j++) {
-        const int js = std::min(std::max(j - (T / 2 - 1), 0), n_ - T);
-        const float* w = w_.data() + (size_t)((j - js) * T * L);
-        v4 r[V] = {}, i[V] = {};
-        for (int t = 0; t < T; t++, w += L) {
-            const v4 a = v4{} + hr[js + t], b = v4{} + hi[js + t];
-            for (int v = 0; v < V; v++) { const v4 c = load4(w + 4 * v); r[v] += a * c; i[v] += b * c; }
-        }
-        for (int v = 0; v < V; v++) { store4(outR + j * dx_ + 4 * v, r[v]); store4(outI + j * dx_ + 4 * v, i[v]); }
-    }
-    const float* w = w_.data() + (size_t)((T - 1) * T * L);
-    float r = 0, i = 0;
-    for (int t = 0; t < T; t++) { r += w[t * L] * hr[n_ - T + t]; i += w[t * L] * hi[n_ - T + t]; }
-    outR[(n_ - 1) * dx_] = r; outI[(n_ - 1) * dx_] = i;
-}
-
-void Interpolator::run(const float* hr, const float* hi, float* outR, float* outI) const {
-    switch (lanes_) {
-        case 4: go<4>(hr, hi, outR, outI); break;
-        case 8: go<8>(hr, hi, outR, outI); break;
-        case 12: go<12>(hr, hi, outR, outI); break;
-        default: go<24>(hr, hi, outR, outI);
-    }
-}
 
 // ---- SoftTable -----------------------------------------------------------------------------------
 
@@ -495,16 +433,15 @@ void Demod::preamble(const Symbol& s) {
         const int step = m_->dxP2, n = (m_->kTot - 1) / step + 1;
         const float amp = std::sqrt(step == 6 ? 37.f : 31.f) / 5, pn = FrameMap::pn(s.l) / amp;
         const int8_t* w = prbs().data() + (m_->mode.ext ? 0 : extCarriers(m_->mode.log2n));
-        double p = 0, d = 0;
+        double p = 0;
         for (int j = 0; j < n; j++) {
             const float g = pn * w[j * step];
             tr_[(size_t)j] = s.re[(size_t)(j * step)] * g; ti_[(size_t)j] = s.im[(size_t)(j * step)] * g;
         }
-        for (int j = 1; j + 1 < n; j++) {
-            const float a = tr_[(size_t)j - 1] - 2 * tr_[(size_t)j] + tr_[(size_t)j + 1], b = ti_[(size_t)j - 1] - 2 * ti_[(size_t)j] + ti_[(size_t)j + 1];
-            d += a * a + b * b; p += tr_[(size_t)j] * tr_[(size_t)j] + ti_[(size_t)j] * ti_[(size_t)j];
+        for (int j = 0; j < n; j++) {
+            p += tr_[(size_t)j] * tr_[(size_t)j] + ti_[(size_t)j] * ti_[(size_t)j];
         }
-        if (noise_ <= 0) { noise_ = (float)(d / 6 / n * amp * amp); power_ = (float)(p / n); }
+        if (noise_ <= 0) { noise_ = f_->noise; power_ = (float)(p / n); }
         noise_ = std::max(noise_, power_ * 1e-5f);
         const float all = (float)(p / n);
         power_ += 0.3f * (std::max(all - noise_ / (amp * amp), all * 0.05f) - power_);

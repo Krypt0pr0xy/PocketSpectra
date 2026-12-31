@@ -18,21 +18,6 @@ static_assert(sizeof(Cell) == 8);
 constexpr float kCellScale = 8192;
 constexpr int kCsiBase = (127 - 10) << 4;   // 2^-10 is 0
 
-// Channel between pilot bearing carriers: Wiener filter for delays spread evenly over a given width
-class Interpolator {
-public:
-    static constexpr int kTaps = 12;
-    // width: of the delays as a share of the FFT length; snr of one pilot value
-    void init(int dx, int pilots, float width, float snr);
-    void run(const float* hr, const float* hi, float* outR, float* outI) const;  // [(pilots - 1) * dx + 1], 32 more are written
-    float gain() const { return gain_; }    // noise that stays
-private:
-    template <int L> void go(const float* hr, const float* hi, float* outR, float* outI) const;
-    int dx_ = 0, n_ = 0, lanes_ = 4, wq_ = -1, sq_ = -1;
-    float gain_ = 1;
-    std::vector<float> w_;                  // [offset of the window][tap][lane]
-};
-
 // Soft bits of one dimension of a constellation, exact, as a table
 class SoftTable {
 public:

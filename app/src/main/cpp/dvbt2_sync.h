@@ -56,6 +56,21 @@ private:
     std::vector<float> mr_, mi_;
 };
 
+// Channel between pilot bearing carriers: Wiener filter for delays spread evenly over a given width
+class Interpolator {
+public:
+    static constexpr int kTaps = 12;
+    // width: of the delays as a share of the FFT length; snr of one pilot value
+    void init(int dx, int pilots, float width, float snr);
+    void run(const float* hr, const float* hi, float* outR, float* outI) const;  // [(pilots - 1) * dx + 1], 32 more are written
+    float gain() const { return gain_; }    // noise that stays
+private:
+    template <int L> void go(const float* hr, const float* hi, float* outR, float* outI) const;
+    int dx_ = 0, n_ = 0, lanes_ = 4, wq_ = -1, sq_ = -1;
+    float gain_ = 1;
+    std::vector<float> w_;                  // [offset of the window][tap][lane]
+};
+
 struct FrameInfo {
     std::shared_ptr<const FrameMap> map;
     L1Pre pre;
@@ -64,6 +79,7 @@ struct FrameInfo {
     double seconds = 0;                 // from the last frame's start to this one's
     float width = 0;                    // of the delays, as a share of the FFT length, centred on zero
     double spread = 0;                  // of the echoes, samples
+    float noise = 0;                        // of one carrier, from the impulse response
 };
 
 struct Symbol {
@@ -104,10 +120,12 @@ private:
     bool guard();
     bool symbol();
     void transform(int64_t at);         // FFT of the window there
+    void response(float& top, float& floor);
     bool delays();                      // window and delay ramp from P2; true: take the symbol again
     void take(Symbol& s, int l);
     void track(Symbol& s, int l);
     int l1Pre();                        // 1 as before, 2 new shape, 0 not read
+    float width() const;
     bool coarse();
     bool check();
     void beginFrame(int64_t at);
@@ -136,6 +154,9 @@ private:
     bool fine_ = false, settled_ = false, fresh_ = true;
     uint64_t number_ = 0;
     double centre_ = 0, spread_ = 0;    // delays seen in the window, samples
+    float noise_ = 1e-6f;
+    std::vector<float> echo_;
+    Interpolator ip_;
     std::vector<float> rampR_, rampI_;
     std::vector<float> refR_, refI_;
     std::vector<uint8_t> refOk_;
