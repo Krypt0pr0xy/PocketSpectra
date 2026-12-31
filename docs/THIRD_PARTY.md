@@ -78,7 +78,7 @@ Die Java-Laufzeit steht unter der GPL-2.0 (mit Classpath-Ausnahme). Abschnitt 3 
 - **meteor_demod / meteor_decode** `CMakeLists.txt`: `-march=native` nur noch außerhalb von Android, bei meteor_demod `pthread` unter Android nicht extra gelinkt (steckt in der bionic libc).
 - **Q65-Code**: unverändert; Baum `third_party/q65`.
 - **ft8_lib**: unverändert. `app/src/main/cpp/CMakeLists.txt` gibt den fünf Funktionen, die seine KISS-FFT-Kopie und die von welle.io beide definieren (`kiss_fft`, `kiss_fft_alloc`, `kiss_fft_stride`, `kiss_fft_cleanup`, `kiss_fft_next_fast_size`), beim Übersetzen die Vorsilbe `ft8_` und schaltet die Meldungen auf stderr ab (`LOG_PRINTF`).
-- **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen, unverändert. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
+- **Robot36**: nur die Decoder-Klassen (ohne Activity/Audioquellen) übernommen. Geändert ist `Decoder.java`: `finish()`, dazu die eigenen weiteren Modi aus `MoreModes.java` und der 16-Bit-VIS-Code von MMSSTV. Neu ist `SstvBridge.java` als öffentliche Schnittstelle, weil die Decoder-Klassen paketintern sind.
 
 ## Gekürzt (nicht gebaut, nicht getestet)
 
@@ -91,7 +91,7 @@ Die Quellbäume entsprechen dem Upstream-Stand der Tabelle, ohne diese Teile (Re
 - WSJT-X: alles außer dem Code von Q65 (`q65.[ch]`, `qracodes.[ch]`, `pdmath.[ch]`, `npfwht.[ch]`, `qra15_65_64_irr_e23.[ch]`, `fadengauss.c`, `fadenlorentz.c`) und `COPYING`
 - ft8_lib: `demo` (Beispielprogramme), `test` (Aufnahmen), `utils`, `ft4_ft8_public`, aus `common` die Audio- und WAV-Dateien; übernommen sind `ft8`, `fft`, `common/monitor.*` und `common/common.h`
 - Codec 2: alles außer dem Sprachcodec. Übernommen sind `COPYING`, `README.md`, `cmake/version.h.in`, aus `src` die 42 Dateien, die der Codec selbst braucht (Kodierer und Dekodierer, KISS FFT, `generate_codebook.c`), und aus `src/codebook` die Eingaben der benutzten Tabellen. Weggelassen: FreeDV-API, Modems (FDMDV, COHPSK, OFDM, FSK), LDPC, Kommandozeilenprogramme, `octave`, `stm32`, `unittest`, `demo`, `doc`, `raw`, `wav`
-- Robot36: der ganze Baum; die benutzten Decoder-Klassen liegen unverändert in `app/src/main/java/xdsopl/robot36/` (mit `LICENSE-robot36.txt`)
+- Robot36: der ganze Baum; die benutzten Decoder-Klassen liegen (bis auf die genannten Änderungen) in `app/src/main/java/xdsopl/robot36/` (mit `LICENSE-robot36.txt`)
 
 ## Daten
 
