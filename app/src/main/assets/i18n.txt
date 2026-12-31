@@ -7592,6 +7592,12 @@ es Redes LoRa · Meshtastic y MeshCore
 fr Réseaux LoRa · Meshtastic et MeshCore
 pt Redes LoRa · Meshtastic e MeshCore
 zh LoRa 网络 · Meshtastic 和 MeshCore
+@ Handy zu langsam, Daten gehen verloren
+en Phone too slow, data is being lost
+es Teléfono demasiado lento, se pierden datos
+fr Téléphone trop lent, des données se perdent
+pt Celular lento demais, dados estão se perdendo
+zh 手机太慢，正在丢失数据
 @ Eigene Frequenz …
 en Custom frequency …
 es Frecuencia propia …
@@ -7754,6 +7760,18 @@ es {0} dispositivos con posición
 fr {0} appareils avec position
 pt {0} dispositivos com posição
 zh {0} 个带位置的设备
+@ Karte verkleinern
+en Shrink the map
+es Reducir el mapa
+fr Réduire la carte
+pt Reduzir o mapa
+zh 缩小地图
+@ Karte vergrößern
+en Enlarge the map
+es Ampliar el mapa
+fr Agrandir la carte
+pt Ampliar o mapa
+zh 放大地图
 @ Ohne Namen (heißt wie die Voreinstellung)
 en No name (called like the preset)
 es Sin nombre (se llama como el preajuste)

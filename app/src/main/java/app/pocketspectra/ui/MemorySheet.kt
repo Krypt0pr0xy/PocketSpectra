@@ -12,7 +12,6 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -100,14 +99,14 @@ fun MemorySheet(currentFreq: Long, onDismiss: () -> Unit) {
                 Text(tr("Speicherkanäle"), fontSize = Type.Sheet, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 FilledTonalButton(onClick = { saveNew = true }) { Text("+ ${formatFreq(currentFreq)}") }
             }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            ScrollRow(
+                Modifier.padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(selected = group == null, onClick = { group = null }, label = { Text(tr("Alle ({0})", all.size), maxLines = 1, softWrap = false) })
+                FilterChip(selected = group == null, modifier = Modifier.keepVisible(group == null), onClick = { group = null }, label = { Text(tr("Alle ({0})", all.size), maxLines = 1, softWrap = false) })
                 groups.forEach { g ->
                     val n = all.count { it.group == g }
-                    FilterChip(selected = group == g, onClick = { group = g }, label = { Text("${Memory.groupLabel(g)} ($n)", maxLines = 1, softWrap = false) })
+                    FilterChip(selected = group == g, modifier = Modifier.keepVisible(group == g), onClick = { group = g }, label = { Text("${Memory.groupLabel(g)} ($n)", maxLines = 1, softWrap = false) })
                 }
             }
         }
@@ -234,7 +233,7 @@ private fun MemoryFields(
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Text(tr("Beim Scannen dabei"), modifier = Modifier.weight(1f))
-            Switch(checked = scan, onCheckedChange = onScan)
+            Switch(checked = scan, modifier = Modifier.padding(start = 12.dp), onCheckedChange = onScan)
         }
     }
 }

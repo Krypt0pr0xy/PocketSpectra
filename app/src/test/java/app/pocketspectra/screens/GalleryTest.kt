@@ -495,6 +495,7 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     @Test fun loraNodes() { loraDemo(); shot("g12o_lora_geraete", { compose.onNodeWithText("Geräte").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
     @Test fun loraPackets() { loraDemo(); shot("g12p_lora_pakete", { compose.onNodeWithText("Pakete").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
     @Test fun loraChannels() { loraDemo(); shot("g12q_lora_kanaele", { compose.onNodeWithText("Kanäle").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
+    @Test fun loraMap() { loraDemo(); shot("g12r_lora_karte", { compose.onNodeWithText("Karte").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.mainClock.advanceTimeByFrame(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications() }) { app.pocketspectra.ui.LoraScreen() } }
     // DECT band occupancy on a rad1o: counts only (busy slots, share of time, level per carrier)
     @Test fun dect() {
         demo(Function.DECT)

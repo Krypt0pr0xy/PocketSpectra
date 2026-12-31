@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
@@ -90,13 +88,13 @@ fun DxClusterScreen(onPicked: () -> Unit) {
             ) { v -> BandLayerState.set(BandLayer.DX_SPOTS, v) }
             if (on) {
                 Text(statusText(status, spots.size), color = if (status is DxSpots.Status.Failed) Warn else TextDim, fontSize = Type.Caption, modifier = Modifier.padding(top = 4.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = band == null, onClick = { band = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
-                    bands.forEach { b -> FilterChip(selected = band == b, onClick = { band = if (band == b) null else b }, label = { Text(b, maxLines = 1, softWrap = false) }) }
+                ScrollRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = band == null, modifier = Modifier.keepVisible(band == null), onClick = { band = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
+                    bands.forEach { b -> FilterChip(selected = band == b, modifier = Modifier.keepVisible(band == b), onClick = { band = if (band == b) null else b }, label = { Text(b, maxLines = 1, softWrap = false) }) }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = mode == null, onClick = { mode = null }, label = { Text(tr("Alle Betriebsarten"), maxLines = 1, softWrap = false) })
-                    DxMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { mode = if (mode == m) null else m }, label = { Text(m.label, maxLines = 1, softWrap = false) }) }
+                ScrollRow(Modifier.padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = mode == null, modifier = Modifier.keepVisible(mode == null), onClick = { mode = null }, label = { Text(tr("Alle Betriebsarten"), maxLines = 1, softWrap = false) })
+                    DxMode.entries.forEach { m -> FilterChip(selected = mode == m, modifier = Modifier.keepVisible(mode == m), onClick = { mode = if (mode == m) null else m }, label = { Text(m.label, maxLines = 1, softWrap = false) }) }
                 }
             }
         }

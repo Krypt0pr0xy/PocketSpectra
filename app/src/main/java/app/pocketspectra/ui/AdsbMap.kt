@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
@@ -171,7 +172,8 @@ fun AircraftMap(
             map.onPause()
         }
     }
-    Box(modifier) {
+    // osmdroid draws its overlays and tiles beyond its own edges
+    Box(modifier.clipToBounds()) {
     AndroidView(
         factory = { map },
         modifier = Modifier.matchParentSize(),
@@ -203,7 +205,7 @@ fun AircraftMap(
                 fontSize = Type.Hint,
                 color = TextDim,
                 // end padding keeps the note clear of the "Karten" button in the top-right corner
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).background(Bg.copy(alpha = 0.75f), RoundedCornerShape(Corner.S))
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 104.dp).background(Bg.copy(alpha = 0.92f), RoundedCornerShape(Corner.S))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }

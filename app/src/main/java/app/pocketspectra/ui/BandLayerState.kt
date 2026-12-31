@@ -52,7 +52,7 @@ fun LayersChip(modifier: Modifier = Modifier) {
     val on by BandLayerState.on.collectAsState()
     androidx.compose.material3.Surface(
         onClick = { open = true },
-        color = if (on.isNotEmpty()) AccentDim else Bg.copy(alpha = 0.7f),
+        color = if (on.isNotEmpty()) AccentDim else Bg.copy(alpha = 0.85f),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.S),
         modifier = modifier.semantics { contentDescription = tr("Ebenen") },
     ) {

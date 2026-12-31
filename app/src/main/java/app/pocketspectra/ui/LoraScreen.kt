@@ -5,7 +5,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -93,6 +95,10 @@ fun LoraScreen() {
     var net by rememberSaveable { mutableStateOf<MeshNet?>(null) }  // null: all networks
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var custom by rememberSaveable { mutableStateOf(false) }
+    var bigMap by rememberSaveable { mutableStateOf(false) }
+    val big = bigMap && tab == LoraTab.MAP  // the map alone, with the tabs
+    ReportMapSheet(big)
+    androidx.activity.compose.BackHandler(big) { bigMap = false }
 
     // the location is only used for the distance; without permission LoRa works too
     val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startLora() }
@@ -102,17 +108,18 @@ fun LoraScreen() {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!big) Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BigActionButton(if (active) tr("Stopp") else tr("Empfang starten"), active, onClick = { if (active) Radio.stop() else start() })
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(
                     if (active) heard(stats) else tr("LoRa-Netze · Meshtastic und MeshCore"),
                     fontWeight = FontWeight.SemiBold, fontSize = Type.Lead, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                if (active && stats.starts > 0) Text(quality(stats), color = TextDim, fontSize = Type.Hint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (active && stats.tooSlow) Text(tr("Handy zu langsam, Daten gehen verloren"), color = Warn, fontSize = Type.Hint, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                else if (active && stats.starts > 0) Text(quality(stats), color = TextDim, fontSize = Type.Hint, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        Chips {
+        if (!big) Chips {
             LoraWindow.entries.forEach { w ->
                 Chip(cfg.window == w, if (w == LoraWindow.CUSTOM) tr("Eigene Frequenz …") else w.title) {
                     if (w == LoraWindow.CUSTOM) custom = true else Radio.setLora(cfg.copy(window = w))
@@ -121,12 +128,12 @@ fun LoraScreen() {
         }
         Chips { LoraTab.entries.forEach { t -> Chip(tab == t, tr(t.nameDe)) { tab = t } } }
         val nets = (packets.map { it.net } + nodes.map { it.net }).distinct().sorted()
-        if (tab != LoraTab.CHANNELS && (nets.size > 1 || net != null)) Chips {
+        if (!big && tab != LoraTab.CHANNELS && (nets.size > 1 || net != null)) Chips {
             Chip(net == null, tr("Alle Netze")) { net = null }
             (nets + listOfNotNull(net)).distinct().forEach { n -> Chip(net == n, n.label) { net = n } }
         }
         val shownNodes = nodes.filter { net == null || it.net == net }
-        if (tab == LoraTab.MAP) NodeMap(shownNodes, selected) { selected = it }
+        if (tab == LoraTab.MAP) NodeMap(shownNodes, selected, bigMap, { bigMap = !bigMap }) { selected = it }
         else LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             when (tab) {
                 LoraTab.MESSAGES -> messageList(messages.filter { net == null || it.net == net }, active)
@@ -141,12 +148,12 @@ fun LoraScreen() {
 
 @Composable
 private fun Chips(content: @Composable () -> Unit) {
-    Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    ScrollRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 @Composable
 private fun Chip(on: Boolean, label: String, onClick: () -> Unit) =
-    FilterChip(selected = on, onClick = onClick, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+    FilterChip(selected = on, modifier = Modifier.keepVisible(on), onClick = onClick, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
 
 /** The networks heard since the start, the busiest first. */
 private fun heard(s: LoraStats): String =
@@ -155,7 +162,7 @@ private fun heard(s: LoraStats): String =
 private fun quality(s: LoraStats): String = listOf(
     countOf(s.good, tr("Paket gut"), tr("Pakete gut")),
     if (s.bad > 0) tr("{0} gestört", s.bad) else null,
-    (s.starts - s.good - s.bad).takeIf { it > 0 }?.let { tr("{0} abgebrochen", it) },
+    (s.starts - s.headers).takeIf { it > 0 }?.let { tr("{0} abgebrochen", it) },
 ).filterNotNull().joinToString(" · ")
 
 private fun clock(t: Long): String = SimpleDateFormat("dd.MM. HH:mm:ss", I18n.locale).format(Date(t))
@@ -266,7 +273,7 @@ private fun settingText(s: LoraSetting): String = "SF${s.sf}/${bwText(s.bw)}"
 private fun bwText(bw: Int): String = (if (bw == 62_500) String.format(I18n.locale, "%.1f", 62.5) else "${bw / 1000}") + "\u00a0kHz"
 
 @Composable
-private fun NodeMap(nodes: List<MeshNode>, selected: String?, onSelect: (String?) -> Unit) {
+private fun NodeMap(nodes: List<MeshNode>, selected: String?, big: Boolean, onBig: () -> Unit, onSelect: (String?) -> Unit) {
     val ctx = LocalContext.current
     val offline by Radio.offlineMaps.installed.collectAsState()
     var maps by rememberSaveable { mutableStateOf(false) }
@@ -298,7 +305,11 @@ private fun NodeMap(nodes: List<MeshNode>, selected: String?, onSelect: (String?
                 onSelect = { if (it == null) onSelect(null) }, offlineMaps = offline, focus = focus, focusKey = focusKey,
                 extra = layer, rings = intArrayOf(5, 10, 25),
             )
-            MapButtons(offline.size, onMaps = { maps = true }) { focus = it; focusKey++ }
+            MapButtons(offline.size, onMaps = { maps = true }, beside = {
+                Surface(onClick = onBig, color = Surface1.copy(alpha = 0.92f), shape = RoundedCornerShape(Corner.M)) {
+                    Icon(if (big) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, if (big) tr("Karte verkleinern") else tr("Karte vergrößern"), modifier = Modifier.padding(6.dp).size(20.dp))
+                }
+            }) { focus = it; focusKey++ }
         }
     }
     if (maps) OfflineMapsSheet { maps = false }

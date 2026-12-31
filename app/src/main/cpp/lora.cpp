@@ -10,6 +10,9 @@ namespace {
 constexpr int kHunt = 5;            // windows added up while hunting (a preamble has at least 8)
 constexpr float kHuntRatio = 3.0f;  // highest line over the mean of the added spectra
 constexpr float kDownRatio = 5.2f, kDownPerSf = 0.35f;  // two added windows of the down chirps, more for more bins
+// line of the header's symbols over the noise of one bin: noise alone gives 5 to 8, the weakest
+// readable packets 22 and more
+constexpr double kClear = 16;
 constexpr int kMaxWait = 48;        // symbols from the preamble's detection to the down chirps
 constexpr int kRef = 8;             // preamble symbols used for the refinement
 constexpr int kTaps = 32, kPhases = 128;  // fractional low-pass, taps at 2 samples per chip
@@ -74,6 +77,50 @@ int bestNibble(const float* llr, int len) {
     return best;
 }
 
+// Decimating low-pass, 12 taps per step of the decimation (Kaiser 7): flat to 0.62 of the
+// bandwidth, 70 dB down where the decimation folds onto that. Works on whole blocks: half the
+// time of dsp::DecimatorC with the 24 taps per step its window needs, and this is most of the receiver's work.
+class Decimator {
+public:
+    void init(int d, double cutoff) {  // cutoff: of the output rate
+        d_ = d;
+        const int n = 12 * d;
+        h_.resize(n);
+        auto i0 = [](double x) { double s = 1, t = 1; for (int k = 1; k < 30; k++) { t *= x / 2 / k; s += t * t; } return s; };
+        double sum = 0;
+        for (int i = 0; i < n; i++) {
+            const double x = i - (n - 1) / 2.0, r = x / ((n - 1) / 2.0), a = 2 * M_PI * cutoff / d * x;
+            const double v = (std::fabs(a) < 1e-9 ? 1 : std::sin(a) / a) * i0(7 * std::sqrt(std::max(0.0, 1 - r * r)));
+            h_[i] = (float)v;
+            sum += v;
+        }
+        for (float& v : h_) v /= (float)sum;
+        buf_.assign(n - 1, cf(0, 0));
+        at_ = 0;
+    }
+    size_t process(const cf* in, size_t n, cf* out) {
+        const size_t taps = h_.size(), keep = taps - 1;
+        buf_.resize(keep + n);
+        std::copy(in, in + n, buf_.begin() + (long)keep);
+        size_t o = 0, p = at_;
+        for (; p + taps <= buf_.size(); p += (size_t)d_) {
+            const float* x = reinterpret_cast<const float*>(&buf_[p]);
+            const float* h = h_.data();
+            float re = 0, im = 0;
+            for (size_t k = 0; k < taps; k++) { re += x[2 * k] * h[k]; im += x[2 * k + 1] * h[k]; }
+            out[o++] = cf(re, im);
+        }
+        at_ = p - n;
+        std::copy(buf_.end() - (long)keep, buf_.end(), buf_.begin());
+        return o;
+    }
+private:
+    int d_ = 1;
+    size_t at_ = 0;            // place of the next output's first sample
+    std::vector<float> h_;
+    std::vector<cf> buf_;
+};
+
 }  // namespace
 
 struct LoraRx::Fft {
@@ -98,7 +145,7 @@ struct LoraRx::Stream {
     int bw, decim;                   // decim: from the stick's rate
     Stream* from = nullptr;          // a wider stream this one lies in: taken out of its samples, which is cheaper
     dsp::Nco nco;
-    dsp::DecimatorC dec;
+    Decimator dec;
     std::vector<cf> mix, base, ring;
     long long mask = 0, n = 0;       // n: samples written so far
     std::vector<std::unique_ptr<Demod>> demods;
@@ -123,6 +170,8 @@ struct LoraRx::Demod {
     std::vector<float> prevDown;
     float bestPair = 0;
     int bestBin = 0;
+    bool clear = false;              // the preamble was far above the noise
+    char why[80] = "";               // why align() refused
     long long bestAt = 0;
     // the frame
     double start = 0;                // sample of the next symbol
@@ -156,7 +205,23 @@ struct LoraRx::Demod {
     // that begins inside a symbol wraps once: two lines N bins apart, added as powers.
     void window(long long p, bool up, std::vector<float>& o) {
         Fft& f = rx.fft(L);
-        for (int i = 0; i < L; i++) f.in[i] = st.at(p + i) * (up ? down2[i] : std::conj(down2[i]));
+        if (p >= 0 && p + L <= st.n && p >= st.n - (st.mask + 1)) {
+            // the usual case, in one or two straight pieces of the ring
+            const float s = up ? 1.f : -1.f;
+            float* o2 = reinterpret_cast<float*>(f.in.data());
+            const float* c = reinterpret_cast<const float*>(down2.data());
+            for (int i = 0; i < L;) {
+                const size_t from = (size_t)((p + i) & st.mask);
+                const int m = (int)std::min<long long>(L - i, st.mask + 1 - (long long)from);
+                const float* x = reinterpret_cast<const float*>(&st.ring[from]);
+                for (int k = 0; k < m; k++) {
+                    const float cr = c[2 * (i + k)], ci = s * c[2 * (i + k) + 1], xr = x[2 * k], xi = x[2 * k + 1];
+                    o2[2 * (i + k)] = xr * cr - xi * ci;
+                    o2[2 * (i + k) + 1] = xr * ci + xi * cr;
+                }
+                i += m;
+            }
+        } else for (int i = 0; i < L; i++) f.in[i] = st.at(p + i) * (up ? down2[i] : std::conj(down2[i]));
         f.run();
         o.resize(N);
         double sum = 0;
@@ -251,7 +316,7 @@ struct LoraRx::Demod {
             cfo += (fu + fd) / 2;
             at -= (fu - fd) / 2 * kOs;
         }
-        if (std::fabs(cfo) > N / 4.0) return false;
+        if (std::fabs(cfo) > N / 4.0) { snprintf(why, sizeof why, "frequency error %+.0f Hz", cfo * set.bw / N); return false; }
         start0 = at;
         step = 1 - cfo * set.bw / N / (double)set.hz;
         int word = 0;
@@ -260,7 +325,10 @@ struct LoraRx::Demod {
             lines(at - (2.0 - k) * L * step, true, 1, a);
             const int b = (int)(std::max_element(a.begin(), a.end()) - a.begin());
             const int v = (b + 4) / 8;
-            if (std::abs(b - 8 * v) > 1 || v > 15 || v == 0) return false;  // 0: still the preamble
+            if (std::abs(b - 8 * v) > 1 || v > 15 || v == 0) {  // 0: still the preamble
+                snprintf(why, sizeof why, "sync symbol %d at %d, %+.0f Hz", k, b, cfo * set.bw / N);
+                return false;
+            }
             word = word << 4 | v;
         }
         sync = word;
@@ -365,6 +433,7 @@ struct LoraRx::Demod {
                 pos += L;
                 if (bin < 0) return true;
                 layOn(bin);
+                clear = best > kHunt * N / 8.f;
                 state = Waiting;
                 waited = after = 0;
                 bestPair = 0;
@@ -400,7 +469,12 @@ struct LoraRx::Demod {
                         return true;
                     }
                     if (bin >= 0) quiet = 0;
-                    else if (++quiet > kHunt + 5) { hunt(); pos += L; return true; }
+                    else if (++quiet > kHunt + 5) {
+                        if (clear) rx.note(set, st.n * st.decim, "preamble ended, no down chirps");
+                        hunt();
+                        pos += L;
+                        return true;
+                    }
                 }
                 pos += L;
                 waited++;
@@ -413,9 +487,9 @@ struct LoraRx::Demod {
                     if (st.n < pos + margin) { after = 1; waited--; pos -= L; prevDown.clear(); return false; }
                     if (!align(bestAt + (long long)std::lround(cfo * kOs), waited - 5 + kHunt)) {
                         bestPair = 0;    // not the down chirps: go on from here
+                        if (clear) rx.note(set, st.n * st.decim, why);
                         return true;
                     }
-                    { const std::lock_guard<std::mutex> l(rx.mtx_); rx.st_.preambles++; }
                     state = Data;
                     symbol = 0;
                     symbols = 8;
@@ -425,7 +499,10 @@ struct LoraRx::Demod {
                     nibbles.clear();
                     return true;
                 }
-                if (after == 0 && waited > kMaxWait) hunt();
+                if (after == 0 && waited > kMaxWait) {
+                    if (clear) rx.note(set, st.n * st.decim, "no down chirps in time");
+                    hunt();
+                }
                 return true;
             }
             case Data: {
@@ -436,9 +513,21 @@ struct LoraRx::Demod {
                 start += L * step;
                 if (symbol == 8) {
                     block(sf - 2, 8);
-                    if (!header()) { hunt(); pos = (long long)start; return true; }
-                    const std::lock_guard<std::mutex> l(rx.mtx_);
-                    rx.st_.headers++;
+                    const bool right = header();
+                    if (!right && sigSum < kClear * noiseSum) { hunt(); pos = (long long)start; return true; }
+                    {
+                        const std::lock_guard<std::mutex> l(rx.mtx_);
+                        rx.st_.preambles++;
+                        if (right) rx.st_.headers++;
+                    }
+                    if (!right) {
+                        char b[96];
+                        snprintf(b, sizeof b, "sync %02X, header wrong, SNR %.1f dB, %+.0f Hz", sync, 10 * std::log10(sigSum / noiseSum / N), cfo * set.bw / N);
+                        rx.note(set, st.n * st.decim, b);
+                        hunt();
+                        pos = (long long)start;
+                        return true;
+                    }
                 } else if (symbol > 8 && (symbol - 8) % (cr + 4) == 0) {
                     block(reduced ? sf - 2 : sf, cr + 4);
                 }
@@ -547,14 +636,13 @@ void LoraRx::rebuild() {
             s->hz = v.hz;
             s->bw = v.bw;
             s->decim = kInputRate / (v.bw * kOs);
-            // flat to 0.62 of the bandwidth to each side, 90 dB down where the decimation folds onto that
             for (size_t i = 0; i + 1 < streams_.size() && !s->from; i++) {
                 Stream* t = streams_[i].get();
                 if (!t->from && t->bw > v.bw && std::fabs((double)(v.hz - t->hz)) + 0.62 * v.bw <= 0.62 * t->bw) s->from = t;
             }
             const int rate = s->from ? s->from->bw * kOs : kInputRate, d = rate / (v.bw * kOs);
             s->nco.setFreq(s->from ? (double)(s->from->hz - v.hz) : -off, rate);
-            s->dec.init(d, 24 * d, 0.95f * v.bw, (float)rate);
+            s->dec.init(d, 0.95 / kOs);
         }
         const long long need = 32LL * (kOs << v.sf);
         if ((long long)s->ring.size() < need) {
@@ -616,11 +704,26 @@ LoraRx::Stats LoraRx::stats() const {
     return st_;
 }
 
+void LoraRx::note(const Setting& s, long long at, const char* what) {
+    const std::lock_guard<std::mutex> l(mtx_);
+    char set[64], b[200];
+    snprintf(set, sizeof set, "%.4f MHz BW%d SF%d: ", s.hz / 1e6, s.bw / 1000, s.sf);
+    // a strong chirp upsets the fast settings again and again: one line each, so that the slow ones get a word in
+    if (!strstr(what, "header wrong") && notes_.find(set) != std::string::npos) return;
+    snprintf(b, sizeof b, "%s%.2f s %s%s", notes_.empty() ? "" : "; ", at / (double)kInputRate, set, what);
+    if (notes_.size() + strlen(b) < kMaxNotes) notes_ += b;
+}
+
 std::string LoraRx::poll() {
     const Stats s = stats();
     char b[256];
-    snprintf(b, sizeof b, "%lld\x1f%lld\x1f%lld\x1f%lld", s.preambles, s.headers, s.good, s.bad);
+    snprintf(b, sizeof b, "%lld\x1f%lld\x1f%lld\x1f%lld\x1f", s.preambles, s.headers, s.good, s.bad);
     std::string o = b;
+    {
+        const std::lock_guard<std::mutex> l(mtx_);
+        o += notes_;
+        notes_.clear();
+    }
     for (const Packet& p : take()) {
         snprintf(b, sizeof b, "\x1e%lld\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%.1f\x1f%.0f\x1f", (long long)p.set.hz, p.set.bw, p.set.sf, p.cr, p.sync, p.crc, p.snrDb, p.offsetHz);
         o += b;

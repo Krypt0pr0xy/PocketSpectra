@@ -93,6 +93,7 @@ internal fun RadioProScreen(ui: RadioUi) {
                 snapToSignal = tapSnaps(a.afc, a.demod),
                 snapHz = a.step,
                 showBands = true,
+                chipsTop = 26.dp + layersBelow(),
                 onTap = { Radio.tuneOrStart(it) },
                 onDrag = { Radio.tuneBy(it) },
             )
@@ -102,7 +103,7 @@ internal fun RadioProScreen(ui: RadioUi) {
             Surface(
                 color = Bg.copy(alpha = 0.72f),
                 shape = RoundedCornerShape(Corner.S),
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = if (narrowSpectrum) 74.dp else 28.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = if (narrowSpectrum) 74.dp + layersBelow() else 28.dp + layersBelow()),
             ) {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -131,7 +132,7 @@ internal fun RadioProScreen(ui: RadioUi) {
                 if (!focus) Surface(color = Bg.copy(alpha = 0.72f), shape = RoundedCornerShape(Corner.S)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { ui.zoom = (ui.zoom / 2).coerceAtLeast(1f) }, enabled = ui.zoom > 1f) { Icon(Icons.Default.ZoomOut, tr("Verkleinern")) }
-                        Text(formatZoom(ui.zoom), fontSize = Type.Caption, color = TextDim)
+                        Text(formatZoom(ui.zoom), fontSize = Type.Caption, color = TextDim, maxLines = 1, softWrap = false)
                         IconButton(onClick = { ui.zoom = (ui.zoom * 2).coerceAtMost(MAX_ZOOM) }, enabled = ui.zoom < MAX_ZOOM) { Icon(Icons.Default.ZoomIn, tr("Vergrößern")) }
                     }
                 }

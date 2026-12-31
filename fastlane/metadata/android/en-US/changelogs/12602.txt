@@ -1,0 +1,6 @@
+• Whole app: button rows fade out at the edge instead of sliding behind buttons, the chosen one is always visible
+• Spectrum: buttons and dB scale no longer overlap
+• LoRa map: no longer covers the buttons, can be enlarged
+• LoRa: noise no longer counts as “cut off”
+• New: LoRa – listen to Meshtastic, MeshCore and LoRa-APRS at the same time, the network is recognised automatically
+• Messages of the public channels, devices in a list and on the map, all packets

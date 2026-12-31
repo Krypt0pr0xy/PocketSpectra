@@ -61,13 +61,13 @@ fun MarkSpurButton(freqHz: Long, channelHz: Int, modifier: Modifier = Modifier) 
     var result by remember { mutableStateOf<Radio.SpurMarkResult?>(null) }
     Surface(
         onClick = { result = Radio.markSpur(freqHz, (channelHz / 2).coerceIn(3000, 15000)) },
-        color = Bg.copy(alpha = 0.7f),
+        color = Bg.copy(alpha = 0.85f),
         shape = RoundedCornerShape(Corner.S),
         modifier = modifier,
     ) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.FilterAlt, null, Modifier.size(16.dp), tint = TextDim)
-            Text(" " + tr("Störung"), fontSize = Type.Caption, color = TextDim, maxLines = 1)
+            Text(" " + tr("Störung"), fontSize = Type.Caption, color = TextDim, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
     val r = result ?: return

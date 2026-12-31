@@ -3,7 +3,6 @@ package app.pocketspectra.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -127,17 +125,20 @@ private fun CarriersCard(st: DectStats) {
 
 @Composable
 private fun CarrierRow(c: DectCarrier) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.width(110.dp)) {
-            Text(tr("Kanal {0}", c.index), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
-            Text(formatMhz(c.hz, 3), color = TextDim, fontSize = Type.Hint)
+    // the bar below the text: the same length for every carrier
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Kanal {0}", c.index), fontSize = Type.Body, fontWeight = FontWeight.SemiBold)
+                Text(formatMhz(c.hz, 3), color = TextDim, fontSize = Type.Hint)
+            }
+            Text(
+                if (c.slotsPerFrame == null) "–"
+                else "${Math.round(100 * (c.busyShare ?: 0f))} % · ${fmt1(c.slotsPerFrame)} · " + (c.levelDbfs?.let { "${Math.round(it)} dBFS" } ?: "–"),
+                fontSize = Type.Body,
+            )
         }
-        Box(Modifier.weight(1f).padding(horizontal = 8.dp)) { ShareBar(c.busyShare ?: 0f) }
-        Text(
-            if (c.slotsPerFrame == null) "–"
-            else "${Math.round(100 * (c.busyShare ?: 0f))} % · ${fmt1(c.slotsPerFrame)} · " + (c.levelDbfs?.let { "${Math.round(it)} dBFS" } ?: "–"),
-            fontSize = Type.Body,
-        )
+        ShareBar(c.busyShare ?: 0f)
     }
 }
 
