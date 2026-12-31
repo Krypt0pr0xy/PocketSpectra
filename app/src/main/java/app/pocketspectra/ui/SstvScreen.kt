@@ -3,8 +3,6 @@ package app.pocketspectra.ui
 
 import app.pocketspectra.i18n.tr
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
@@ -116,10 +114,10 @@ fun SstvScreen() {
                         )
                     }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScrollRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Modulation"), color = TextDim, fontSize = Type.Label)
                     listOf(Demod.NFM, Demod.USB, Demod.LSB).forEach { d ->
-                        FilterChip(selected = demod == d, onClick = { Radio.setSstv(freq, d) }, label = { Text(if (d == Demod.NFM) "FM" else d.label, maxLines = 1, softWrap = false) })
+                        FilterChip(selected = demod == d, modifier = Modifier.keepVisible(demod == d), onClick = { Radio.setSstv(freq, d) }, label = { Text(if (d == Demod.NFM) "FM" else d.label, maxLines = 1, softWrap = false) })
                     }
                 }
             }

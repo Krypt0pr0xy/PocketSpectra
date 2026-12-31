@@ -110,7 +110,7 @@ fun Vdl2Screen() {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Nur ACARS-Nachrichten (ohne Verbindungsrahmen)"), fontSize = Type.Label, modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(checked = onlyAcars, onCheckedChange = { onlyAcars = it })
+                androidx.compose.material3.Switch(checked = onlyAcars, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { onlyAcars = it })
             }
         }
         item { SectionTitle(if (messages.isEmpty()) tr("Nachrichten") else tr("Nachrichten ({0} von {1})", shown.size, messages.size)) }

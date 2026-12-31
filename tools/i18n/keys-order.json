@@ -9248,6 +9248,18 @@
 "ui/Onboarding.kt:74"
 ],
 [
+"Karte verkleinern",
+"ui/LoraScreen.kt:310"
+],
+[
+"Karte vergrößern",
+"ui/LoraScreen.kt:310"
+],
+[
+"Handy zu langsam, Daten gehen verloren",
+"ui/LoraScreen.kt:119"
+],
+[
 "Funksensoren (433/868 MHz), DMR, dPMR, M17, D-STAR und YSF, Pager, SSTV-Bilder, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore), Wettersatelliten, Schiffe (AIS), ACARS, APRS, Wetterballons, VDL2, FT8, DCF77 sowie die Netzanzeigen für TETRA, Tetrapol und P25",
 "ui/Onboarding.kt:74"
 ]

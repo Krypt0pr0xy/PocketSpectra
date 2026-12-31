@@ -4,7 +4,6 @@ package app.pocketspectra.ui
 import app.pocketspectra.i18n.tr
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -55,14 +53,14 @@ fun BandPlanList(currentFreq: Long, onPicked: () -> Unit) {
                 color = TextDim,
                 fontSize = Type.Caption,
             )
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            ScrollRow(
+                Modifier.padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(selected = cat == null, onClick = { cat = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
+                FilterChip(selected = cat == null, modifier = Modifier.keepVisible(cat == null), onClick = { cat = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
                 BandCategory.entries.forEach { c ->
                     FilterChip(
-                        selected = cat == c,
+                        selected = cat == c, modifier = Modifier.keepVisible(cat == c),
                         onClick = { cat = if (cat == c) null else c },
                         label = { Text(c.label, maxLines = 1, softWrap = false) },
                         leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(markColor(c.color))) },

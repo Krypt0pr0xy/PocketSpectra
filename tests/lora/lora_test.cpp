@@ -115,8 +115,10 @@ static void broken(std::mt19937& rng) {
     const LoraRx::Stats s = rx.stats();
     CHECK(p.size() == 2 && p[0].crc == 0 && p[1].crc == 1, "falsche Prüfsumme: %zu Pakete", p.size());
     CHECK(s.preambles == 3 && s.headers == 2 && s.good == 1 && s.bad == 1, "Zähler %lld %lld %lld %lld", s.preambles, s.headers, s.good, s.bad);
+    const std::string note = rx.poll();
+    CHECK(note.find("header wrong") != std::string::npos, "Notiz zum falschen Kopf: %s", note.c_str());
     const std::string r = [&] { LoraRx q; run(q, {}, 0, {}); return q.poll(); }();
-    CHECK(r == "0\x1f" "0\x1f" "0\x1f" "0", "leerer Datensatz");
+    CHECK(r == "0\x1f" "0\x1f" "0\x1f" "0\x1f", "leerer Datensatz");
     // the record for the app
     LoraRx q;
     std::vector<cf> y;
@@ -128,7 +130,7 @@ static void broken(std::mt19937& rng) {
     q.configure(LoraRx::parse("869525000,250000,7;869525000,250000,7;1,2,3;x"));
     q.process(y.data(), y.size());
     const std::string w = q.poll();
-    CHECK(w.rfind("1\x1f" "1\x1f" "1\x1f" "0\x1e" "869525000\x1f" "250000\x1f" "7\x1f" "1\x1f" "43\x1f" "1\x1f", 0) == 0 && w.substr(w.size() - 7) == "\x1f" "0102ab", "Datensatz '%s'", w.c_str());
+    CHECK(w.rfind("1\x1f" "1\x1f" "1\x1f" "0\x1f" "\x1e" "869525000\x1f" "250000\x1f" "7\x1f" "1\x1f" "43\x1f" "1\x1f", 0) == 0 && w.substr(w.size() - 7) == "\x1f" "0102ab", "Datensatz '%s'", w.c_str());
     // reset in the middle of a packet: nothing comes out, the next one does
     q.process(y.data(), y.size() / 2);
     q.reset();
@@ -179,6 +181,7 @@ static void nothing(std::mt19937& rng, double seconds) {
     }
     const LoraRx::Stats st = rx.stats();
     printf("   %.0f s Rauschen, Träger und FSK bei 12 Einstellungen: %lld Anfänge, %lld Köpfe, %lld Pakete\n", seconds, st.preambles, st.headers, st.good + st.bad);
+    CHECK(st.preambles == 0, "aus Rauschen begonnen: %lld", st.preambles);
     CHECK(st.good == 0, "Paket aus Rauschen");
 }
 

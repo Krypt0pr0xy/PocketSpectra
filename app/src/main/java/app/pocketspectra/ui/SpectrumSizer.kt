@@ -107,7 +107,7 @@ fun SpectrumSizer(
             if (open) Box(Modifier.width(40.dp).height(4.dp).background(TextDim.copy(alpha = 0.6f), RoundedCornerShape(2.dp)))
             else Row(
                 // closed: a bar like a collapsed card, the label on the left, "Spektrum ⌄" on the right
-                Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().height(36.dp)
+                Modifier.padding(vertical = 4.dp).fillMaxWidth().height(36.dp)
                     .background(Surface1, RoundedCornerShape(Corner.M)).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

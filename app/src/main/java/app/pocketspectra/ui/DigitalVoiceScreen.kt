@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -116,14 +114,14 @@ fun DigitalVoiceScreen() {
                 }
             }
             val bw by Radio.voiceBw.collectAsState()
-            Row(
-                Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+            ScrollRow(
+                Modifier.padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(tr("Filter"), color = TextDim, fontSize = Type.Label)
                 listOf(0, 6_250, 8_000, 10_000, 12_500, 16_000, 25_000).forEach { w ->
                     FilterChip(
-                        selected = bw == w, onClick = { Radio.setVoiceBw(w) },
+                        selected = bw == w, modifier = Modifier.keepVisible(bw == w), onClick = { Radio.setVoiceBw(w) },
                         label = { Text(if (w == 0) tr("Auto") else app.pocketspectra.data.formatBandwidth(w), maxLines = 1, softWrap = false) },
                     )
                 }
@@ -483,6 +481,7 @@ fun VoiceSpectrum() {
                 markerWidthHz = if (filterBw > 0) filterBw else mode.filter,
                 zoom = if (focus) focusZoom(rate, if (filterBw > 0) filterBw else mode.filter) else zoom,
                 onZoom = if (focus) null else onZoom,
+                chipsTop = 6.dp,
                 snapHz = raster,
                 onTap = if (active && !scan.running) ({ f -> Radio.setVoiceFreq(f) }) else null,  // already on the raster (snapHz)
                 // dragging moves the channel by whole raster steps, as the tap only on a fixed channel

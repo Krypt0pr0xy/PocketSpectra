@@ -170,7 +170,7 @@ private fun RecordControls(fn: Function, rec: app.pocketspectra.sdr.RecState, pl
         return
     }
     val audioPossible = fn == Function.RADIO || fn == Function.DAB
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (audioPossible) {
             FilledTonalButton(onClick = { if (rec.audio != null) Radio.stopAudioRecording() else Radio.startAudioRecording() }) {
                 Icon(if (rec.audio != null) Icons.Default.Stop else Icons.Default.FiberManualRecord, null, tint = if (rec.audio != null) Bad else TextMain)

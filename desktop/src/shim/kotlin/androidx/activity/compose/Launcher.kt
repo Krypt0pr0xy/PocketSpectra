@@ -38,3 +38,8 @@ fun <I, O> rememberLauncherForActivityResult(contract: ActivityResultContract<I,
 }
 
 private val mimeExt = mapOf("audio/wav" to ".wav", "audio/x-wav" to ".wav", "application/json" to ".json", "text/csv" to ".csv")
+
+/** The desktop has no back button: the on-screen button does the same. */
+@Suppress("UNUSED_PARAMETER")
+@Composable
+fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) {}

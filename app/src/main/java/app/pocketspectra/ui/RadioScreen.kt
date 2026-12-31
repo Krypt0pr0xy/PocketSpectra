@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -227,25 +226,26 @@ internal fun RadioScreen(ui: RadioUi) {
                 snapToSignal = tapSnaps(a.afc, a.demod),
                 snapHz = a.step,
                 showBands = true,
+                chipsTop = 6.dp + layersBelow(),
                 onTap = { Radio.tuneOrStart(it) },
                 onDrag = { Radio.tuneBy(it) },
             )
             // below the band plan layers when they are shown
             Row(Modifier.align(Alignment.TopEnd).padding(start = 6.dp, end = 6.dp, bottom = 6.dp, top = 6.dp + layersBelow()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // mark the signal at the tuned frequency as interference
-                if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth))
+                if (active) MarkSpurButton(a.freq, app.pocketspectra.data.channelWidth(a.bandwidth), Modifier.weight(1f, fill = false))
                 LayersChip()
                 FocusChip()
                 // the zoom belongs to the whole spectrum; Fokus sets its own
                 if (!focus) Surface(
                     // next power of two (also after pinching to an odd value), back to 1× after 8×
                     onClick = { ui.zoom = if (ui.zoom >= 8f) 1f else (1 shl (kotlin.math.log2(ui.zoom).toInt() + 1)).toFloat() },
-                    color = Bg.copy(alpha = 0.7f),
+                    color = Bg.copy(alpha = 0.85f),
                     shape = RoundedCornerShape(Corner.S),
                 ) {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.ZoomIn, null, Modifier.size(16.dp), tint = TextDim)
-                        Text(" ${formatZoom(ui.zoom)}", fontSize = Type.Caption, color = TextDim)
+                        Text(" ${formatZoom(ui.zoom)}", fontSize = Type.Caption, color = TextDim, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -290,10 +290,10 @@ internal fun RadioScreen(ui: RadioUi) {
 
         // ---------------------------------------------------------------- demodulation
         SectionTitle(tr("Modulation"))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Demod.entries.forEach { d ->
                 FilterChip(
-                    selected = a.demod == d,
+                    selected = a.demod == d, modifier = Modifier.keepVisible(a.demod == d),
                     onClick = { Radio.setDemod(d) },
                     label = { Text(d.label, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false) },
                 )
@@ -303,10 +303,10 @@ internal fun RadioScreen(ui: RadioUi) {
 
         if (a.demod.bandwidths.size > 1) {
             SectionTitle(tr("Bandbreite"))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 a.demod.bandwidths.forEach { bw ->
                     FilterChip(
-                        selected = a.bandwidth == bw,
+                        selected = a.bandwidth == bw, modifier = Modifier.keepVisible(a.bandwidth == bw),
                         onClick = { Radio.setBandwidth(bw) },
                         label = { Text(if (a.bandwidth == bw) widthLabel(bw, sig, active) else formatBandwidth(bw), maxLines = 1, softWrap = false) },
                     )
@@ -357,13 +357,13 @@ internal fun RadioScreen(ui: RadioUi) {
                         tr("Zieht den Sender genau in die Mitte und rastet beim Antippen im Spektrum auf das Signal ein."),
                         color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f),
                     )
-                    androidx.compose.material3.Switch(checked = a.afc, onCheckedChange = { Radio.setAfc(it) })
+                    androidx.compose.material3.Switch(checked = a.afc, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { Radio.setAfc(it) })
                 }
             }
             SectionTitle(tr("Rauschunterdrückung"))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NR_LEVELS.forEachIndexed { i, label ->
-                    FilterChip(selected = a.nr == i, onClick = { Radio.setNoiseReduction(i) }, label = { Text(label, maxLines = 1, softWrap = false) })
+                    FilterChip(selected = a.nr == i, modifier = Modifier.keepVisible(a.nr == i), onClick = { Radio.setNoiseReduction(i) }, label = { Text(label, maxLines = 1, softWrap = false) })
                 }
             }
         }
@@ -380,9 +380,9 @@ internal fun RadioScreen(ui: RadioUi) {
             // a remembered filter whose group is now empty (last channel moved) would hide everything
             if (ui.memGroup != null && (ui.memGroup !in groups || groups.size <= 1)) ui.memGroup = null
             if (groups.size > 1) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = ui.memGroup == null, onClick = { ui.memGroup = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
-                    groups.forEach { g -> FilterChip(selected = ui.memGroup == g, onClick = { ui.memGroup = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }) }
+                ScrollRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = ui.memGroup == null, modifier = Modifier.keepVisible(ui.memGroup == null), onClick = { ui.memGroup = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
+                    groups.forEach { g -> FilterChip(selected = ui.memGroup == g, modifier = Modifier.keepVisible(ui.memGroup == g), onClick = { ui.memGroup = g }, label = { Text(app.pocketspectra.data.Memory.groupLabel(g), maxLines = 1, softWrap = false) }) }
                 }
             }
             FlowRow(
@@ -553,7 +553,7 @@ internal fun SignalMeter(db: Float, squelch: Float?) {
     val hi = 0f
     val frac = ((db - lo) / (hi - lo)).coerceIn(0f, 1f)
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(tr("Signal"), color = TextDim, fontSize = Type.Hint, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp))
+        Text(tr("Signal"), color = TextDim, fontSize = Type.Hint, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 44.dp).padding(end = 6.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.XS)).background(Surface2)) {
             LinearProgressIndicator(
                 progress = { frac },

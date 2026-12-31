@@ -66,7 +66,7 @@ fun PskScreen() {
                 FrequencyField(formatFreq(s.freq)) { keypad = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(-100L, -10L, 10L, 100L).forEach { d ->
-                        OutlinedButton(onClick = { Radio.setPsk(s.copy(freq = s.freq + d)) }, contentPadding = PaddingValues(horizontal = 4.dp), modifier = Modifier.weight(1f)) {
+                        OutlinedButton(onClick = { Radio.setPsk(s.copy(freq = s.freq + d)) }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f)) {
                             FitText((if (d > 0) "+" else "−") + "${kotlin.math.abs(d)} Hz")
                         }
                     }

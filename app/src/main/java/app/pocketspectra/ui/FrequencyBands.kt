@@ -165,8 +165,10 @@ internal fun BandRow(groups: BandGroups, current: RadioBand, onOpen: () -> Unit,
             }
         }
         LazyRow(
-            state = list, modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            state = list,
+            // the chips fade out beside the button instead of sliding behind its round corner
+            modifier = Modifier.weight(1f).padding(start = 4.dp).fadingEdges({ list.canScrollBackward }, { list.canScrollForward }),
+            contentPadding = PaddingValues(start = 4.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             itemsIndexed(entries, key = { _, e -> e.key }) { _, e -> EntryChip(e) }
         }
