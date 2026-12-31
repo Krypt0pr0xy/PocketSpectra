@@ -143,6 +143,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - Analog-TV (FM nur HackRF One / rad1o)
       - FM (ATV) · AM · Deemphase
     - DVB-S/S2 (QO-100, Relais)
+    - DVB-T (Antennenfernsehen, Amateurfunk)
       - Symbolrate · LNB-Oszillator · Suchbereich · Programm
       - Bild · Vollbild · Bild speichern
     - DECT-Belegung (nur HackRF One / rad1o)

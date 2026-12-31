@@ -15,6 +15,7 @@
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <vector>
 #include "common.h"
@@ -46,13 +47,14 @@ public:
         double clockPpm = 0;
         float delayUs = 0;        // length of the echoes
         uint64_t packets = 0, bad = 0, corrected = 0;  // since the start: bytes corrected
+        uint64_t dropped = 0;     // symbols the error correction had no time for
     };
     static double elementary(double bandwidthHz) { return bandwidthHz * 8 / 7; }
 
     DvbtRx();
     ~DvbtRx() override;
-    // fs: rate of the samples, at least 8/7 of the channel width
-    void setup(double fs, double bandwidthHz);
+    // fs: rate of the samples, at least 8/7 of the channel width; offsetHz: place of the channel's middle in them
+    void setup(double fs, double bandwidthHz, double offsetHz = 0);
     void setLowPriority(bool on) { lp_.store(on); }  // hierarchical: the second stream
     std::function<void(const uint8_t* pkt, bool bad)> onPacket;
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
@@ -61,6 +63,9 @@ public:
     void startThread();
     void stopThread();
     Status status() const { std::lock_guard<std::mutex> l(stM_); return st_; }
+    // for the app, fields separated by 0x1F: stage, fft, guard, bits, hierarchy, rates (high, low: 0 1/2 ... 4 7/8),
+    // cell, SNR, offset, clock, echoes in us, packets, bad ones, corrected bytes, dropped symbols
+    std::string state() const;
 
 private:
     void reset();
@@ -79,7 +84,7 @@ private:
     void applyTps(const uint8_t* s);
     void fft(kiss_fft_state* cfg, const cf* in, cf* out);
 
-    double fs_ = 0, bw_ = 0;
+    double fs_ = 0, bw_ = 0, base_ = 0;  // base: offset in cycles per output sample
     std::atomic<bool> lp_{false};
     // carrier shift and resampler
     double inc_ = 0;                 // cycles per output sample to take off

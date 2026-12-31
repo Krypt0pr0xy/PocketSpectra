@@ -78,8 +78,8 @@ void DvbtRx::fft(kiss_fft_state* cfg, const cf* in, cf* out) {
     kiss_fft(cfg, reinterpret_cast<const kiss_fft_cpx*>(in), reinterpret_cast<kiss_fft_cpx*>(out));
 }
 
-void DvbtRx::setup(double fs, double bw) {
-    fs_ = fs; bw_ = bw;
+void DvbtRx::setup(double fs, double bw, double offsetHz) {
+    fs_ = fs; bw_ = bw; base_ = offsetHz / elementary(bw);
     ratio0_ = fs / elementary(bw);
     // the signal reaches 0.416 of the elementary rate, its images begin at 0.584
     const double wide = std::max(1.0, ratio0_);
@@ -125,7 +125,7 @@ void DvbtRx::resample(const cf* x, size_t n) {
     const size_t o = xn_;
     if (xi_.size() < o + n) { xi_.resize(o + n); xq_.resize(o + n); }
     {   // carrier shift, the oscillator started anew every 32 samples
-        const double inc = inc_ / ratio0_;
+        const double inc = (inc_ + base_) / ratio0_;
         const cf st = expj(-kTwoPi * inc);
         cf step[8];
         step[0] = cf(1, 0);
@@ -595,7 +595,11 @@ void DvbtRx::deliver(std::vector<uint8_t>&& soft, int rate) {
     if (!th_.joinable()) { decode(soft, rate); return; }
     {
         std::lock_guard<std::mutex> l(qm_);
-        if (q_.size() > 400) return;  // too slow: a hole in the stream
+        if (q_.size() > 400) {  // too slow: a hole in the stream
+            std::lock_guard<std::mutex> s(stM_);
+            st_.dropped++;
+            return;
+        }
         q_.emplace_back(std::move(soft), rate);
     }
     qc_.notify_one();
@@ -616,6 +620,15 @@ void DvbtRx::decode(const std::vector<uint8_t>& soft, int rate) {
     std::lock_guard<std::mutex> l(stM_);
     st_.corrected = c[0]; st_.packets = c[1]; st_.bad = c[2];
     if (st_.stage >= 2) st_.stage = lastGood_.load() && outer_.locked() ? 3 : 2;
+}
+
+std::string DvbtRx::state() const {
+    const Status s = status();
+    char b[300];
+    snprintf(b, sizeof b, "%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%.1f\x1f%.0f\x1f%.1f\x1f%.1f\x1f%llu\x1f%llu\x1f%llu\x1f%llu",
+             s.stage, s.fft, s.guard, s.p.bits, s.p.hierarchy, s.p.rateHp, s.p.rateLp, s.cellId, (double)s.snrDb, s.offsetHz, s.clockPpm, (double)s.delayUs,
+             (unsigned long long)s.packets, (unsigned long long)s.bad, (unsigned long long)s.corrected, (unsigned long long)s.dropped);
+    return b;
 }
 
 void DvbtRx::startThread() {

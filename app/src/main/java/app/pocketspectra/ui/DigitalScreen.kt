@@ -175,6 +175,11 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
         "DVBS", { "DVB-S/S2" }, Icons.Default.LiveTv, setOf(Function.DVBS), tune = { hz -> Radio.setDvbs(Radio.dvbsSettings.value.copy(freq = hz)) },
         range = 40_000_000L..app.pocketspectra.sdr.DvbsSettings.MAX_HZ, spectrum = { DvbsSpectrum() },
     ) { DvbsScreen() },
+    // the usual channels need a HackRF, the narrow ones of radio amateurs run on every stick
+    DigitalMode(
+        "DVBT", { "DVB-T" }, Icons.Default.LiveTv, setOf(Function.DVBT), tune = { hz -> Radio.setDvbt(Radio.dvbtSettings.value.copy(freq = hz)) },
+        range = 40_000_000L..app.pocketspectra.sdr.TvRunner.HACKRF_MAX_HZ, spectrum = { DvbtSpectrum() },
+    ) { DvbtScreen() },
     // only with a HackRF One or rad1o (the screen says so otherwise); the ten carriers in place of a spectrum
     DigitalMode("DECT", { tr("DECT-Belegung") }, Icons.Default.Phone, setOf(Function.DECT), spectrum = { DectBandBars() }) { DectScreen() },
 )

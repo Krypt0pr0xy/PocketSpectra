@@ -525,6 +525,10 @@ JNIEXPORT jfloatArray JNICALL FN(dvbsPoints)(JNIEnv* env, jobject) {
     if (out) env->SetFloatArrayRegion(out, 0, (jsize)(2 * p.size()), reinterpret_cast<const jfloat*>(p.data()));
     return out;
 }
+// DVB-T (engine mode Dvbt): input rate, channel width, the channel's middle from the stick's centre,
+// the second stream of a hierarchical signal
+JNIEXPORT void JNICALL FN(dvbtConfig)(JNIEnv*, jobject, jint rate, jint widthHz, jint offsetHz, jboolean low) { E().setDvbt(rate, widthHz, offsetHz, low); }
+JNIEXPORT jbyteArray JNICALL FN(dvbtPoll)(JNIEnv* env, jobject) { return bytesOf(env, E().dvbt.state()); }
 // The transport stream player (ts_player.h), for every receiver that feeds it
 JNIEXPORT jbyteArray JNICALL FN(tsPoll)(JNIEnv* env, jobject) { return bytesOf(env, E().ts.state()); }
 JNIEXPORT void JNICALL FN(tsSelect)(JNIEnv*, jobject, jint service) { E().ts.select(service); }

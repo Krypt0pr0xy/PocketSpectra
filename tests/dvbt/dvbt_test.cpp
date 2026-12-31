@@ -24,13 +24,14 @@ struct Case {
     int alpha = 0, rateLp = 0; bool low = false;
     bool mustFail = false;
     double level = 0.25;
+    double beside = 0;                                    // the receiver is told the channel is there
 };
 
 static bool run(const Case& c, bool check = true) {
     DvbtTx tx(c.k8, c.guard, c.bits, c.rate, c.alpha, c.rateLp);
     const double fe = DvbtRx::elementary(c.bw), fs = c.fs > 0 ? c.fs : fe;
     DvbtRx rx;
-    rx.setup(fs, c.bw);
+    rx.setup(fs, c.bw, c.beside);
     rx.setLowPriority(c.low);
     std::vector<std::vector<uint8_t>> got;
     uint64_t bad = 0;
@@ -91,7 +92,7 @@ static bool run(const Case& c, bool check = true) {
     const size_t want = first < 0 ? 0 : (size_t)((double)sent.size() * (1 - (first + 0.03 + 12 * 204.0 / (double)sent.size() * c.secs / 12) / c.secs));
     const bool params = st.fft == tx.N && st.guard == c.guard && st.p.bits == c.bits && st.p.hierarchy == c.alpha;
     const bool ok = first >= 0 && params && right == got.size() && order == right && bad == 0 && right > want * 8 / 10 && right > 50;
-    const bool offOk = std::fabs(st.offsetHz - c.offs) < 30 + 1e-6 * std::fabs(c.offs);
+    const bool offOk = std::fabs(st.offsetHz + c.beside - c.offs) < 30 + 1e-6 * std::fabs(c.offs);
     const bool pass = c.mustFail ? got.empty() : ok && offOk;
     printf("%s %s: %s, %zu Pakete richtig, %zu falsch, %llu nicht korrigierbar, %.0f Bytes/Paket korrigiert, Beginn nach %.0f ms, SNR %.1f dB, Ablage %.0f Hz, Takt %.1f ppm, Echo %.1f us, Last %.0f %%\n",
            !check ? "       " : pass ? "   OK  " : "   FAIL", c.name, st.stage == 3 ? "Bild" : st.stage == 2 ? "TPS" : st.stage == 1 ? "OFDM" : "nichts", right, got.size() - right,
@@ -118,6 +119,8 @@ int main(int argc, char** argv) {
         run({.name = "8K 16QAM 1/2, Echo 0,5 dB, Gleichwellennetz", .k8 = true, .guard = 4, .bits = 4, .rate = 0, .cn = 22, .echo = {{0.5, cd(0, 0.944)}}});
         run({.name = "2 MHz breit mit 2,4 MS/s, QPSK 1/2", .k8 = false, .guard = 32, .bits = 2, .rate = 0, .cn = 12, .secs = 1.6, .offs = 9000, .ppm = 20, .bw = 2e6, .fs = 2.4e6});
         run({.name = "333 kHz breit mit 1,142857 MS/s, QPSK 1/2", .k8 = false, .guard = 8, .bits = 2, .rate = 0, .cn = 12, .secs = 4, .offs = -3000, .ppm = 5, .bw = 333333.333, .fs = 1142857});
+        run({.name = "8K 64QAM 2/3 mit 10 MS/s", .k8 = true, .guard = 8, .bits = 6, .rate = 1, .cn = 25, .offs = 12000, .ppm = 20, .fs = 10e6});
+        run({.name = "250 kHz breit mit 2,4 MS/s, 187,5 kHz neben der Mitte", .k8 = false, .guard = 8, .bits = 2, .rate = 1, .cn = 14, .secs = 4, .offs = 185500, .ppm = 5, .bw = 250e3, .fs = 2.4e6, .beside = 187500});
     } else if (part == "change") {
         // the sender changes its mode, stops, and comes back; decoding on the receiver's own thread
         DvbtRx rx;

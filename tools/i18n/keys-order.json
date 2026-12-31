@@ -9570,5 +9570,65 @@
 [
 "Programm {0}",
 "ui/TsPlayerView.kt:118"
+],
+[
+"Digitales Antennenfernsehen über DVB-T: Fernsehsender, wo es sie noch gibt, und schmale Aussendungen von Funkamateuren. Modulation, Coderate und Schutzabstand erkennt die App selbst.",
+"ui/DvbtScreen.kt:47"
+],
+[
+"Kanalbreite",
+"ui/DvbtScreen.kt:54"
+],
+[
+"UHF-Kanal",
+"ui/DvbtScreen.kt:55"
+],
+[
+"Programmstrom",
+"ui/DvbtScreen.kt:56"
+],
+[
+"zweiter, empfindlicher",
+"ui/DvbtScreen.kt:56"
+],
+[
+"erster, robuster",
+"ui/DvbtScreen.kt:56"
+],
+[
+"Frequenz: Mitte des Kanals.",
+"ui/DvbtScreen.kt:58"
+],
+[
+"Kanäle über 2 MHz Breite und Frequenzen über 1766 MHz brauchen einen HackRF One oder rad1o.",
+"ui/DvbtScreen.kt:58"
+],
+[
+"DVB-T-Signal gefunden, Kennung noch nicht gelesen",
+"ui/DvbtScreen.kt:74"
+],
+[
+"zu schwach oder gestört",
+"ui/DvbtScreen.kt:75"
+],
+[
+"Schutzabstand",
+"ui/DvbtScreen.kt:86"
+],
+[
+"Echos bis",
+"ui/DvbtScreen.kt:87"
+],
+[
+"Fehlerhafte Pakete",
+"ui/DvbtScreen.kt:88"
+],
+[
+"Sender-Kennung",
+"ui/DvbtScreen.kt:90"
+],
+[
+"Das Handy ist für diesen Kanal zu langsam: Teile des Signals gehen verloren.",
+"ui/DvbtScreen.kt:92"
 ]
 ]
