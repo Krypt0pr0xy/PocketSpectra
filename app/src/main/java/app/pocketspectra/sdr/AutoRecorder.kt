@@ -456,6 +456,19 @@ object AutoRecorder {
         return tr("Geplant: {0}, Start {1} (Auto-Recorder)", p.name, java.text.SimpleDateFormat("EEE HH:mm", app.pocketspectra.i18n.I18n.locale).format(java.util.Date(pass.aos)))
     }
 
+    /**
+     * Takes over the programs of a file ([AutoRecorderFile]): one with the name of an existing
+     * program replaces it, the others are added. Returns why some could not be planned.
+     */
+    fun importPlans(incoming: List<RecPlan>): List<String> {
+        val free = _plans.value.toMutableList()
+        var id = maxOf(System.currentTimeMillis(), (free.maxOfOrNull { it.id } ?: 0L) + 1)
+        return incoming.mapNotNull { p ->
+            val old = free.firstOrNull { it.name == p.name }?.also { free.remove(it) }
+            savePlan(p.copy(id = old?.id ?: id++))?.let { "${p.name}: $it" }
+        }
+    }
+
     fun deletePlan(id: Long) {
         alarm.cancel(id)
         save(_plans.value.filter { it.id != id })
@@ -654,6 +667,12 @@ object AutoRecorder {
             withContext(Dispatchers.Main) { if (ownsRadio(want)) Radio.stop() }
             val until = System.currentTimeMillis() + 180_000
             while (System.currentTimeMillis() < until && r.items.isEmpty()) { delay(2_000); col.poll(r) }
+        }
+        // a picture cut off by the end of the step (the satellite has set) is saved when the decoder stops
+        if (want == Function.SSTV && started) {
+            withContext(Dispatchers.Main) { if (ownsRadio(want)) Radio.stop() }
+            Radio.sstv.awaitSaved()
+            col.poll(r)
         }
         r.end = System.currentTimeMillis()
         col.finish(r)
