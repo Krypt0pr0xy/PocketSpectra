@@ -79,7 +79,7 @@ fun NavtexScreen() {
                 status = if (active) statusText(tuning, messages.size) else null,
                 trailing = { ListenSwitch(listen) { Radio.setNavtexListen(it) } },
             ) {
-                FrequencyField(formatFreq(freq)) { keypad = true }
+                FrequencyField(formatFreq(freq), freq) { keypad = true }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(
                         NavtexFreqs.INTERNATIONAL to tr("518 kHz (englisch)"), NavtexFreqs.NATIONAL to tr("490 kHz (Landessprache)"),

@@ -101,9 +101,10 @@ private fun AntennaCalculator() {
         item {
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    MhzTextField(
                         value = text,
                         onValueChange = { text = it },
+                        range = 100_000L..3_000_000_000L,
                         singleLine = true,
                         label = { Text(tr("Frequenz")) },
                         suffix = { Text("MHz") },
