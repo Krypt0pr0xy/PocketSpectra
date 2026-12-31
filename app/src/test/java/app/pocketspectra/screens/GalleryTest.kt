@@ -457,6 +457,20 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         setFlow(Radio, "_hdlc4800Freq", 424_012_500L)
         shot("g12j_hdlc4800") { app.pocketspectra.ui.Hdlc4800Screen() }
     }
+    // BPSK telemetry: the values of a frame received from AO-73, a message and AX.25 frames of others
+    @Test fun satTelemetry() {
+        demo(Function.SATTLM)
+        val frame = java.io.File("../tests/bpsk/ao73.txt").readText().substringAfter("\n=\n").filterNot { it.isWhitespace() }
+        fun hex(b: ByteArray) = b.joinToString("") { "%02X".format(it) }
+        val message = ByteArray(256).also { it[0] = (0xC0 or 17).toByte(); it[1] = 0x10; "Greetings to all radio amateurs from space!".toByteArray().copyInto(it, 56) }
+        val r = app.pocketspectra.sdr.SatTlmRunner(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
+        r.handle("F 0 " + hex(message), 1_790_000_000_000)
+        r.handle("F 2 $frame", 1_790_000_005_000)
+        setFlow(Radio.satTlm, "_frames", r.frames.value)
+        setFlow(Radio.satTlm, "_state", app.pocketspectra.sdr.SatTlmState(0.82f, -340))
+        setFlow(Radio, "_satTlm", app.pocketspectra.sdr.SatTlmSettings())
+        shot("g12v_sat_telemetrie") { app.pocketspectra.ui.SatTelemetryScreen() }
+    }
     // Wireless M-Bus: smart meters recognised, counts only
     @Test fun wmbus() {
         demo(Function.WMBUS)

@@ -15,6 +15,7 @@
 #include "engine.h"
 #include "ft8_rx.h"
 #include "packet.h"
+#include "bpsk.h"
 #include "dstar.h"
 #include "ysf.h"
 #include "m17.h"
@@ -239,6 +240,34 @@ JNIEXPORT jstring JNICALL FN(packetPoll)(JNIEnv* env, jobject) {
         s += '\n';
     }
     return javaString(env, s);
+}
+// BPSK telemetry of satellites: decoder kept here, fed with the complex channel samples (AM filter)
+static BpskDecoder bpskRx;
+JNIEXPORT void JNICALL FN(setBpskDecoder)(JNIEnv*, jobject, jint baud) {  // 1200, 2400, 4800, 9600; 0 off
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (baud <= 0) return;
+    bpskRx.setBaud(baud);
+    E().analog.setIqSink([](const std::complex<float>* x, size_t n) { bpskRx.feed(x, n); });
+}
+/** Frames since the last call, one per line: "F errors hex" (AO-40 FEC, 256 bytes) or "A 0 hex" (AX.25 without the CRC). */
+JNIEXPORT jstring JNICALL FN(bpskPoll)(JNIEnv* env, jobject) {
+    std::string s;
+    for (auto& f : bpskRx.poll()) {
+        s += (f.fec ? "F " : "A ") + std::to_string(f.errors) + " ";
+        for (uint8_t b : f.data) {
+            s += "0123456789ABCDEF"[b >> 4];
+            s += "0123456789ABCDEF"[b & 15];
+        }
+        s += '\n';
+    }
+    return javaString(env, s);
+}
+/** quality 0..1, offset in the channel in Hz */
+JNIEXPORT jfloatArray JNICALL FN(bpskState)(JNIEnv* env, jobject) {
+    const jfloat v[2] = {bpskRx.quality(), bpskRx.offsetHz()};
+    jfloatArray a = env->NewFloatArray(2);
+    if (a) env->SetFloatArrayRegion(a, 0, 2, v);
+    return a;
 }
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
 /** VDL2 messages, records separated by 0x1E, fields by 0x1F:
@@ -614,6 +643,7 @@ JNIEXPORT jintArray JNICALL FN(toneHeard)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setAnalogNarrow)(JNIEnv*, jobject, jboolean on, jboolean restart) { E().setAnalogNarrow(on, restart); }
 JNIEXPORT jlong JNICALL FN(analogTune)(JNIEnv*, jobject, jlong hz) { return E().analogTune(hz); }
+JNIEXPORT jlong JNICALL FN(analogFollow)(JNIEnv*, jobject, jlong hz) { return E().analogFollow(hz); }
 JNIEXPORT void JNICALL FN(setHwFrequency)(JNIEnv*, jobject, jlong hz) { E().setHwFrequency(hz); }
 JNIEXPORT jlong JNICALL FN(centerFrequency)(JNIEnv*, jobject) { return E().centerFrequency(); }
 JNIEXPORT jint JNICALL FN(sampleRate)(JNIEnv*, jobject) { return (jint)E().sampleRate(); }

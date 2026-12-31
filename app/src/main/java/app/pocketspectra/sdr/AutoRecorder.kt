@@ -363,6 +363,7 @@ object AutoRecorder {
         Function.AIS -> "AIS"
         Function.ACARS -> "ACARS"
         Function.APRS -> "APRS"
+        Function.SATTLM -> tr("Sat-Telemetrie")
         Function.SONDE -> tr("Sonden")
         Function.VDL2 -> "VDL2"
         Function.DIGIVOICE -> tr("DMR / dPMR / M17")
@@ -702,7 +703,7 @@ object AutoRecorder {
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.SATTLM, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
         }
         return s.fn
     }
@@ -723,6 +724,7 @@ object AutoRecorder {
             Function.PAGER -> listOf(Src(Radio.pager.messages, { it.toString() }, { (it as PagerMessage).time }, { describe(it) }))
             Function.ISM -> listOf(Src(Radio.rtl433.devices, { (it as IsmDevice).key }, { (it as IsmDevice).lastSeen }, { describe(it) }))
             Function.APRS -> listOf(Src(Radio.aprs.frames, { (it as Ax25Frame).let { f -> "${f.id}/${f.time}" } }, { (it as Ax25Frame).time }, { describe(it) }))
+            Function.SATTLM -> listOf(Src(Radio.satTlm.frames, { (it as SatTlmFrame).let { f -> "${f.id}/${f.time}" } }, { (it as SatTlmFrame).time }, { describe(it) }))
             Function.LORA -> listOf(
                 Src(Radio.lora.packets, { (it as MeshPacket).let { p -> "${p.id}/${p.time}" } }, { (it as MeshPacket).time }, { describe(it) }),
                 Src(Radio.lora.nodes, { (it as MeshNode).let { n -> "${n.net}/${n.key}" } }, { (it as MeshNode).lastSeen }, { describe(it) }),

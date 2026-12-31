@@ -229,6 +229,11 @@ class Prefs(context: Context) {
     var aprsFreq: Long
         get() = p.getLong("aprsFreq", 144_800_000)
         set(v) = p.edit().putLong("aprsFreq", v).apply()
+    var satTlm: app.pocketspectra.sdr.SatTlmSettings
+        get() = app.pocketspectra.sdr.SatTlmSettings(
+            p.getLong("satTlmFreq", 145_935_000), p.getInt("satTlmBaud", 1200).takeIf { it in app.pocketspectra.sdr.SatTlmSettings.BAUDS } ?: 1200,
+        )
+        set(v) = p.edit().putLong("satTlmFreq", v.freq).putInt("satTlmBaud", v.baud).apply()
     var aprsBaud: Int
         get() = if (p.getInt("aprsBaud", 1200) == 9600) 9600 else 1200
         set(v) = p.edit().putInt("aprsBaud", v).apply()

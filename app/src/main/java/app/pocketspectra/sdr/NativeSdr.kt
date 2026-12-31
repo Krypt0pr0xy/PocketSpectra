@@ -85,6 +85,7 @@ object NativeSdr {
     external fun setVolume(v: Float)
 
     external fun analogTune(hz: Long): Long
+    external fun analogFollow(hz: Long): Long
     /** Analog mode at 240 kS/s for one narrow channel ([restart]: switch a running stream now). */
     external fun setAnalogNarrow(on: Boolean, restart: Boolean)
     /** NFM tone squelch: [mode] 0 noise, 1 CTCSS ([value] = tone index), 2 DCS ([value] = code, negative = inverted) */
@@ -165,6 +166,12 @@ object NativeSdr {
     external fun setPacketDecoder(on: Boolean)
     /** AX.25 frames since the last call, one per line as hex digits (without the CRC). */
     external fun packetPoll(): String
+    /** BPSK telemetry of satellites on the channel samples (AM filter): 1200, 2400, 4800 or 9600 Bd, 0 off. */
+    external fun setBpskDecoder(baud: Int)
+    /** Frames since the last call, one per line: "F errors hex" (AO-40 FEC) or "A 0 hex" (AX.25). */
+    external fun bpskPoll(): String
+    /** quality 0..1, offset in the channel in Hz */
+    external fun bpskState(): FloatArray
     external fun sondePoll(): String
     /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */
     external fun sondeSyncs(): Long

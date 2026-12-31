@@ -47,7 +47,7 @@ data class Recording(val file: File) {
     val playable: Boolean get() = function in PLAYABLE && sampleRate > 0 && centerHz > 0
 
     companion object {
-        val PLAYABLE = setOf(Function.RADIO, Function.ISM, Function.ADSB, Function.PAGER, Function.AIS, Function.ACARS, Function.APRS, Function.SONDE, Function.VDL2, Function.DIGIVOICE, Function.LORA)
+        val PLAYABLE = setOf(Function.RADIO, Function.ISM, Function.ADSB, Function.PAGER, Function.AIS, Function.ACARS, Function.APRS, Function.SATTLM, Function.SONDE, Function.VDL2, Function.DIGIVOICE, Function.LORA)
     }
 }
 
@@ -105,6 +105,7 @@ private fun functionName(f: Function?): String = when (f) {
     Function.AIS -> "AIS"
     Function.ACARS -> "ACARS"
     Function.APRS -> "APRS"
+    Function.SATTLM -> tr("Sat-Telemetrie")
     Function.SONDE -> tr("Radiosonde")
     Function.VDL2 -> "VDL2"
     Function.DIGIVOICE -> tr("DMR/dPMR")

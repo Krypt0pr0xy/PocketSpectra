@@ -129,6 +129,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("PSK", { "PSK31" }, Icons.Default.Forum, setOf(Function.PSK), channelHz = 3_000, zoom = 8f, tune = { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }, focusable = true) { PskScreen() },
     DigitalMode("NAVTEX", { "NAVTEX" }, Icons.Default.Anchor, setOf(Function.NAVTEX), channelHz = 3_000, zoom = 8f, tune = { Radio.setNavtex(it) }, focusable = true) { NavtexScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
+    DigitalMode("SATTLM", { tr("Sat-Telemetrie") }, Icons.Default.Sensors, setOf(Function.SATTLM), channelHz = 12_500, zoom = 8f, tune = { Radio.setSatTlm(Radio.satTlmSettings.value.copy(freq = it)) }, focusable = true) { SatTelemetryScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },
     // any frequency (packet radio on CB channels 24/25, 10 m …), the usual ones are chips on the screen

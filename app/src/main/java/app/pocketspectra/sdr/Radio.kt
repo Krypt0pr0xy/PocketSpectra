@@ -77,7 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, LORA }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SATTLM, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, LORA }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -364,6 +364,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var hdlc4800: Hdlc4800Runner
         private set
+    lateinit var satTlm: SatTlmRunner
+        private set
     lateinit var wmbus: WmbusRunner
         private set
     lateinit var iridium: IridiumRunner
@@ -606,6 +608,7 @@ object Radio : UsbConnector.Listener {
         p25 = P25Runner(scope)
         mpt1327 = Mpt1327Runner(scope)
         hdlc4800 = Hdlc4800Runner(scope)
+        satTlm = SatTlmRunner(scope)
         wmbus = WmbusRunner(scope)
         iridium = IridiumRunner(scope)
         lora = LoraRunner(scope) { _loraConfig.value }
@@ -653,6 +656,7 @@ object Radio : UsbConnector.Listener {
         _pagerWide.value = prefs.pagerWide
         _aprsFreq.value = prefs.aprsFreq
         _aprsBaud.value = prefs.aprsBaud
+        _satTlm.value = prefs.satTlm
         _sondeFreq.value = prefs.sondeFreq
         _vdl2Freq.value = prefs.vdl2Freq
         _tetraFreq.value = prefs.tetraFreq
@@ -786,6 +790,7 @@ object Radio : UsbConnector.Listener {
                 Function.AIS -> startAis()
                 Function.ACARS -> startAcars()
                 Function.APRS -> startAprs()
+                Function.SATTLM -> startSatTlm()
                 Function.SONDE -> startSonde()
                 Function.VDL2 -> startVdl2()
                 Function.DIGIVOICE -> startDigitalVoice()
@@ -1058,7 +1063,7 @@ object Radio : UsbConnector.Listener {
      * itself (DCF77), always on for the sondes, the radio's switch otherwise.
      */
     private fun afcFor(f: Function): Boolean = when (f) {
-        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800, Function.DCF77 -> false
+        Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800, Function.SATTLM, Function.DCF77 -> false
         Function.SONDE -> true
         else -> _analog.value.afc
     }
@@ -1248,6 +1253,7 @@ object Radio : UsbConnector.Listener {
         Function.AIS -> 162_000_000L
         Function.ACARS -> ACARS_CENTER_EU
         Function.APRS -> _aprsFreq.value
+        Function.SATTLM -> _satTlm.value.freq
         Function.SONDE -> _sondeFreq.value
         Function.VDL2 -> _vdl2Freq.value
         Function.DIGIVOICE -> _voiceFreq.value
@@ -1282,6 +1288,7 @@ object Radio : UsbConnector.Listener {
             Function.RADIO -> _analog.value.freq
             Function.PAGER -> _pagerFreq.value
             Function.APRS -> _aprsFreq.value
+            Function.SATTLM -> _satTlm.value.freq
             Function.SONDE -> _sondeFreq.value
             Function.VDL2 -> _vdl2Freq.value
             Function.TETRA -> _tetraFreq.value
@@ -1377,6 +1384,10 @@ object Radio : UsbConnector.Listener {
                 Function.APRS -> {
                     _aprsFreq.value = r.tunedHz
                     startAprs()
+                }
+                Function.SATTLM -> {
+                    _satTlm.update { it.copy(freq = r.tunedHz) }
+                    startSatTlm()
                 }
                 Function.SONDE -> {
                     _sondeFreq.value = r.tunedHz
@@ -1496,6 +1507,11 @@ object Radio : UsbConnector.Listener {
                 aprs.stop()
                 Engine.setAudioMuted(false)
             }
+            Function.SATTLM -> {
+                satTlm.stop()
+                Engine.setAfc(_analog.value.afc)  // was off for the decoder
+                Engine.setAudioMuted(false)
+            }
             Function.SONDE -> {
                 stopLeaving(sondeScanner)
                 sonde.stop()
@@ -1581,6 +1597,7 @@ object Radio : UsbConnector.Listener {
                 Function.AIS -> NativeSdr.MODE_AIS
                 Function.ACARS -> NativeSdr.MODE_ACARS
                 Function.APRS -> NativeSdr.MODE_ANALOG
+                Function.SATTLM -> NativeSdr.MODE_ANALOG
                 Function.SONDE -> NativeSdr.MODE_ANALOG
                 Function.VDL2 -> NativeSdr.MODE_ANALOG
                 Function.DIGIVOICE -> NativeSdr.MODE_ANALOG
@@ -1817,7 +1834,7 @@ object Radio : UsbConnector.Listener {
      * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
      */
     private fun currentSnr(): Float? = when (_function.value) {
-        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.DCF77, Function.WXSAT, Function.APRS, Function.SATTLM, Function.SONDE,
         Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800 -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
@@ -1910,6 +1927,7 @@ object Radio : UsbConnector.Listener {
         Function.AIS -> "AIS · ${countOf(ais.ships.value.size, tr("Schiff"), tr("Schiffe"))}"
         Function.ACARS -> "ACARS · ${countOf(acars.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
         Function.APRS -> "APRS · ${countOf(aprs.stations.value.size, tr("Station"), tr("Stationen"))}"
+        Function.SATTLM -> "${tr("Sat-Telemetrie")} · ${formatMhz(_satTlm.value.freq, 3)}"
         Function.SONDE -> tr("Radiosonde · {0}", formatMhz(_sondeFreq.value, 3))
         Function.VDL2 -> "VDL2 · ${countOf(vdl2.messages.value.size, tr("Nachricht"), tr("Nachrichten"))}"
         Function.DIGIVOICE -> "${_voiceMode.value.label} · ${formatMhz(_voiceFreq.value, 4)}"
@@ -2138,7 +2156,7 @@ object Radio : UsbConnector.Listener {
             Function.TETRAPOL -> !_tetrapolSearching.value
             Function.P25 -> !_p25Searching.value
             Function.SONDE -> scanEnded || !sondeScanner.running
-            Function.MPT1327, Function.HDLC4800, Function.VDL2, Function.APRS,
+            Function.MPT1327, Function.HDLC4800, Function.VDL2, Function.APRS, Function.SATTLM,
             Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.FT8 -> true
             else -> false
         }
@@ -2163,6 +2181,7 @@ object Radio : UsbConnector.Listener {
             Function.HDLC4800 -> _hdlc4800Freq.value
             Function.VDL2 -> _vdl2Freq.value
             Function.APRS -> _aprsFreq.value
+            Function.SATTLM -> _satTlm.value.freq
             Function.SSTV -> _sstvFreq.value
             Function.FAX -> FaxStations.dialHz(_faxFreq.value)
             Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
@@ -3908,6 +3927,41 @@ object Radio : UsbConnector.Listener {
     /** CB radio (channels 1-80): 10 kHz raster. */
     private val CB_PACKET_RANGE = 26_560_000L..27_410_000L
 
+    // ------------------------------------------------------------------ BPSK telemetry of satellites (own decoder)
+
+    private val _satTlm = MutableStateFlow(SatTlmSettings())
+    /** Downlink and symbol rate of the BPSK telemetry decoder. */
+    val satTlmSettings: StateFlow<SatTlmSettings> = _satTlm
+
+    /** Another downlink or symbol rate; a running decoder goes on when only the frequency changes. */
+    fun setSatTlm(settings: SatTlmSettings) {
+        stopSatTrack()  // set by hand: a satellite pass is no longer followed
+        val s = settings.copy(freq = settings.freq.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ), baud = settings.baud.takeIf { it in SatTlmSettings.BAUDS } ?: 1200)
+        val old = _satTlm.value
+        _satTlm.value = s
+        prefs.satTlm = s
+        if (_function.value != Function.SATTLM) return
+        if (s.baud != old.baud) startSatTlm() else Engine.analogTune(s.freq)
+    }
+
+    /**
+     * The decoder reads the complex channel samples, as TETRA does: AM with a filter that leaves room for
+     * the satellite's Doppler shift and the stick's error beside the signal (1.35 times the symbol rate).
+     */
+    fun startSatTlm() {
+        if (!ensureDevice(Function.SATTLM)) return
+        if (_function.value != Function.SATTLM) switchTo(Function.SATTLM)
+        val s = _satTlm.value
+        Engine.setDemod(Demod.AM.id, if (s.baud >= 4800) 25_000 else 12_500)
+        Engine.setSquelch(-200f)
+        Engine.setAudioMuted(true)
+        Engine.setAfc(false)
+        Engine.setAnalogNarrow(narrowInput(), true)  // one channel: the narrow input in Fokus
+        Engine.analogTune(s.freq)
+        satTlm.start(s.baud)
+        RadioService.refresh(app)
+    }
+
     // ------------------------------------------------------------------ Radiosondes (own RS41 decoder)
 
     private val _sondeFreq = MutableStateFlow(403_000_000L)
@@ -5372,6 +5426,7 @@ object Radio : UsbConnector.Listener {
         SatDecoder.SSTV -> Function.SSTV
         SatDecoder.PACKET_1200, SatDecoder.PACKET_9600 -> Function.APRS
         SatDecoder.FM -> Function.RADIO
+        SatDecoder.BPSK_1200, SatDecoder.BPSK_9600 -> Function.SATTLM
     }
 
     /**
@@ -5397,6 +5452,11 @@ object Radio : UsbConnector.Listener {
                 startAprs()
             }
             SatDecoder.FM -> applyPreset(f, Demod.NFM, 5_000, 12_500)
+            SatDecoder.BPSK_1200, SatDecoder.BPSK_9600 -> {
+                // not stored: the telemetry screen keeps the user's own setting
+                _satTlm.value = SatTlmSettings(f, if (decoder == SatDecoder.BPSK_9600) 9600 else 1200)
+                startSatTlm()
+            }
         }
         val fn = satFunction(decoder)
         if (_function.value != fn) return _function.value  // no stick: nothing to follow
@@ -5412,6 +5472,7 @@ object Radio : UsbConnector.Listener {
         if (prefs.satDoppler && decoder.followsDoppler && tle != null && loc != null) {
             val sgp = Sgp4(tle)
             val obs = Observer(loc.first, loc.second)
+            val bpsk = decoder == SatDecoder.BPSK_1200 || decoder == SatDecoder.BPSK_9600
             satTrackJob = scope.launch {
                 var applied = Long.MIN_VALUE
                 while (isActive) {
@@ -5421,13 +5482,16 @@ object Radio : UsbConnector.Listener {
                     val ok = withContext(Dispatchers.Main) {
                         if (_function.value != fn) return@withContext false
                         // the receiver only, not the decoder's stored frequency: retuned by the NCO,
-                        // a step under 50 Hz is left out
-                        if (kotlin.math.abs(shift - applied) >= DOPPLER_STEP_HZ) { Engine.analogTune(f + shift); applied = shift }
+                        // a step under 50 Hz is left out. BPSK in finer steps, and its decoder goes on over them
+                        if (kotlin.math.abs(shift - applied) >= (if (bpsk) DOPPLER_STEP_BPSK_HZ else DOPPLER_STEP_HZ)) {
+                            if (bpsk && applied != Long.MIN_VALUE) Engine.analogFollow(f + shift) else Engine.analogTune(f + shift)
+                            applied = shift
+                        }
                         _satTrack.value = SatTrack(sat.name, sat.catalog, f, decoder, shift.toInt(), until)
                         true
                     }
                     if (!ok) break
-                    delay(DOPPLER_PERIOD_MS)
+                    delay(if (bpsk) DOPPLER_PERIOD_BPSK_MS else DOPPLER_PERIOD_MS)
                 }
                 withContext(Dispatchers.Main) { _satTrack.value = null }
             }
@@ -5517,6 +5581,8 @@ object Radio : UsbConnector.Listener {
     }
 
     private const val DOPPLER_STEP_HZ = 50L         // a satellite's shift is applied in steps of this at least
+    private const val DOPPLER_STEP_BPSK_HZ = 10L  // small against the symbol rate
+    private const val DOPPLER_PERIOD_BPSK_MS = 250L
     private const val DOPPLER_PERIOD_MS = 1000L     // and looked at this often (at 437 MHz it moves up to about 100 Hz/s)
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)

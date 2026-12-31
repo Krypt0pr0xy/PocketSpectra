@@ -354,6 +354,7 @@ class ControlsPresentTest {
         decoder("PSK31"); see("G-40", "20 m"); see("G-40", "PSK63"); see("G-40", "Pause", icon = true); see("G-40", "Mithören"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("NAVTEX"); see("G-41", "518 kHz"); see("G-41", "490 kHz"); see("G-41", "Nachrichten"); see("G-41", "Kurzwelle (Seesicherheit)"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
+        decoder("Sat-Telemetrie"); see("G-45", "FUNcube-1 (AO-73)"); see("G-45", "9600 Bd"); see("G-45", "Empfang starten"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
         decoder("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
         noFocusButton("ACARS")  // four channels at once: the whole band

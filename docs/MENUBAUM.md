@@ -106,6 +106,8 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Zum eigenen Standort
     - ACARS
       - 4 Kanäle · Suche · Filter
+    - Sat-Telemetrie
+      - Satelliten · 1200/2400/4800/9600 Bd · letzte Messwerte · Pakete
     - APRS
       - Karte
         - Zum eigenen Standort

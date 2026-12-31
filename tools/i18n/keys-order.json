@@ -9258,5 +9258,105 @@
 [
 "Handy zu langsam, Daten gehen verloren",
 "ui/LoraScreen.kt:119"
+],
+[
+"Sat-Telemetrie",
+"data/Recordings.kt:108"
+],
+[
+"Telemetrie (BPSK, 1200 Bd: FUNcube und AX.25)",
+"sat/Satellites.kt:34"
+],
+[
+"Telemetrie (BPSK, 9600 Bd: AX.25)",
+"sat/Satellites.kt:35"
+],
+[
+"FUNcube-Satellit {0}",
+"sdr/SatTelemetry.kt:62"
+],
+[
+"Umlaufdaten {0}/12",
+"sdr/SatTelemetry.kt:67"
+],
+[
+"Messreihe",
+"sdr/SatTelemetry.kt:68"
+],
+[
+"Rahmen {0}",
+"sdr/SatTelemetry.kt:70"
+],
+[
+"Zähler",
+"sdr/SatTelemetry.kt:78"
+],
+[
+"Solarspannung",
+"sdr/SatTelemetry.kt:104"
+],
+[
+"Solarstrom",
+"sdr/SatTelemetry.kt:105"
+],
+[
+"Verbrauch",
+"sdr/SatTelemetry.kt:106"
+],
+[
+"Neustarts",
+"sdr/SatTelemetry.kt:112"
+],
+[
+"Außenflächen",
+"sdr/SatTelemetry.kt:138"
+],
+[
+"Sendertemperatur",
+"sdr/SatTelemetry.kt:143"
+],
+[
+"Sendeleistung",
+"sdr/SatTelemetry.kt:148"
+],
+[
+"Rücklauf {0}",
+"sdr/SatTelemetry.kt:148"
+],
+[
+"im Erdschatten",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"in der Sonne",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"Sicherheitsmodus",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"Messwerte und Nachrichten von Amateurfunk-Satelliten in BPSK, nur während eines Überflugs. Unter Satelliten gestartet, folgt die Frequenz dem Doppler.",
+"ui/SatTelemetryScreen.kt:72"
+],
+[
+"Signal · {0} % · {1} Hz",
+"ui/SatTelemetryScreen.kt:79"
+],
+[
+"Kein BPSK-Signal",
+"ui/SatTelemetryScreen.kt:80"
+],
+[
+"Warte auf Pakete … FUNcube-Satelliten senden alle fünf Sekunden eines.",
+"ui/SatTelemetryScreen.kt:110"
+],
+[
+"Die Messwerte dieses Satelliten sind nicht veröffentlicht; Nachrichten und Pakete stehen unten.",
+"ui/SatTelemetryScreen.kt:139"
+],
+[
+"{0} berichtigt",
+"ui/SatTelemetryScreen.kt:159"
 ]
 ]

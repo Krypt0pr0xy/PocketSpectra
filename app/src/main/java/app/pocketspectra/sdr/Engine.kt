@@ -37,6 +37,8 @@ interface EngineApi {
     fun setMode(mode: Int)
     fun setVolume(v: Float)
     fun analogTune(hz: Long): Long
+    /** The tuned station moved to [hz] (Doppler shift): its decoders go on. */
+    fun analogFollow(hz: Long): Long
     fun setAnalogNarrow(on: Boolean, restart: Boolean)
     fun setToneSquelch(mode: Int, value: Int)
     fun toneHeard(): IntArray
@@ -76,6 +78,9 @@ interface EngineApi {
     fun dectPoll(): ByteArray
     fun setPacketDecoder(on: Boolean)
     fun packetPoll(): String
+    fun setBpskDecoder(baud: Int)
+    fun bpskPoll(): String
+    fun bpskState(): FloatArray
     fun sondePoll(): String
     fun sondeSyncs(): Long
     fun sondeSyncCounts(): LongArray
@@ -183,6 +188,7 @@ object Engine : EngineApi {
     override fun setMode(mode: Int) = impl.setMode(mode)
     override fun setVolume(v: Float) = impl.setVolume(v)
     override fun analogTune(hz: Long): Long = impl.analogTune(hz)
+    override fun analogFollow(hz: Long): Long = impl.analogFollow(hz)
     override fun setAnalogNarrow(on: Boolean, restart: Boolean) = impl.setAnalogNarrow(on, restart)
     override fun setToneSquelch(mode: Int, value: Int) = impl.setToneSquelch(mode, value)
     override fun toneHeard(): IntArray = impl.toneHeard()
@@ -222,6 +228,9 @@ object Engine : EngineApi {
     override fun dectPoll(): ByteArray = impl.dectPoll()
     override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
     override fun packetPoll(): String = impl.packetPoll()
+    override fun setBpskDecoder(baud: Int) = impl.setBpskDecoder(baud)
+    override fun bpskPoll(): String = impl.bpskPoll()
+    override fun bpskState(): FloatArray = impl.bpskState()
     override fun sondePoll(): String = impl.sondePoll()
     override fun sondeSyncs(): Long = impl.sondeSyncs()
     override fun sondeSyncCounts(): LongArray = impl.sondeSyncCounts()
@@ -311,6 +320,7 @@ object Engine : EngineApi {
         override fun setMode(mode: Int) = NativeSdr.setMode(mode)
         override fun setVolume(v: Float) = NativeSdr.setVolume(v)
         override fun analogTune(hz: Long): Long = NativeSdr.analogTune(hz)
+        override fun analogFollow(hz: Long): Long = NativeSdr.analogFollow(hz)
         override fun setAnalogNarrow(on: Boolean, restart: Boolean) = NativeSdr.setAnalogNarrow(on, restart)
         override fun setToneSquelch(mode: Int, value: Int) = NativeSdr.setToneSquelch(mode, value)
         override fun toneHeard(): IntArray = NativeSdr.toneHeard()
@@ -350,6 +360,9 @@ object Engine : EngineApi {
         override fun dectPoll(): ByteArray = NativeSdr.dectPoll()
         override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
         override fun packetPoll(): String = NativeSdr.packetPoll()
+        override fun setBpskDecoder(baud: Int) = NativeSdr.setBpskDecoder(baud)
+        override fun bpskPoll(): String = NativeSdr.bpskPoll()
+        override fun bpskState(): FloatArray = NativeSdr.bpskState()
         override fun sondePoll(): String = NativeSdr.sondePoll()
         override fun sondeSyncs(): Long = NativeSdr.sondeSyncs()
         override fun sondeSyncCounts(): LongArray = NativeSdr.sondeSyncCounts()

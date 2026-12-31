@@ -75,7 +75,7 @@ Beispiele:
 
     /** Functions start() can run from the stick. */
     private val LIVE = setOf(
-        Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SATTLM, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
         Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
         Function.MPT1327,
@@ -406,6 +406,7 @@ Beispiele:
             Function.ADSB -> Radio.startAdsb()
             Function.PAGER -> { f?.let { Radio.setPagerFreq(it) }; Radio.startPager() }
             Function.APRS -> { f?.let { Radio.setAprsFreq(it) }; Radio.startAprs() }
+            Function.SATTLM -> { f?.let { Radio.setSatTlm(Radio.satTlmSettings.value.copy(freq = it)) }; Radio.startSatTlm() }
             Function.SONDE -> { f?.let { Radio.setSondeFreq(it) }; Radio.startSonde() }
             Function.VDL2 -> { f?.let { Radio.setVdl2Freq(it) }; Radio.startVdl2() }
             Function.TETRA -> { f?.let { Radio.setTetraFreq(it) }; Radio.startTetra() }
@@ -515,6 +516,7 @@ Beispiele:
             Function.ADSB -> listOf(src("aircraft", Radio.adsb.aircraft) { (it as app.pocketspectra.sdr.Aircraft).hex })
             Function.PAGER -> listOf(src("pager", Radio.pager.messages))
             Function.APRS -> listOf(src("aprs", Radio.aprs.frames))
+            Function.SATTLM -> listOf(src("telemetry", Radio.satTlm.frames) { (it as app.pocketspectra.sdr.SatTlmFrame).id.toString() })
             Function.SONDE -> listOf(src("sonde", Radio.sonde.sondes))
             Function.VDL2 -> listOf(src("vdl2", Radio.vdl2.messages))
             Function.ACARS -> listOf(src("acars", Radio.acars.messages))

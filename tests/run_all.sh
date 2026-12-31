@@ -103,6 +103,9 @@
 #          offsets, polarity, no wrong callsigns, noise and DMR/dPMR without M17 calls
 #   aprs   AFSK1200 test transmitter -> multimon-ng -A (APRS mode) at two noise levels; the same packets on an NFM
 #          carrier through AnalogRx's discriminator tap at 1.92 MS/s and 240 kS/s (the input in "Fokus"), noise sweep
+#   bpsk   BPSK telemetry of satellites: a packet received from AO-73 (soft symbols from the tests of gr-satellites)
+#          gives the 256 bytes in it; own transmitter of AO-40 FEC and AX.25 frames (plain and G3RUH, 1200 to 9600 Bd)
+#          with offset, Doppler, clock error and noise -> AnalogRx -> decoder; noise and carriers give nothing.
 #   packet own 9600 Bd packet transmitter (AX.25, CRC, bit stuffing, NRZI, G3RUH scrambler, FSK) -> AnalogRx
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
 #          bad CRC, noise sweep (also at 240 kS/s, the input in "Fokus"), filter widths, noise alone; the same bits must decode in multimon-ng's
@@ -156,7 +159,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet bpsk dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -172,7 +175,7 @@ stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
 # sources, the headers, the stubs, the flags and the compiler's version: a later run builds the
 # library again only when one of them changed. It is built beside its place and moved there when
 # complete, so two runs at once do not see each other's half. The tests stage the same headers.
-RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800"
+RXLIB="dsp analog_rx pager_multi spur_filter cw noise_reduction rs41 sonde_fsk dfm m10 m20 vdl2 dmr dpmr nxdn rds fifo_writer tetra tetrapol p25 dstar ysf m17 packet mpt1327 hdlc4800 bpsk"
 ASAN="-O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer"
 rxlib() { # name flags... -> prints the library's path (nothing when it did not build)
   local n=$1 f key d tmp; shift
@@ -592,6 +595,12 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       echo "   Testsender gegen multimon-ng FSK9600: $N von 5 Rahmen"
       [ "$N" = 5 ] && grep -q "fm N0CALL-9 to APRS-0 via DB0XYZ-0,WIDE2-1 UI" $D/multimon.txt && grep -q "fm DB0XYZ-7 to N0CALL-0 I22" $D/multimon.txt || { echo "   PACKET FAIL"; exit 1; }
       $D/packet_test ;;
+    bpsk)
+      # BPSK telemetry of satellites: a received packet of AO-73, then the own transmitter over AnalogRx
+      D=$(stage bpsk dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h packet.h packet.cpp bpsk.h bpsk.cpp wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/packet/packet_tx.h $T/bpsk/bpsk_test.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/bpsk_test $D/bpsk_test.cpp $(rxlib plain -O2) -pthread
+      $D/bpsk_test $T/bpsk/ao73.txt ;;
     sstv)
       # PySSTV test card over FM (ISS) and USB (shortwave) -> AnalogRx audio tap -> Robot36 decoder
       D=$(stage sstv dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp sonde_fsk.h sonde_fsk.cpp dfm.h dfm.cpp m10.h m10.cpp m20.h m20.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)

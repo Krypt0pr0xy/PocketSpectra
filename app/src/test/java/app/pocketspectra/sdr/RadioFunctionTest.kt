@@ -49,7 +49,7 @@ class RadioFunctionTest {
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
         Function.ADSB to { Radio.startAdsb() }, Function.TETRAPOL to { Radio.startTetrapol() },
         Function.P25 to { Radio.startP25() }, Function.MPT1327 to { Radio.startMpt1327() },
-        Function.HDLC4800 to { Radio.startHdlc4800() },
+        Function.HDLC4800 to { Radio.startHdlc4800() }, Function.SATTLM to { Radio.startSatTlm() },
         Function.WMBUS to { Radio.startWmbus() },
         Function.IRIDIUM to { Radio.startIridium() },
         Function.LORA to { Radio.startLora() },
@@ -207,6 +207,46 @@ class RadioFunctionTest {
             Radio.prefs.obsManual = false
             Radio.setAprsBaud(before.second)
             Radio.setAprsFreq(before.first)
+        }
+    }
+
+    /**
+     * A BPSK downlink runs in the telemetry decoder at its symbol rate without changing the screen's own
+     * setting; the Doppler steps after the first go through analogFollow, which lets the decoder go on.
+     */
+    @Test fun satelliteTelemetryIsFollowed() {
+        val before = Radio.prefs.satTlm
+        try {
+            val iss = app.pocketspectra.sat.SATELLITES.first { it.catalog == 25544 }
+            // near its largest value the shift stands still for a while: a place where it moves now
+            val sgp = app.pocketspectra.sat.Sgp4(Radio.satellites.tles.value.getValue(25544))
+            val now = System.currentTimeMillis()
+            fun at(lon: Double, ms: Long) = Radio.dopplerAt(sgp, app.pocketspectra.sat.Observer(47.5, lon), ms, 436_400_000)
+            val lon = (-170..170 step 20).map { it.toDouble() }.maxByOrNull { kotlin.math.abs(at(it, now + 10_000) - at(it, now)) }!!
+            Radio.setManualLocation(47.5, lon)
+            Radio.prefs.satDoppler = true
+            val link = app.pocketspectra.sat.SatLink(436_400_000, app.pocketspectra.sat.SatDecoder.BPSK_9600)
+            assertEquals(Function.SATTLM, Radio.startSatellite(iss, link))
+            idle()
+            assertEquals(9600, fake.last("setBpskDecoder"))
+            assertEquals("the screen's own setting stays", before, Radio.prefs.satTlm)
+            waitFor(3_000) { Radio.satTrack.value != null }
+            val end = System.currentTimeMillis() + 20_000
+            while (fake.last("analogFollow") == null && System.currentTimeMillis() < end) pump(250)
+            val to = fake.last("analogFollow") as Long
+            assertTrue("followed to $to", kotlin.math.abs(to - 436_400_000L) < 12_000)
+            val starts = fake.count("setBpskDecoder")
+            Radio.setSatTlm(SatTlmSettings(436_401_000, 9600))
+            assertEquals("tuned by hand: no longer followed", null, Radio.satTrack.value)
+            assertEquals(436_401_000L, fake.last("analogTune"))
+            assertEquals("no decoder restart while tuning", starts, fake.count("setBpskDecoder"))
+            Radio.setSatTlm(SatTlmSettings(145_935_000, 1200))
+            assertEquals(1200, fake.last("setBpskDecoder"))
+        } finally {
+            Radio.stop()
+            assertEquals(0, fake.last("setBpskDecoder"))
+            Radio.prefs.obsManual = false
+            Radio.setSatTlm(before)
         }
     }
 
@@ -970,7 +1010,7 @@ class RadioFunctionTest {
     /** A settings change (gain, ppm …) keeps the AFC the function set, whatever the radio's switch says. */
     @Test fun settingsChangeKeepsTheAfcOfTheFunction() {
         Radio.setAfc(true)
-        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.MPT1327 to false, Function.HDLC4800 to false, Function.SONDE to true, Function.RADIO to true)
+        val expected = mapOf(Function.DCF77 to false, Function.VDL2 to false, Function.TETRA to false, Function.TETRAPOL to false, Function.P25 to false, Function.MPT1327 to false, Function.HDLC4800 to false, Function.SATTLM to false, Function.SONDE to true, Function.RADIO to true)
         for ((f, afc) in expected) {
             start(f)
             Radio.updateSettings { it.copy(gain = it.gain) }

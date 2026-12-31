@@ -228,6 +228,7 @@ class RadioFocusInputTest {
         // the generic spectrum asks the engine itself
         One(Function.VDL2, { Radio.startVdl2() }, { Radio.setVdl2Freq(Radio.vdl2Freq.value) }) { Engine.sampleRate() },
         One(Function.APRS, { Radio.startAprs() }, { Radio.setAprsFreq(Radio.aprsFreq.value) }) { Engine.sampleRate() },
+        One(Function.SATTLM, { Radio.startSatTlm() }, { Radio.setSatTlm(Radio.satTlmSettings.value) }) { Engine.sampleRate() },
         One(Function.SONDE, { Radio.startSonde() }, { Radio.setSondeFreq(Radio.sondeFreq.value) }) { Engine.sampleRate() },
         One(Function.SSTV, { Radio.startSstv() }, { Radio.setSstv(Radio.sstvFreq.value, Radio.sstvDemod.value) }) { Radio.analog.value.sampleRate },
         One(Function.FAX, { Radio.startFax() }, { Radio.setFax(Radio.faxFreq.value) }) { Radio.analog.value.sampleRate },

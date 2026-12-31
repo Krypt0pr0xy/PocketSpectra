@@ -1910,6 +1910,12 @@ fr Satellite météo
 pt Satélite meteorológico
 zh 气象卫星
 @ Meteor
+@ Sat-Telemetrie
+en Sat telemetry
+es Telemetría sat.
+fr Télémétrie sat.
+pt Telemetria sat.
+zh 卫星遥测
 @ Radiosonde
 en Radiosonde
 es Radiosonda
@@ -2121,6 +2127,18 @@ es Voz (FM)
 fr Phonie (FM)
 pt Voz (FM)
 zh 语音（FM）
+@ Telemetrie (BPSK, 1200 Bd: FUNcube und AX.25)
+en Telemetry (BPSK, 1200 Bd: FUNcube and AX.25)
+es Telemetría (BPSK, 1200 Bd: FUNcube y AX.25)
+fr Télémétrie (BPSK, 1200 Bd : FUNcube et AX.25)
+pt Telemetria (BPSK, 1200 Bd: FUNcube e AX.25)
+zh 遥测（BPSK，1200 Bd：FUNcube 和 AX.25）
+@ Telemetrie (BPSK, 9600 Bd: AX.25)
+en Telemetry (BPSK, 9600 Bd: AX.25)
+es Telemetría (BPSK, 9600 Bd: AX.25)
+fr Télémétrie (BPSK, 9600 Bd : AX.25)
+pt Telemetria (BPSK, 9600 Bd: AX.25)
+zh 遥测（BPSK，9600 Bd：AX.25）
 @ seit 13.08.2025 abgeschaltet
 en switched off since 13 Aug 2025
 es apagado desde el 13/08/2025
@@ -3733,6 +3751,114 @@ es Desconocido
 fr Inconnu
 pt Desconhecido
 zh 未知
+@ FUNcube-Satellit {0}
+en FUNcube satellite {0}
+es Satélite FUNcube {0}
+fr Satellite FUNcube {0}
+pt Satélite FUNcube {0}
+zh FUNcube 卫星 {0}
+@ Umlaufdaten {0}/12
+en Orbit data {0}/12
+es Datos de órbita {0}/12
+fr Données d’orbite {0}/12
+pt Dados de órbita {0}/12
+zh 轨道数据 {0}/12
+@ Messreihe
+en Measurement series
+es Serie de medidas
+fr Série de mesures
+pt Série de medições
+zh 测量序列
+@ Rahmen {0}
+en Frame {0}
+es Trama {0}
+fr Trame {0}
+pt Quadro {0}
+zh 帧 {0}
+@ Zähler
+en Counter
+es Contador
+fr Compteur
+pt Contador
+zh 计数
+@ Akku
+en Battery
+es Batería
+fr Batterie
+pt Bateria
+zh 电池
+@ Solarspannung
+en Solar voltage
+es Tensión solar
+fr Tension solaire
+pt Tensão solar
+zh 太阳能电压
+@ Solarstrom
+en Solar current
+es Corriente solar
+fr Courant solaire
+pt Corrente solar
+zh 太阳能电流
+@ Verbrauch
+en Consumption
+es Consumo
+fr Consommation
+pt Consumo
+zh 耗电
+@ Neustarts
+en Restarts
+es Reinicios
+fr Redémarrages
+pt Reinícios
+zh 重启次数
+@ Außenflächen
+en Outer panels
+es Paneles exteriores
+fr Panneaux extérieurs
+pt Painéis externos
+zh 外侧面板
+@ Sendertemperatur
+en Transmitter temperature
+es Temperatura del emisor
+fr Température de l’émetteur
+pt Temperatura do emissor
+zh 发射机温度
+@ Sendeleistung
+en Transmit power
+es Potencia de emisión
+fr Puissance d’émission
+pt Potência de emissão
+zh 发射功率
+@ Rücklauf {0}
+en reflected {0}
+es reflejada {0}
+fr réfléchie {0}
+pt refletida {0}
+zh 反射 {0}
+@ Zustand
+en State
+es Estado
+fr État
+pt Estado
+zh 状态
+@ im Erdschatten
+en in the Earth’s shadow
+es en la sombra de la Tierra
+fr dans l’ombre de la Terre
+pt na sombra da Terra
+zh 在地影中
+@ in der Sonne
+en in sunlight
+es al sol
+fr au soleil
+pt ao sol
+zh 在阳光下
+@ Sicherheitsmodus
+en safe mode
+es modo seguro
+fr mode sécurité
+pt modo de segurança
+zh 安全模式
 @ Starte …
 en Starting …
 es Iniciando …
@@ -5601,12 +5727,6 @@ es Red
 fr Réseau
 pt Rede
 zh 网络
-@ Akku
-en Battery
-es Batería
-fr Batterie
-pt Bateria
-zh 电池
 @ Decoder nach Frequenz
 en Decoders by frequency
 es Decodificadores por frecuencia
@@ -7306,12 +7426,6 @@ es Humedad del suelo
 fr Humidité du sol
 pt Umidade do solo
 zh 土壤湿度
-@ Zustand
-en State
-es Estado
-fr État
-pt Estado
-zh 状态
 @ Befehl
 en Command
 es Comando
@@ -9458,6 +9572,42 @@ es Tonos encontrados, esperando texto …
 fr Tonalités trouvées, en attente de texte …
 pt Tons encontrados, aguardando texto …
 zh 已找到音调，等待文本 …
+@ Messwerte und Nachrichten von Amateurfunk-Satelliten in BPSK, nur während eines Überflugs. Unter Satelliten gestartet, folgt die Frequenz dem Doppler.
+en Measurements and messages from amateur radio satellites in BPSK, only during a pass. Started under Satellites, the frequency follows the Doppler shift.
+es Medidas y mensajes de satélites de radioaficionados en BPSK, solo durante un paso. Si se inicia en Satélites, la frecuencia sigue el Doppler.
+fr Mesures et messages de satellites radioamateurs en BPSK, seulement pendant un passage. Lancée depuis Satellites, la fréquence suit l’effet Doppler.
+pt Medições e mensagens de satélites de radioamadores em BPSK, só durante uma passagem. Iniciada em Satélites, a frequência segue o Doppler.
+zh 业余无线电卫星以 BPSK 发送的测量值和消息，仅在过境期间可收。从“卫星”启动时，频率会跟随多普勒频移。
+@ Signal · {0} % · {1} Hz
+en Signal · {0}% · {1} Hz
+es Señal · {0} % · {1} Hz
+fr Signal · {0} % · {1} Hz
+pt Sinal · {0}% · {1} Hz
+zh 信号 · {0}% · {1} Hz
+@ Kein BPSK-Signal
+en No BPSK signal
+es Sin señal BPSK
+fr Aucun signal BPSK
+pt Sem sinal BPSK
+zh 无 BPSK 信号
+@ Warte auf Pakete … FUNcube-Satelliten senden alle fünf Sekunden eines.
+en Waiting for packets … FUNcube satellites send one every five seconds.
+es Esperando paquetes… Los satélites FUNcube envían uno cada cinco segundos.
+fr En attente de paquets… Les satellites FUNcube en envoient un toutes les cinq secondes.
+pt Aguardando pacotes… Os satélites FUNcube enviam um a cada cinco segundos.
+zh 正在等待数据包… FUNcube 卫星每五秒发送一个。
+@ Die Messwerte dieses Satelliten sind nicht veröffentlicht; Nachrichten und Pakete stehen unten.
+en This satellite’s measurements are not published; messages and packets are below.
+es Las medidas de este satélite no están publicadas; los mensajes y paquetes están abajo.
+fr Les mesures de ce satellite ne sont pas publiées ; messages et paquets figurent ci-dessous.
+pt As medições deste satélite não foram publicadas; mensagens e pacotes estão abaixo.
+zh 该卫星的测量格式未公开；消息和数据包见下方。
+@ {0} berichtigt
+en {0} corrected
+es {0} corregidos
+fr {0} corrigés
+pt {0} corrigidos
+zh 已纠正 {0} 个
 @ Wann welcher Satellit über dir ist. Wetterbilder auf 137 MHz, Amateurfunk auf 145 und 435 MHz; am besten eine Antenne für den Himmel (V-Dipol, QFH, Turnstile) im Freien.
 en When which satellite is above you. Weather pictures on 137 MHz, amateur radio on 145 and 435 MHz; best with an antenna for the sky (V dipole, QFH, turnstile) outdoors.
 es Cuándo pasa cada satélite sobre ti. Imágenes meteorológicas en 137 MHz, radioaficionados en 145 y 435 MHz; mejor con una antena para el cielo (dipolo en V, QFH, turnstile) al aire libre.

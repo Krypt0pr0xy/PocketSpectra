@@ -283,6 +283,12 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 
 **AIS (Schiffe):** Schiffe auf den beiden AIS-Kanälen (161,975 / 162,025 MHz) mit Name, Typ, Flagge, Kurs, Geschwindigkeit und Ziel auf der Karte. Das funktioniert nur in der Nähe von Küsten, großen Seen oder Flüssen.
 
+**Sat-Telemetrie:** Kleine Satelliten von Universitäten und Funkamateuren senden ihre Messwerte in BPSK: Akkuspannung, Solarstrom, Temperaturen, dazu kurze Nachrichten. Zu hören sind sie nur während eines Überflugs, meist 5 bis 12 Minuten, am besten draußen mit einer Antenne für 2 m (oder 70 cm).
+
+- **Satellit antippen** stellt Frequenz und Geschwindigkeit ein: FUNcube-1 und JY1SAT (1200 Bd, alle fünf Sekunden ein Paket), TEVEL2 (neun Satelliten auf 436,400 MHz, 9600 Bd) und andere. Jede andere Frequenz stellst du über das Frequenzfeld ein.
+- **Überflug:** Steht der Satellit unter Digital → Satelliten in der Liste, starte ihn dort: Die Frequenz folgt dann dem Doppler. Hat er dort einen anderen Decoder, wähle „Telemetrie (BPSK …)“. Steht er nicht in der Liste, geht es auf 2 m auch ohne Nachführung, denn der Decoder sucht ±3,5 kHz ab. Auf 70 cm ändert sich die Frequenz während des Überflugs um bis zu 20 kHz; dort stellst du von Hand nach: am Anfang etwa 10 kHz höher, am Ende 10 kHz tiefer.
+- **Anzeige:** Oben die letzten Messwerte eines FUNcube-Satelliten, darunter alle Pakete. Antippen zeigt die Bytes. Viele Satelliten senden eigene Formate; von ihnen siehst du Rufzeichen und Rohdaten. Bei JY1SAT sind die Messwerte nicht veröffentlicht, seine Nachrichten erscheinen als Text.
+
 **APRS:** Positionen von Funkamateuren auf 144,800 MHz (in Nordamerika 144,390 MHz): Autos, Wanderer, Wetterstationen, Digipeater und Ballons auf der Karte mit Spur, Kommentar, Geschwindigkeit, Höhe und Entfernung. Die App versteht alle üblichen Formate, auch Mic-E der Kenwood- und Yaesu-Funkgeräte. Antenne: etwa 50 cm senkrecht, möglichst hoch. Die Karte nimmt fast den ganzen Bildschirm: Das Spektrum ist anfangs zugeklappt (Griff ziehen öffnet es), Frequenz und Baudrate stehen in einer Zeile, Stationen und Pakete in einem Blatt unten; der Pfeil oder Ziehen klappt es auf.
 
 - **Frequenzen:** 144,800 MHz (Europa), 144,390 MHz (Nordamerika), 145,825 MHz (Digipeater der ISS und anderer Amateurfunksatelliten, nur während eines Überflugs) und 432,500 MHz (APRS auf 70 cm, IARU-Region 1).
