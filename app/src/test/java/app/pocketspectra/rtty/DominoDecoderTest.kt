@@ -41,7 +41,7 @@ class DominoDecoderTest {
         val rnd = java.util.Random(5)
         val n = rate / m.baud
         val lead = rate / 2
-        val x = FloatArray(lead + ((steps.size + 40) * n).toInt()) { (noise * rnd.nextGaussian()).toFloat() }
+        val x = FloatArray(lead + ((steps.size + 120) * n).toInt()) { (noise * rnd.nextGaussian()).toFloat() }
         var tone = 0
         var phase = 0.0
         steps.forEachIndexed { k, s ->
