@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 package app.pocketspectra.sdr
 
+import app.pocketspectra.AppLog
 import app.pocketspectra.mesh.LoraConfig
 import app.pocketspectra.mesh.LoraFrame
 import app.pocketspectra.mesh.LoraSetting
@@ -60,8 +61,8 @@ data class MeshNode(
     val title: String get() = name ?: key
 }
 
-/** Counts of the receiver since the start. */
-data class LoraStats(val starts: Long = 0, val headers: Long = 0, val good: Long = 0, val bad: Long = 0, val nets: Map<MeshNet, Int> = emptyMap())
+/** Counts of the receiver since the start: [starts] frames begun, [headers] of them with a readable header; [tooSlow]: the phone lost samples lately. */
+data class LoraStats(val starts: Long = 0, val headers: Long = 0, val good: Long = 0, val bad: Long = 0, val nets: Map<MeshNet, Int> = emptyMap(), val tooSlow: Boolean = false)
 
 /** Polls the native LoRa receiver, reads its packets and keeps messages, devices and packets (in memory only). */
 class LoraRunner(private val scope: CoroutineScope, private val config: () -> LoraConfig) {
@@ -80,6 +81,7 @@ class LoraRunner(private val scope: CoroutineScope, private val config: () -> Lo
         private set
     private var job: Job? = null
     private var nextId = 0L
+    private var notes = 0
     /** The packets heard lately by their content: a repeated one raises the count of the first. */
     private val seen = LinkedHashMap<String, Long>()
 
@@ -88,9 +90,17 @@ class LoraRunner(private val scope: CoroutineScope, private val config: () -> Lo
         stop()
         this.home = home
         _stats.value = LoraStats()
+        notes = 0
         job = scope.launch {
+            var dropped = Engine.overruns()
+            var droppedAt = 0L
             while (isActive) {
                 pollRound("LORA") { handle(String(Engine.loraPoll(), Charsets.ISO_8859_1)) }
+                val o = Engine.overruns()
+                val now = System.currentTimeMillis()
+                if (o > dropped) droppedAt = now
+                dropped = o
+                _stats.value = _stats.value.copy(tooSlow = droppedAt > 0 && now - droppedAt < 10_000)
                 delay(400)
             }
         }
@@ -115,6 +125,8 @@ class LoraRunner(private val scope: CoroutineScope, private val config: () -> Lo
         val r = raw.split('\u001e')
         val c = r[0].split('\u001f').map { it.toLongOrNull() ?: 0L }
         if (c.size < 4) return
+        // for the error report: strong preambles without a packet, no contents; at most [MAX_NOTES] lines per start
+        r[0].split('\u001f').getOrNull(4)?.takeIf { it.isNotEmpty() && notes < MAX_NOTES }?.let { notes++; AppLog.i("LoRa: $it") }
         val nets = HashMap(_stats.value.nets)
         for (rec in r.drop(1)) {
             // without a right checksum nothing of it is certain, not even the network
@@ -122,7 +134,7 @@ class LoraRunner(private val scope: CoroutineScope, private val config: () -> Lo
             val net = take(f, now)
             nets[net] = (nets[net] ?: 0) + 1
         }
-        _stats.value = LoraStats(c[0], c[1], c[2], c[3], nets)
+        _stats.value = LoraStats(c[0], c[1], c[2], c[3], nets, _stats.value.tooSlow)
     }
 
     private fun take(f: LoraFrame, now: Long): MeshNet {
@@ -174,5 +186,6 @@ class LoraRunner(private val scope: CoroutineScope, private val config: () -> Lo
     companion object {
         const val MAX_PACKETS = 500
         const val MAX_NODES = 1000
+        private const val MAX_NOTES = 60
     }
 }

@@ -1,0 +1,6 @@
+• Toute l’app : les rangées de boutons s’estompent au bord au lieu de passer derrière d’autres ; le choix reste visible
+• Spectre : les boutons ne cachent plus l’échelle dB
+• Carte LoRa : ne recouvre plus les boutons, peut être agrandie
+• LoRa : le bruit ne compte plus comme « interrompu »
+• Nouveau : LoRa – écoutez Meshtastic, MeshCore et LoRa-APRS en même temps, le réseau est reconnu automatiquement
+• Messages des canaux publics, appareils en liste et sur la carte, tous les paquets

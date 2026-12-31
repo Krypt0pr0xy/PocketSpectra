@@ -175,7 +175,7 @@ fun TetraScreen() {
                 Text(
                     if (spectrum) tr("Sieht sich den Bereich im Spektrum an, prüft jeden Träger einmal mit dem Decoder und listet alle.")
                     else tr("Sucht ab hier in 25-kHz-Schritten bis Bandende und hält bei der ersten Zelle."),
-                    color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f),
+                    color = TextDim, fontSize = Type.Hint, modifier = Modifier.weight(1f).padding(end = 12.dp),
                 )
                 // the spectrum search goes through the whole band, the step-by-step one from the tuned carrier to its end
                 if (searching) OutlinedButton(onClick = { Radio.stopTetraSearch() }) { Text(tr("Stopp")) }
@@ -354,7 +354,7 @@ private fun CarrierCard(freq: Long, cell: TetraCell, st: TetraStats, history: Li
     Surface(color = Surface1, shape = RoundedCornerShape(Corner.L), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Träger {0}", formatMhz(freq, 4)), fontSize = Type.Title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(tr("Träger {0}", formatMhz(freq, 4)), fontSize = Type.Title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(end = 8.dp))
                 if (cell.sysinfo && cell.dlHz > 0) {
                     Text(if (cell.isMainCarrier(freq)) tr("Hauptträger") else tr("Zweitträger"), color = TextDim, fontSize = Type.Caption)
                 }

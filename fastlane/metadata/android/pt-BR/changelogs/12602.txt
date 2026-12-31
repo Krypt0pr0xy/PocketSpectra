@@ -1,0 +1,6 @@
+• Todo o app: as fileiras de botões somem suavemente na borda em vez de passar atrás de outros; o escolhido fica sempre visível
+• Espectro: os botões não cobrem mais a escala dB
+• Mapa LoRa: não cobre mais os botões e pode ser ampliado
+• LoRa: ruído não conta mais como “interrompido”
+• Novo: LoRa – ouça Meshtastic, MeshCore e LoRa-APRS ao mesmo tempo, a rede é reconhecida automaticamente
+• Mensagens dos canais públicos, dispositivos em lista e no mapa, todos os pacotes

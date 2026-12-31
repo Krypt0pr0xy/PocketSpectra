@@ -131,7 +131,7 @@ internal object OwnPosition {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BoxScope.MapButtons(offlineCount: Int, onMaps: () -> Unit, onCentre: (Pair<Double, Double>) -> Unit) {
+internal fun BoxScope.MapButtons(offlineCount: Int, onMaps: () -> Unit, beside: @Composable () -> Unit = {}, onCentre: (Pair<Double, Double>) -> Unit) {
     val ctx = LocalContext.current
     val request = remember { CentreRequest() }
     DisposableEffect(Unit) { onDispose { request.cancel() } }
@@ -187,13 +187,16 @@ internal fun BoxScope.MapButtons(offlineCount: Int, onMaps: () -> Unit, onCentre
         ) {
             Text(tr("Karten") + if (offlineCount > 0) " ($offlineCount)" else "", fontSize = Type.Label, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
         }
-        Surface(
-            onClick = { if (CurrentLocation.granted(ctx)) tap() else locLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-            color = Surface1.copy(alpha = 0.92f),
-            shape = RoundedCornerShape(Corner.M),
-        ) {
-            if (request.pending) Icon(Icons.Default.LocationSearching, tr("Standort wird bestimmt …"), modifier = Modifier.padding(6.dp).size(20.dp), tint = Accent)
-            else Icon(Icons.Default.MyLocation, tr("Zum eigenen Standort"), modifier = Modifier.padding(6.dp).size(20.dp))
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            beside()
+            Surface(
+                onClick = { if (CurrentLocation.granted(ctx)) tap() else locLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                color = Surface1.copy(alpha = 0.92f),
+                shape = RoundedCornerShape(Corner.M),
+            ) {
+                if (request.pending) Icon(Icons.Default.LocationSearching, tr("Standort wird bestimmt …"), modifier = Modifier.padding(6.dp).size(20.dp), tint = Accent)
+                else Icon(Icons.Default.MyLocation, tr("Zum eigenen Standort"), modifier = Modifier.padding(6.dp).size(20.dp))
+            }
         }
     }
 }

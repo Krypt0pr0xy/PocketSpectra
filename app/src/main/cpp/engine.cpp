@@ -977,7 +977,8 @@ void Engine::processLoop() {
         // decoder's signal, are removed from the band before the samples go to DAB, dump1090,
         // rtl_433, AIS or ACARS (spectrum and detector above still see them). The analog receiver
         // removes the marked lines in its channel itself, automatic lines never.
-        if (md != Mode::Analog && md != Mode::Idle && md != Mode::Cal && spurs.count() > 0) {
+        // not LoRa: a line does no harm there, and the time is better spent on the receiver
+        if (md != Mode::Analog && md != Mode::Idle && md != Mode::Cal && md != Mode::Lora && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
             std::vector<double> f;

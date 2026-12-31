@@ -108,7 +108,7 @@ fun AcarsScreen() {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Leermeldungen und Bodenkennungen ausblenden"), fontSize = Type.Label, modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(checked = hideIdle, onCheckedChange = { hideIdle = it })
+                androidx.compose.material3.Switch(checked = hideIdle, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { hideIdle = it })
             }
         }
         item {

@@ -16,7 +16,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -242,7 +241,7 @@ fun SatelliteScreen() {
                                 tr("Doppler nachführen: die Frequenz folgt dem Satelliten (braucht Standort und Bahndaten)"),
                                 color = TextDim, fontSize = Type.Caption, modifier = Modifier.weight(1f),
                             )
-                            androidx.compose.material3.Switch(checked = doppler, onCheckedChange = { doppler = it; Radio.prefs.satDoppler = it })
+                            androidx.compose.material3.Switch(checked = doppler, modifier = Modifier.padding(start = 12.dp), onCheckedChange = { doppler = it; Radio.prefs.satDoppler = it })
                         }
                     }
                 }
@@ -359,21 +358,21 @@ fun SatelliteScreen() {
         }
         // ---- filters
         item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ScrollRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0, 10, 20, 30).forEach { e ->
                     FilterChip(
-                        selected = minEl == e,
+                        selected = minEl == e, modifier = Modifier.keepVisible(minEl == e),
                         onClick = { minEl = e; Radio.prefs.satMinEl = e },
                         label = { Text(if (e == 0) tr("alle Höhen") else tr("ab {0}°", e), maxLines = 1, softWrap = false) },
                     )
                 }
                 FilterChip(
-                    selected = lrptRate == 80000,
+                    selected = lrptRate == 80000, modifier = Modifier.keepVisible(lrptRate == 80000),
                     onClick = { lrptRate = if (lrptRate == 80000) 72000 else 80000; Radio.prefs.lrptRate = lrptRate },
                     label = { Text(if (lrptRate == 80000) "LRPT 80k" else "LRPT 72k", maxLines = 1, softWrap = false) },
                 )
                 FilterChip(
-                    selected = showInactive,
+                    selected = showInactive, modifier = Modifier.keepVisible(showInactive),
                     onClick = { showInactive = !showInactive; Radio.prefs.satShowInactive = showInactive },
                     label = { Text(tr("abgeschaltete NOAA"), maxLines = 1, softWrap = false) },
                 )
@@ -679,10 +678,10 @@ private fun SatPickerDialog(chosen: Set<Int>, withElements: Set<Int>, onDismiss:
                     value = query, onValueChange = { query = it }, singleLine = true,
                     label = { Text(tr("Suchen")) }, modifier = Modifier.fillMaxWidth(),
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = kind == null, onClick = { kind = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
+                ScrollRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = kind == null, modifier = Modifier.keepVisible(kind == null), onClick = { kind = null }, label = { Text(tr("Alle"), maxLines = 1, softWrap = false) })
                     SatDecoder.entries.filter { d -> all.any { s -> s.links.any { it.decoder == d } } }.forEach { d ->
-                        FilterChip(selected = kind == d, onClick = { kind = d }, label = { Text(d.label, maxLines = 1, softWrap = false) })
+                        FilterChip(selected = kind == d, modifier = Modifier.keepVisible(kind == d), onClick = { kind = d }, label = { Text(d.label, maxLines = 1, softWrap = false) })
                     }
                 }
                 Text(trCount(sel.size, N("{0} gewählt||Einzahl"), N("{0} gewählt"), sel.size), color = TextDim, fontSize = Type.Hint)

@@ -2,6 +2,7 @@
 package app.pocketspectra.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -177,7 +178,7 @@ fun AutoRecorderScreen() {
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Programme"), fontWeight = FontWeight.Bold, fontSize = Type.Title, modifier = Modifier.weight(1f))
+                Box(Modifier.weight(1f).padding(end = 8.dp)) { FitText(tr("Programme"), fontWeight = FontWeight.Bold, maxSize = Type.Title) }
                 FilledTonalButton(onClick = { edit = newPlan() }) {
                     Icon(Icons.Default.Add, null)
                     Text(tr("Neues Programm"))

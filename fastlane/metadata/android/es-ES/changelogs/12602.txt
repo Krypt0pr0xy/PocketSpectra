@@ -1,0 +1,6 @@
+• Toda la app: las filas de botones se difuminan en el borde en vez de pasar detrás de otros; lo elegido siempre se ve
+• Espectro: los botones ya no tapan la escala dB
+• Mapa LoRa: ya no tapa los botones y se puede ampliar
+• LoRa: el ruido ya no cuenta como «interrumpido»
+• Nuevo: LoRa: escucha Meshtastic, MeshCore y LoRa-APRS a la vez, la red se reconoce sola
+• Mensajes de los canales públicos, dispositivos en lista y mapa, todos los paquetes

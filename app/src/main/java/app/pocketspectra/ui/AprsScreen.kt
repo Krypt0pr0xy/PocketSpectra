@@ -8,8 +8,6 @@ import app.pocketspectra.i18n.N
 import app.pocketspectra.i18n.tr
 import app.pocketspectra.i18n.trCount
 
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import app.pocketspectra.data.countOf
 import app.pocketspectra.data.localDecimal
 
@@ -141,9 +139,9 @@ fun AprsScreen() {
         }
         // one row for frequency and speed: the map gets the height (1200 Bd AFSK on 2 m and the
         // ISS, 9600 Bd FSK G3RUH on 70 cm and satellites)
-        if (!sheetUp) Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!sheetUp) ScrollRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             APRS_FREQS.forEach { (hz, label) ->
-                FilterChip(selected = freq == hz, onClick = { Radio.setAprsFreq(hz) }, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                FilterChip(selected = freq == hz, modifier = Modifier.keepVisible(freq == hz), onClick = { Radio.setAprsFreq(hz) }, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
             }
             Text("·", color = TextDim)
             listOf(1200, 9600).forEach { b ->
