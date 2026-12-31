@@ -167,14 +167,17 @@ public:
     NxdnDecoder nxdnHi;
     // The automatic choice of the digital voice mode (voice_auto.h, kept in jni.cpp) gets every NFM
     // block here instead of the decoder switches above: the channel samples before and after the
-    // channel filter, the discriminator (as the decoders get it) and the filter width. plays(kind)
-    // says whether the speech of DMR (0), dPMR (1), NXDN48 (2, nxdn) or NXDN96 (3, nxdnHi) may be
-    // played: only the mode that won speaks. Both are called under mtx_; null sink = off.
-    using VoiceBlockSink = std::function<void(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz)>;
-    void setVoiceAuto(VoiceBlockSink sink, std::function<bool(int)> plays) {
+    // channel filter, the discriminator (as the decoders get it), the filter width and whether a
+    // carrier is there (squelch open, the signal detector sees one). plays(kind) says whether the
+    // speech of DMR (0), dPMR (1), NXDN48 (2, nxdn) or NXDN96 (3, nxdnHi) may be played: only the
+    // mode that won speaks. fm() true: the channel carries analogue FM only, and the NFM audio plays
+    // as without a decoder. All are called under mtx_; null sink = off.
+    using VoiceBlockSink = std::function<void(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz, bool carrier)>;
+    void setVoiceAuto(VoiceBlockSink sink, std::function<bool(int)> plays, std::function<bool()> fm = nullptr) {
         std::lock_guard<std::mutex> l(mtx_);
         autoSink_ = std::move(sink);
         autoPlays_ = std::move(plays);
+        autoFm_ = std::move(fm);
     }
     // Morse decoder on the CW audio before the AGC; text is taken with cw.poll().
     void setCwDecoder(bool on) { std::lock_guard<std::mutex> l(mtx_); if (on && !cwOn_.load()) cw.reset(); cwOn_.store(on); }
@@ -348,7 +351,13 @@ private:
     std::function<void(int64_t)> retuneSink_;
     VoiceBlockSink autoSink_;
     std::function<bool(int)> autoPlays_;
+    std::function<bool()> autoFm_;
     std::vector<cf> autoPre_;  // the channel samples before the channel filter, for autoSink_
+    float autoHfLp_ = 0;       // the FM noise of the block, while the automatic choice plays FM
+    // the automatic choice's FM plays only in blocks quieted this much (dB, as the squelch's noise
+    // windows: noise alone 0-1 dB, the end of a call within a block no more than a few)
+    static constexpr float kAutoFmQuietDb = 6.f;
+    int detResetSeq_ = 0;      // det_.seq() when the detector started afresh
     std::function<void(const std::complex<float>*, size_t)> iqSink_;
     std::atomic<float> afcHz_{0};
     cf afcPrev_{0, 0}, afcAcc_{0, 0};

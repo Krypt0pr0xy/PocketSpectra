@@ -11,6 +11,7 @@
 #include "tetrapol.h"
 #include "ysf.h"
 #include <algorithm>
+#include <cstring>
 
 namespace {
 constexpr int64_t kNetOpen = VoiceAuto::kRate * 3;          // a network decoder runs this long after the last candidate window
@@ -20,6 +21,16 @@ constexpr int64_t kDmoHold = VoiceAuto::kRate * 10;         // Direct Mode: betw
 constexpr int64_t kDmoWin = VoiceAuto::kRate / 2;
 // FM discriminator scale of the receiver: 1.0 = 10 kHz
 constexpr float kDiscScale = (float)VoiceAuto::kRate / (2 * dsp::kPi * 10000.f);
+// FM speech check: the level only between ~300 Hz and ~3 kHz: no DC, no CTCSS tone or DCS code
+// (they would raise the floor of the speech pauses), no FM noise above
+const float kFmDcK = 1.f - std::exp(-2 * dsp::kPi * 20.f / VoiceAuto::kRate);
+const float kFmHpK = 1.f - std::exp(-2 * dsp::kPi * 300.f / VoiceAuto::kRate);
+const float kFmLpK = 1.f - std::exp(-2 * dsp::kPi * 3000.f / VoiceAuto::kRate);
+constexpr int64_t kFmGone = VoiceAuto::kRate / 5;  // the carrier gone this long ends the transmission (AnalogRx's squelch hang)
+// the symbol levels below ~4 kHz: the FM noise above them would hide the clusters of a weak signal;
+// clipped at 4 times their mean magnitude of the last ~5 ms (clicks of a weak carrier)
+const float kFmSymK = 1.f - std::exp(-2 * dsp::kPi * 4000.f / VoiceAuto::kRate);
+const float kFmEnvK = 1.f - std::exp(-1.f / (0.005f * VoiceAuto::kRate));
 }
 
 void VoiceAuto::start(unsigned mask, const Decoders& d) {
@@ -32,6 +43,7 @@ void VoiceAuto::start(unsigned mask, const Decoders& d) {
     dmoRate_.store(0);
     dmoLast_.store(-1);
     nowPub_.store(0);
+    fm_.store(false);
     mask_.store(mask);
 }
 
@@ -76,6 +88,7 @@ void VoiceAuto::restart() {
     dmoWinPos_ = 0;
     dmoRate_.store(0);
     dmoLast_.store(-1);
+    fmReset();
 }
 
 long long VoiceAuto::evidence(int k) const {
@@ -111,10 +124,11 @@ VoiceAuto::State VoiceAuto::state() const {
     s.dmoPerSecond = dmoRate_.load();
     const long long last = dmoLast_.load();
     s.dmoAgeMs = last < 0 ? -1 : (nowPub_.load() - last) * 1000 / kRate;
+    s.fm = fm_.load();
     return s;
 }
 
-void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz) {
+void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n, int chanHz, bool carrier) {
     const unsigned mask = mask_.load();
     if (!mask || n == 0) return;
     if (!begun_) begin();
@@ -238,7 +252,144 @@ void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n,
         lastFed_ |= netFed;
         if (nCheck_ == 0) netDecide();
     }
+    if (mask & kFm) fmFeed(disc, n, chanHz, carrier);
     nowPub_.store(now_);
+}
+
+void VoiceAuto::fmReset() {
+    fm_.store(false);
+    fmCarrier_ = fmNet_ = false;
+    fmRun_ = 0;
+    fmDc_ = fmHp1_ = fmHp2_ = fmLp1_ = fmLp2_ = fmSym1_ = fmSym2_ = fmEnv_ = fmLevel_ = fmQLp_ = fmQHf_ = 0;
+    fmGone_ = 0;
+    fmPos_ = fmCount_ = fmNext_ = fmAfter_ = 0;
+    std::memset(fmMom_[0], 0, sizeof fmMom_[0]);
+    fmDepthLast_ = fmKurtLast_ = 0;
+}
+
+// after feed() has decided on the voice modes and systems of this block (now_ is its end)
+void VoiceAuto::fmFeed(const float* disc, size_t n, int chanHz, bool carrier) {
+    if (!carrier) {
+        if (!fmCarrier_) return;
+        // FM stops at once: what comes after the gap may be something else and has to pass the
+        // speech check on its own. A short gap (a fade) keeps what was measured before it; a
+        // carrier gone for longer ends the transmission: the next one is detected anew
+        fm_.store(false);
+        fmRun_ = 0;
+        if (fmAfter_ > 0 || fmPos_ > 0) {
+            fmAfter_ = 0;
+            fmPos_ = 0;  // the piece begun before the gap is dropped
+            fmLevel_ = fmQHf_ = 0;
+            std::memset(fmMom_[fmNext_], 0, sizeof fmMom_[fmNext_]);
+        }
+        if ((fmGone_ += (int64_t)n) >= kFmGone) fmReset();
+        return;
+    }
+    fmGone_ = 0;
+    if (!fmCarrier_) { fmCarrier_ = true; fmSince_ = now_ - (int64_t)n; }
+    if (kind_.load() >= 0) { fm_.store(false); fmRun_ = 0; }
+    // TETRA, Tetrapol, P25 seen in this transmission: never FM in it (one still shown from the
+    // transmission before does not count)
+    for (int k = 0; k < kSystems; k++) fmNet_ = fmNet_ || (sysSeen_[k] && sysAt_[k] >= fmSince_);
+    if (fmNet_) { fm_.store(false); fmRun_ = 0; }
+    for (size_t i = 0; i < n; i++) {
+        const float x = disc[i];
+        fmDc_ += kFmDcK * (x - fmDc_);
+        fmHp1_ += kFmHpK * (x - fmHp1_);
+        const float h1 = x - fmHp1_;
+        fmHp2_ += kFmHpK * (h1 - fmHp2_);
+        fmLp1_ += kFmLpK * (h1 - fmHp2_ - fmLp1_);
+        fmLp2_ += kFmLpK * (fmLp1_ - fmLp2_);
+        fmLevel_ += std::fabs(fmLp2_);
+        const float hz = x * 10000.f;  // as AnalogRx's signal detector: the FM noise above ~8 kHz
+        fmQLp_ += 0.65f * (hz - fmQLp_);
+        fmQHf_ += (hz - fmQLp_) * (hz - fmQLp_);
+        fmSym1_ += kFmSymK * (x - fmDc_ - fmSym1_);
+        fmSym2_ += kFmSymK * (fmSym1_ - fmSym2_);
+        fmEnv_ += kFmEnvK * (std::fabs(fmSym2_) - fmEnv_);
+        const float y = std::clamp(fmSym2_, -4 * fmEnv_, 4 * fmEnv_), y2 = y * y;
+        float* m = fmMom_[fmNext_][fmPos_ % kFmBins];
+        m[0] += y; m[1] += y2; m[2] += y2 * y; m[3] += y2 * y2;
+        if (++fmPos_ < kFmPiece) continue;
+        fmPieces_[fmNext_] = fmLevel_ / kFmPiece;
+        fmQuiet_[fmNext_] = 20.f * std::log10(0.3f * (float)std::max(chanHz, 1000) / 2.f / (std::sqrt(fmQHf_ / kFmPiece) + 1e-3f));
+        fmQHf_ = 0;
+        fmNext_ = (fmNext_ + 1) % kFmPieces;
+        fmCount_ = std::min(fmCount_ + 1, kFmPieces);
+        fmAfter_ = std::min(fmAfter_ + 1, kFmPieces);
+        std::memset(fmMom_[fmNext_], 0, sizeof fmMom_[fmNext_]);
+        fmLevel_ = 0;
+        fmPos_ = 0;
+        if (fm_.load() || fmNet_ || kind_.load() >= 0) continue;
+        // no decoder counted a check within its window: the sync search found nothing
+        bool checked = false;
+        for (int k = 0; k < kKinds; k++) checked = checked || (nHits_[k] > 0 && now_ - lastHit_[k] <= window(k));
+        if (checked || now_ - fmSince_ < kFmWait || fmCount_ < kFmPieces || !fmSpeech()) { fmRun_ = 0; continue; }
+        if (++fmRun_ >= kFmRun) {
+            fm_.store(true);
+            // a system still shown from the transmission before is not on the channel now
+            for (int k = 0; k < kSystems; k++) sysSeen_[k] = false;
+            system_.store(NoSystem);
+        }
+    }
+}
+
+// the smallest kurtosis over the phases of the symbol periods, of the last `last` complete pieces
+// whose level is at least `from`
+float VoiceAuto::fmKurtosis(int last, float from) const {
+    double acc[kFmBins][4] = {};
+    int pieces = 0;
+    for (int i = 0; i < last; i++) {
+        const int j = (fmNext_ - 1 - i + kFmPieces) % kFmPieces;
+        if (fmPieces_[j] < from) continue;
+        pieces++;
+        for (int b = 0; b < kFmBins; b++)
+            for (int q = 0; q < 4; q++) acc[b][q] += fmMom_[j][b][q];
+    }
+    if (pieces == 0) return 0;
+    double kmin = 1e9;
+    for (int period : {5, 10, 20, 40}) {
+        const double count = (double)pieces * (kFmPiece / kFmBins) * (kFmBins / period);
+        for (int r = 0; r < period; r++) {
+            double s[4] = {};
+            for (int b = r; b < kFmBins; b += period)
+                for (int q = 0; q < 4; q++) s[q] += acc[b][q];
+            const double mu = s[0] / count, e2 = s[1] / count, e3 = s[2] / count, e4 = s[3] / count;
+            const double var = e2 - mu * mu;
+            const double m4 = e4 - 4 * mu * e3 + 6 * mu * mu * e2 - 3 * mu * mu * mu * mu;
+            kmin = std::min(kmin, var > 1e-12 ? m4 / (var * var) : 1.0);
+        }
+    }
+    return (float)kmin;
+}
+
+bool VoiceAuto::fmSpeech() {
+    // a carrier strong enough: how far it quiets the discriminator in its best fifth of the pieces
+    // (the speech pauses: speech itself leaks into the measure), at least kFmQuiet
+    float q[kFmPieces];
+    std::copy(fmQuiet_, fmQuiet_ + kFmPieces, q);
+    std::sort(q, q + kFmPieces);
+    fmQuietLast_ = q[kFmPieces * 4 / 5];
+    fmDepthLast_ = fmKurtLast_ = 0;
+    if (fmQuietLast_ < kFmQuiet) return false;
+    float p[kFmPieces];
+    std::copy(fmPieces_, fmPieces_ + kFmPieces, p);
+    std::sort(p, p + kFmPieces);
+    const float lo = p[kFmPieces / 5], hi = p[kFmPieces * 4 / 5];
+    fmDepthLast_ = hi * hi / std::max(lo * lo, 1e-20f);  // as a ratio of powers
+    fmKurtLast_ = 0;
+    if (fmDepthLast_ < kFmDepth) return false;
+    // the loudest fifth: do its samples cluster at some phase of a symbol period?
+    // (not fmNext_, the piece being filled)
+    fmKurtLast_ = fmKurtosis(kFmPieces - 1, hi);
+    if (fmKurtLast_ < kFmKurtosis) return false;
+    // after a gap of the carrier within the second: what came after it is no data of its own
+    // (all of it, not only the loud part: data after a fade has a constant level)
+    if (fmAfter_ < kFmPieces - 1) {
+        if (fmAfter_ < kFmAfterGap) return false;
+        if (fmKurtosis(fmAfter_, 0.f) < kFmDataAfterGap) return false;
+    }
+    return true;
 }
 
 void VoiceAuto::netDecide() {

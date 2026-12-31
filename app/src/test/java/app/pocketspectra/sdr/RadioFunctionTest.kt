@@ -2273,13 +2273,13 @@ class RadioFunctionTest {
      * DMR runs DMR alone again.
      */
     /** What the engine's automatic choice reports from now on (its poll answers the same, so it does not undo it). */
-    private fun foundNow(mode: VoiceMode?, sys: VoiceSystem? = null) {
-        fake.answers["voiceAutoPoll"] = { floatArrayOf((mode?.ordinal ?: -1) + 1f, (sys?.ordinal ?: -1) + 1f, 0f, -1f) }
-        Radio.voice.found(VoiceFound(mode, sys))
+    private fun foundNow(mode: VoiceMode?, sys: VoiceSystem? = null, fm: Boolean = false) {
+        fake.answers["voiceAutoPoll"] = { floatArrayOf((mode?.ordinal ?: -1) + 1f, (sys?.ordinal ?: -1) + 1f, 0f, -1f, if (fm) 1f else 0f) }
+        Radio.voice.found(VoiceFound(mode, sys, fm = fm))
         // the runner's poll (every 200 ms, on its own thread) may have read the old answer just before and
         // apply it after this: once it has, the same report again puts the new one back
         Thread.sleep(250)
-        Radio.voice.found(VoiceFound(mode, sys))
+        Radio.voice.found(VoiceFound(mode, sys, fm = fm))
     }
 
     @Test fun nxdnModesStartTheirDecoder() {
@@ -2317,9 +2317,10 @@ class RadioFunctionTest {
     }
 
     /**
-     * D-13/D-14: Auto runs every voice mode and the network recognition, searches with 12.5 kHz, takes
-     * the filter and the title of what it found ("Auto · D-STAR"), shows a recognised system by its
-     * type, and plays sound (a mode it finds may speak); the stored choice is AUTO.
+     * D-13/D-14/D-15: Auto runs every voice mode, the network recognition and the FM fallback, searches
+     * with 12.5 kHz, takes the filter and the title of what it found ("Auto · D-STAR"), shows a
+     * recognised system by its type, analogue FM with the tone heard (without setting the filter
+     * again), and plays sound (a mode it finds may speak); the stored choice is AUTO.
      */
     @Test fun autoRunsAllModesAndFollowsWhatItFound() {
         val before = Radio.voiceMode.value
@@ -2327,7 +2328,7 @@ class RadioFunctionTest {
             Radio.setVoiceChoice(VoiceChoice.AUTO)
             assertEquals("AUTO", Radio.prefs.voiceMode)
             start(Function.DIGIVOICE)
-            assertEquals(0xFF, fake.last("setVoiceAuto"))
+            assertEquals(0x1FF, fake.last("setVoiceAuto"))  // every mode, TETRA/Tetrapol/P25, FM
             assertEquals(false, fake.last("setDmrDecoder"))
             assertEquals(0, fake.last("setSignallingDecoder"))
             fun lastFilter() = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }.args[1]
@@ -2343,9 +2344,22 @@ class RadioFunctionTest {
             Radio.setVoiceFreq(438_100_000)
             foundNow(null, VoiceSystem.TETRA)
             assertEquals("Auto · TETRA · Amateurfunk-Band", Radio.voiceTitle())
+            // D-15: analogue FM only: the title says so, the CTCSS tone heard is shown, and the filter is
+            // not set again (that would start the receiver's signal detector afresh and end FM)
+            foundNow(null)
+            fun demods() = synchronized(fake.calls) { fake.calls.count { it.name == "setDemod" } }
+            val demodsBefore = demods()
+            fake.answers["toneHeard"] = { intArrayOf(8, 0) }
+            foundNow(null, fm = true)
+            assertEquals("Auto · FM (analog)", Radio.voiceTitle())
+            assertEquals("FM starting sets no filter", demodsBefore, demods())
+            waitFor(3_000) { Radio.toneHeard.value == ToneHeard(8, 0) }
+            assertEquals(ToneHeard(8, 0), Radio.toneHeard.value)
+            foundNow(VoiceMode.DMR)
+            assertEquals("Auto · DMR", Radio.voiceTitle())
             Radio.stop(); idle()
             assertEquals(0, fake.last("setVoiceAuto"))
-        } finally { fake.answers.remove("voiceAutoPoll"); Radio.setVoiceMode(before) }
+        } finally { fake.answers.remove("voiceAutoPoll"); fake.answers.remove("toneHeard"); Radio.setVoiceMode(before) }
     }
 
     /** playsSound follows the function, the voice mode and the listen switches (what a media service type must follow). */

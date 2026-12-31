@@ -45,7 +45,14 @@
 #          M17), noise, analog FM and a bare carrier give nothing, own TETRA main carrier and TETRA Direct Mode
 #          transmitters (DM synchronization and normal bursts), Tetrapol and P25 give their system type only and stay
 #          silent, a sequence of modes on one channel is found in turn, NXDN alone finds the rate, the 8 kHz filter of
-#          the 6.25 kHz modes against the 12.5 kHz channel, computing cost of detecting
+#          the 6.25 kHz modes against the 12.5 kHz channel; the FM fallback (the filter set again as the app does):
+#          speech-like analogue FM (low deviation, CTCSS and DCS, the tone found; hit rates over 8 runs at the edge)
+#          plays as FM, back soon after a 60/120 ms fade or a filter set again, no noise at the end of a call, data or
+#          DMR after a short gap never as FM, a retune ends it at once, right after P25/Tetrapol/TETRA DMO it plays;
+#          continuous 2FSK/4FSK, POCSAG-, FLEX- and GMSK-like data, AFSK, data bursts on a carrier, bursts and a bare
+#          carrier with noise up to 1.2 (the carrier quiets the discriminator too little), every voice mode and
+#          TETRA/Tetrapol/P25 never do, FM-DMR-FM on one channel and DMR right after FM, manual choices never;
+#          computing cost of detecting
 #   tetrapol  own Tetrapol base station (D_SYSTEM_INFO in HDLC/DU, multi-block frames, CRC, convolutional code, UHF
 #          interleaving and precoding, scrambling, GMSK) -> AnalogRx NFM 12.5 kHz -> TetrapolDecoder: frames published
 #          with tetrapol-kit, all fields, offset, clock, polarity, SCR, BSC mode; paging, RACH answers, signalling and

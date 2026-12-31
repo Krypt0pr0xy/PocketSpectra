@@ -610,7 +610,7 @@ object Radio : UsbConnector.Listener {
         iridium = IridiumRunner(scope)
         lora = LoraRunner(scope) { _loraConfig.value }
         dect = DectRunner(scope)
-        voice = DigitalVoiceRunner(scope).apply { onFound = { onVoiceFound(it) } }
+        voice = DigitalVoiceRunner(scope).apply { onFound = { f, other -> onVoiceFound(f, other) } }
         pager = PagerRunner(app)
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
@@ -1771,7 +1771,8 @@ object Radio : UsbConnector.Listener {
                             _cw.update { it.append(more, wpm) }
                         }
                         if (_function.value == Function.RADIO) applyCallSquelch()
-                        if (_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) {
+                        // and Digitale Sprache while Auto plays analogue FM
+                        if ((_function.value == Function.RADIO && _analog.value.demod == Demod.NFM) || (_function.value == Function.DIGIVOICE && voice.found.value?.fm == true)) {
                             val h = Engine.toneHeard()
                             val heard = ToneHeard(h[0], h[1])
                             if (heard != _toneHeard.value) _toneHeard.value = heard
@@ -4805,7 +4806,10 @@ object Radio : UsbConnector.Listener {
 
     // ------------------------------------------------------------------ DMR / dPMR / NXDN / D-STAR / YSF / M17 (own decoders, mbelib, codec2)
 
-    /** Functions whose sound the user listens to: digital voice when the choice holds a mode whose speech is played (VoiceMode.speech; Auto may find one). */
+    /**
+     * Functions whose sound the user listens to: digital voice when the choice holds a mode whose
+     * speech is played (VoiceMode.speech; Auto may find one, and it plays analogue FM too).
+     */
     fun playsAudio(f: Function) = f == Function.RADIO || f == Function.DAB || (f == Function.DIGIVOICE && _voiceChoice.value.modes.any { it.speech })
 
     /** Plays something now: the listening functions, and the data functions with "listen" on (they keep receiving when another app takes the sound). */
@@ -4847,20 +4851,24 @@ object Radio : UsbConnector.Listener {
     /** What a detecting choice found right now (null for a single mode or while stopped). */
     val voiceFound: StateFlow<VoiceFound?> get() = voice.found
 
-    /** "Auto · DMR", "Auto", "NXDN96", "DMR": the choice and what it found. */
+    /** "Auto · DMR", "Auto · FM (analog)", "Auto", "NXDN96", "DMR": the choice and what it found. */
     fun voiceTitle(): String {
         val c = _voiceChoice.value
         val f = voice.found.value
         if (!c.detects) return _voiceMode.value.label
-        val what = f?.mode?.label ?: f?.system?.title(_voiceFreq.value)
+        val what = f?.mode?.label ?: f?.system?.title(_voiceFreq.value) ?: if (f?.fm == true) fmLabel() else null
         return if (c == VoiceChoice.AUTO) listOfNotNull(c.label, what).joinToString(" · ") else what ?: c.label
     }
 
-    /** The automatic choice found [f]: the mode in effect and its channel filter follow (not during the channel scan). */
-    private fun onVoiceFound(f: VoiceFound?) {
+    /**
+     * The automatic choice found [f]: the mode in effect and, for another mode or system ([other]),
+     * its channel filter follow (not during the channel scan). FM starting or ending sets nothing:
+     * setting the filter starts the receiver's signal detector afresh, and FM would end with it.
+     */
+    private fun onVoiceFound(f: VoiceFound?, other: Boolean) {
         if (_function.value != Function.DIGIVOICE || !_voiceChoice.value.detects) return
         f?.mode?.let { _voiceMode.value = it }
-        if (!voiceScanner.running) Engine.setDemod(Demod.NFM.id, voiceFilter())
+        if (other && !voiceScanner.running) Engine.setDemod(Demod.NFM.id, voiceFilter())
         RadioService.refresh(app)
     }
 

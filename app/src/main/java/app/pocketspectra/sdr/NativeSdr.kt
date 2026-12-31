@@ -135,10 +135,11 @@ object NativeSdr {
     external fun digitalVoicePoll(): String
     /**
      * Automatic choice of the digital voice mode: [mask] bit = VoiceMode ordinal of a candidate,
-     * bit 7 = recognise TETRA, Tetrapol and P25 too; 0 = off (the decoder switches above apply).
+     * bit 7 = recognise TETRA, Tetrapol and P25 too, bit 8 = play a channel with analogue FM only
+     * as FM; 0 = off (the decoder switches above apply).
      */
     external fun setVoiceAuto(mask: Int)
-    /** What it found: [mode ordinal + 1 or 0, system ordinal (VoiceSystem) + 1 or 0, DMO bursts/s, ms since the last DMO burst or -1]. */
+    /** What it found: [mode ordinal + 1 or 0, system ordinal (VoiceSystem) + 1 or 0, DMO bursts/s, ms since the last DMO burst or -1, 1 analogue FM plays or 0]. */
     external fun voiceAutoPoll(): FloatArray
     /** VDL2 frames: records 0x1E, fields 0x1F: src|srcType|dst|dstType|kind|acars|reg|label|flight|text|level */
     external fun vdl2Poll(): ByteArray
