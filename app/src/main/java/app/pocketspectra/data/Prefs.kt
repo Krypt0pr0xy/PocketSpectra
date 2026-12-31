@@ -224,6 +224,12 @@ class Prefs(context: Context) {
     var dvbtWidth: Int
         get() = p.getInt("dvbtWidth", 8_000_000)
         set(v) = p.edit().putInt("dvbtWidth", v).apply()
+    var dvbt2Freq: Long
+        get() = p.getLong("dvbt2Freq", 474_000_000)
+        set(v) = p.edit().putLong("dvbt2Freq", v).apply()
+    var dvbt2Width: Int
+        get() = p.getInt("dvbt2Width", 8_000_000)
+        set(v) = p.edit().putInt("dvbt2Width", v).apply()
     var dvbsFreq: Long
         get() = p.getLong("dvbsFreq", 10_491_500_000)
         set(v) = p.edit().putLong("dvbsFreq", v).apply()

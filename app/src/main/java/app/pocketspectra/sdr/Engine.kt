@@ -81,6 +81,8 @@ interface EngineApi {
     fun dvbsPoints(): FloatArray
     fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean)
     fun dvbtPoll(): ByteArray
+    fun dvbt2Config(rate: Int, widthHz: Int, offsetHz: Int, plp: Int)
+    fun dvbt2Poll(): ByteArray
     fun tsPoll(): ByteArray
     fun tsSelect(service: Int)
     fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int
@@ -243,6 +245,8 @@ object Engine : EngineApi {
     override fun dvbsPoints(): FloatArray = impl.dvbsPoints()
     override fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean) = impl.dvbtConfig(rate, widthHz, offsetHz, low)
     override fun dvbtPoll(): ByteArray = impl.dvbtPoll()
+    override fun dvbt2Config(rate: Int, widthHz: Int, offsetHz: Int, plp: Int) = impl.dvbt2Config(rate, widthHz, offsetHz, plp)
+    override fun dvbt2Poll(): ByteArray = impl.dvbt2Poll()
     override fun tsPoll(): ByteArray = impl.tsPoll()
     override fun tsSelect(service: Int) = impl.tsSelect(service)
     override fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int = impl.tsVideoUnit(buf, info)
@@ -387,6 +391,8 @@ object Engine : EngineApi {
         override fun dvbsPoints(): FloatArray = NativeSdr.dvbsPoints()
         override fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean) = NativeSdr.dvbtConfig(rate, widthHz, offsetHz, low)
         override fun dvbtPoll(): ByteArray = NativeSdr.dvbtPoll()
+        override fun dvbt2Config(rate: Int, widthHz: Int, offsetHz: Int, plp: Int) = NativeSdr.dvbt2Config(rate, widthHz, offsetHz, plp)
+        override fun dvbt2Poll(): ByteArray = NativeSdr.dvbt2Poll()
         override fun tsPoll(): ByteArray = NativeSdr.tsPoll()
         override fun tsSelect(service: Int) = NativeSdr.tsSelect(service)
         override fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int = NativeSdr.tsVideoUnit(buf, info)

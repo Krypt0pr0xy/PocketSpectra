@@ -382,6 +382,7 @@ object AutoRecorder {
         Function.TV -> tr("Analog-TV")
         Function.DVBS -> "DVB-S/S2"
         Function.DVBT -> "DVB-T"
+        Function.DVBT2 -> "DVB-T2"
         Function.IDLE -> "-"
     }
 
@@ -708,7 +709,7 @@ object AutoRecorder {
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.TV, Function.DVBS, Function.DVBT, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.TV, Function.DVBS, Function.DVBT, Function.DVBT2, Function.IDLE -> {}
         }
         return s.fn
     }

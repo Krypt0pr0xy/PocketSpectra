@@ -13,6 +13,7 @@
 #include "dect.h"
 #include "dvbs_rx.h"
 #include "dvbt_rx.h"
+#include "dvbt2_rx.h"
 #include "fifo_writer.h"
 #include "iridium.h"
 #include "atv_rx.h"
@@ -40,7 +41,8 @@
 // Tv: analogue television (atv_rx.h), 16 MS/s with a HackRF, 2.4 MS/s (AM only) with an RTL stick
 // Dvbs: digital television over DVB-S/S2 (dvbs_rx.h), rate by symbol rate: 2.4 MS/s up to the stick's highest
 // Dvbt: digital television over DVB-T (dvbt_rx.h), rate by channel width: 2.4 MS/s up to 10 MS/s with a HackRF
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10, Lora = 11, Tv = 12, Dvbs = 13, Dvbt = 14 };
+// Dvbt2: digital television over DVB-T2 (dvbt2_rx.h), rate by channel width as with Dvbt
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10, Lora = 11, Tv = 12, Dvbs = 13, Dvbt = 14, Dvbt2 = 15 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -143,10 +145,12 @@ public:
     void setTv(bool fm);
     DvbsRx dvbs;
     dvb::DvbtRx dvbt;
+    dvb::DvbT2Rx dvbt2;
     // Digital television: input rate, symbol rate (0: automatic), where the signal lies from the stick's centre and
     // how far around that it is searched; a running receiver starts anew.
     void setDvbs(int rate, int symbolRate, int offsetHz, int rangeHz);
     void setDvbt(int rate, int widthHz, int offsetHz, bool lowPriority);
+    void setDvbt2(int rate, int widthHz, int offsetHz, int plp);  // plp: number of the stream, -1: the first
     TsPlayer ts;  // picture and sound of the receivers that give a transport stream
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
@@ -182,6 +186,7 @@ private:
     bool tvFm_ = true;
     int dvbsIn_ = 2400000, dvbsRate_ = 0, dvbsOffset_ = 0, dvbsRange_ = 100000;
     int dvbtIn_ = 2400000, dvbtWidth_ = 2000000, dvbtOffset_ = 0;
+    int dvbt2In_ = 2400000, dvbt2Width_ = 1700000, dvbt2Offset_ = 0;
     bool tfOn_ = true;
     bool whole_ = false;      // scanner or search running
     int tfUsedHalf_ = -1;     // the receiver's used half width when the width was last set

@@ -60,9 +60,10 @@ public:
     void restart();                         // another PLP or station follows
     std::atomic<int> maxIterations{25};
     std::function<void(const uint8_t*, size_t)> onTs;
-    struct Counts { uint64_t blocks = 0, bad = 0, packets = 0, iterations = 0; double error = 0, cells = 0; bool hem = false; };
+    struct Counts { uint64_t blocks = 0, bad = 0, packets = 0, iterations = 0; double error = 0, cells = 0, failing = 1; bool hem = false; };
     Counts counts() const { std::lock_guard<std::mutex> lk(outMx_); return counts_; }
     void constellation(std::vector<cf>& out) const { std::lock_guard<std::mutex> lk(outMx_); out = seen_; }
+    void clearCounts() { std::lock_guard<std::mutex> lk(outMx_); counts_ = Counts(); }
     std::shared_ptr<TiBlock> blank();
     double seconds[3] = {0, 0, 0};          // soft bits, LDPC, the rest
 
@@ -114,7 +115,7 @@ class Demod {
 public:
     Demod();
     void symbol(const Symbol& s);
-    void reset();
+    void reset(bool fresh = false);         // fresh: the counts too
     Decoder fec;
     std::atomic<int> want{-1};              // PLP id
     std::atomic<bool>* readPre = nullptr;

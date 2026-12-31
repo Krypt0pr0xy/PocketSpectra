@@ -34,6 +34,8 @@ object NativeSdr {
     const val MODE_DVBS = 13
     /** DVB-T television: input rate by channel width (DvbtSettings.inputRate) */
     const val MODE_DVBT = 14
+    /** DVB-T2 television: input rate by channel width (Dvbt2Settings.inputRate) */
+    const val MODE_DVBT2 = 15
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -189,6 +191,10 @@ object NativeSdr {
     external fun dvbtConfig(rate: Int, widthHz: Int, offsetHz: Int, low: Boolean)
     /** State of the DVB-T receiver, fields separated by 0x1F (dvbt_rx.h, DvbtStats). */
     external fun dvbtPoll(): ByteArray
+    /** DVB-T2 (MODE_DVBT2): input rate, channel width, the channel's middle from the stick's centre, the PLP to follow (-1: the first with data). A running receiver starts anew. */
+    external fun dvbt2Config(rate: Int, widthHz: Int, offsetHz: Int, plp: Int)
+    /** State of the DVB-T2 receiver, fields separated by 0x1F (dvbt2_rx.h, Dvbt2Stats). */
+    external fun dvbt2Poll(): ByteArray
     /** State of the transport stream player (ts_player.h, TsInfo), UTF-8. */
     external fun tsPoll(): ByteArray
     /** Programme to play, 0: the first one with a picture. */

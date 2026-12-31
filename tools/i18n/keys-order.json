@@ -9630,5 +9630,25 @@
 [
 "Das Handy ist für diesen Kanal zu langsam: Teile des Signals gehen verloren.",
 "ui/DvbtScreen.kt:92"
+],
+[
+"Digitales Antennenfernsehen über DVB-T2, wie es die Fernsehsender heute meist nutzen, und T2-Lite. Die App erkennt alles außer der Kanalbreite selbst. Breite Kanäle fordern das Handy stark.",
+"ui/Dvbt2Screen.kt:48"
+],
+[
+"Datenstrom (PLP)",
+"ui/Dvbt2Screen.kt:57"
+],
+[
+"DVB-T2-Signal mit zwei Sendeantennen (MISO): das empfängt die App nicht.",
+"ui/Dvbt2Screen.kt:75"
+],
+[
+"DVB-T2-Signal gefunden, Kennung noch nicht gelesen",
+"ui/Dvbt2Screen.kt:75"
+],
+[
+"Pilotmuster",
+"ui/Dvbt2Screen.kt:88"
 ]
 ]

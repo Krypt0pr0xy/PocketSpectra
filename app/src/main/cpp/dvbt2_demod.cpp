@@ -84,6 +84,8 @@ void Decoder::stop() {
     cv_.notify_all();
     for (auto& t : th_) t.join();
     th_.clear();
+    std::lock_guard<std::mutex> lk(poolMx_);
+    pool_.clear();  // tens of megabytes
 }
 
 void Decoder::wait() {
@@ -260,12 +262,14 @@ void Decoder::deliver(Out& o) {
         for (auto& u : un_) { u = Unframe(); }
         for (int s = 0; s < 2; s++) un_[s].normal.onPacket = [this, s](const uint8_t* p, bool) { packet(s, p); };
         common_.clear();
+        counts_.failing = 1;
         return;
     }
     Unframe& u = un_[o.stream];
     if (o.gap) { u.normal.lost(); u.synced = false; return; }
     counts_.iterations += (uint64_t)o.iterations;
     counts_.blocks++;
+    if (o.stream == 0) counts_.failing += 0.1 * ((o.ok ? 0 : 1) - counts_.failing);
     if (o.stream == 0) {
         counts_.error += o.error; counts_.cells += o.cells;
         if (counts_.cells > 1e5) { counts_.error /= 2; counts_.cells /= 2; }
@@ -350,7 +354,7 @@ Demod::Demod() {
     fec.restart();
 }
 
-void Demod::reset() {
+void Demod::reset(bool fresh) {
     for (int s = 0; s < 2; s++) giveUp(s);
     postOk_ = false; shape_ = false;
     chosen_ = -2;
@@ -360,6 +364,7 @@ void Demod::reset() {
     std::lock_guard<std::mutex> lk(mx_);
     const auto keep = s_;
     s_ = DvbT2Rx::Status();
+    if (fresh) return;
     s_.frames = keep.frames; s_.l1Errors = keep.l1Errors; s_.dropped = keep.dropped;
 }
 

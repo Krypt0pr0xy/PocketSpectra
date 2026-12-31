@@ -77,7 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, TV, DVBS, DVBT, LORA }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, TV, DVBS, DVBT, DVBT2, LORA }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -376,6 +376,8 @@ object Radio : UsbConnector.Listener {
         private set
     lateinit var dvbt: DvbtRunner
         private set
+    lateinit var dvbt2: Dvbt2Runner
+        private set
     /** Picture and sound of whatever receiver gives a transport stream. */
     lateinit var ts: TsRunner
         private set
@@ -547,6 +549,9 @@ object Radio : UsbConnector.Listener {
     private val _dvbtSettings = MutableStateFlow(DvbtSettings())
     /** Middle of the channel, its width and the stream of the DVB-T receiver. */
     val dvbtSettings: StateFlow<DvbtSettings> = _dvbtSettings
+    private val _dvbt2Settings = MutableStateFlow(Dvbt2Settings())
+    /** Middle of the channel, its width and the data stream (PLP) of the DVB-T2 receiver. */
+    val dvbt2Settings: StateFlow<Dvbt2Settings> = _dvbt2Settings
     private val _dvbsSettings = MutableStateFlow(DvbsSettings())
     /** Frequency on the air, converter's oscillator, symbol rate and search range of the DVB-S/S2 receiver. */
     val dvbsSettings: StateFlow<DvbsSettings> = _dvbsSettings
@@ -629,6 +634,7 @@ object Radio : UsbConnector.Listener {
         tv = TvRunner(java.io.File(app.filesDir, "tv"), scope)
         dvbs = DvbsRunner(scope)
         dvbt = DvbtRunner(scope)
+        dvbt2 = Dvbt2Runner(scope)
         ts = TsRunner(scope)
         dect = DectRunner(scope)
         voice = DigitalVoiceRunner(scope).apply { onFound = { f, other -> onVoiceFound(f, other) } }
@@ -688,6 +694,7 @@ object Radio : UsbConnector.Listener {
         _hdlc4800Freq.value = prefs.hdlc4800Freq
         _tvSettings.value = TvSettings(prefs.tvFreq, prefs.tvFm, prefs.tvDeemphasis)
         _dvbtSettings.value = DvbtSettings(prefs.dvbtFreq, prefs.dvbtWidth)
+        _dvbt2Settings.value = Dvbt2Settings(prefs.dvbt2Freq, prefs.dvbt2Width)
         _dvbsSettings.value = DvbsSettings(prefs.dvbsFreq, prefs.dvbsLo, prefs.dvbsRate, prefs.dvbsRange)
         _voiceFreq.value = prefs.voiceFreq
         _voiceBw.value = prefs.voiceBw
@@ -825,6 +832,7 @@ object Radio : UsbConnector.Listener {
                 Function.TV -> startTv()
                 Function.DVBS -> startDvbs()
                 Function.DVBT -> startDvbt()
+                Function.DVBT2 -> startDvbt2()
                 Function.WMBUS -> startWmbus()
                 Function.IRIDIUM -> startIridium()
                 Function.LORA -> startLora()
@@ -1299,6 +1307,7 @@ object Radio : UsbConnector.Listener {
         Function.TV -> _tvSettings.value.freq
         Function.DVBS -> _dvbsSettings.value.freq
         Function.DVBT -> _dvbtSettings.value.freq
+        Function.DVBT2 -> _dvbt2Settings.value.freq
         Function.WMBUS -> WMBUS_CHANNEL_HZ
         Function.IRIDIUM -> IRIDIUM_CENTER_HZ
         Function.LORA -> _loraConfig.value.let { it.plan().firstOrNull()?.hz ?: it.centerHz }
@@ -1334,6 +1343,7 @@ object Radio : UsbConnector.Listener {
             Function.TV -> _tvSettings.value.freq
             Function.DVBS -> _dvbsSettings.value.ifHz
             Function.DVBT -> _dvbtSettings.value.freq
+            Function.DVBT2 -> _dvbt2Settings.value.freq
             Function.IRIDIUM -> IRIDIUM_CENTER_HZ
             Function.DIGIVOICE -> _voiceFreq.value
             Function.FT8 -> _ft8Freq.value
@@ -1425,6 +1435,10 @@ object Radio : UsbConnector.Listener {
                 Function.DVBS -> {
                     _dvbsSettings.update { it.copy(freq = r.tunedHz, loHz = 0) }
                     startDvbs()
+                }
+                Function.DVBT2 -> {
+                    _dvbt2Settings.update { it.copy(freq = r.tunedHz, plp = -1) }
+                    startDvbt2()
                 }
                 Function.DVBT -> {
                     _dvbtSettings.update { it.copy(freq = r.tunedHz) }
@@ -1551,6 +1565,7 @@ object Radio : UsbConnector.Listener {
             Function.TV -> tv.stop()
             Function.DVBS -> { dvbs.stop(); ts.stop() }
             Function.DVBT -> { dvbt.stop(); ts.stop() }
+            Function.DVBT2 -> { dvbt2.stop(); ts.stop() }
             Function.ACARS -> acars.stop()
             Function.APRS -> {
                 aprs.stop()
@@ -1657,6 +1672,7 @@ object Radio : UsbConnector.Listener {
                 Function.TV -> NativeSdr.MODE_TV
                 Function.DVBS -> NativeSdr.MODE_DVBS
                 Function.DVBT -> NativeSdr.MODE_DVBT
+                Function.DVBT2 -> NativeSdr.MODE_DVBT2
             },
         )
         if (f == Function.IDLE) {
@@ -1890,6 +1906,7 @@ object Radio : UsbConnector.Listener {
         Function.TV -> tv.stats.value.takeIf { it.picture }?.snrDb
         Function.DVBS -> dvbs.stats.value.takeIf { it.locked }?.merDb
         Function.DVBT -> dvbt.stats.value.takeIf { it.stage >= 2 }?.snrDb
+        Function.DVBT2 -> dvbt2.stats.value.takeIf { it.stage >= 2 }?.snrDb
         else -> null
     }?.let { Math.round(it.coerceIn(0f, 60f)).toFloat() }
 
@@ -1992,6 +2009,7 @@ object Radio : UsbConnector.Listener {
         Function.DECT -> dect.stats.value.bandSlots?.let { tr("DECT · {0} Slots belegt", Math.round(it)) } ?: "DECT"
         Function.TV -> "${tr("Analog-TV")} · ${formatMhz(_tvSettings.value.freq, 2)}"
         Function.DVBT -> listOfNotNull("DVB-T", ts.info.value.current?.name?.takeIf { it.isNotBlank() }, formatMhz(_dvbtSettings.value.freq, 2)).joinToString(" · ")
+        Function.DVBT2 -> listOfNotNull("DVB-T2", ts.info.value.current?.name?.takeIf { it.isNotBlank() }, formatMhz(_dvbt2Settings.value.freq, 2)).joinToString(" · ")
         Function.DVBS -> listOfNotNull("DVB-S/S2", ts.info.value.current?.name?.takeIf { it.isNotBlank() }, formatMhz(_dvbsSettings.value.freq, 2)).joinToString(" · ")
         Function.IDLE -> tr("Gestoppt")
     }
@@ -5808,6 +5826,48 @@ object Radio : UsbConnector.Listener {
         configureDvbt(s)
         Engine.setHwFrequency(s.freq - s.offset)
         dvbt.start()
+        ts.start()
+        RadioService.refresh(app)
+    }
+
+    // ------------------------------------------------------------------ DVB-T2 (own receiver, ts_player.h plays)
+
+    /** Whether the connected device reaches the frequency and the width; null: none connected. */
+    fun dvbt2Possible(s: Dvbt2Settings = _dvbt2Settings.value): Boolean? = (_device.value as? DeviceState.Connected)?.let { it.hackRf || (s.widthHz <= DvbtSettings.STICK_WIDTH && s.freq <= MAX_FREQ_HZ) }
+
+    private fun configureDvbt2(s: Dvbt2Settings) {
+        Engine.tsSelect(0)
+        Engine.dvbt2Config(s.inputRate, s.widthHz, 0, s.plp)
+    }
+
+    fun startDvbt2() {
+        if (!ensureDevice(Function.DVBT2)) return
+        val s = _dvbt2Settings.value
+        if (dvbt2Possible(s) == false) {
+            AppLog.i("DVB-T2: ${s.widthHz / 1000} kHz auf ${s.freq} Hz geht nur mit HackRF oder rad1o")
+            return
+        }
+        configureDvbt2(s)
+        switchTo(Function.DVBT2)
+        Engine.setHwFrequency(s.freq)
+        dvbt2.start()
+        ts.start()
+        RadioService.refresh(app)
+    }
+
+    /** New setting; a running receiver starts its search anew with it, or ends where the stick cannot follow. Another channel begins with its first PLP. */
+    fun setDvbt2(new: Dvbt2Settings) {
+        val old = _dvbt2Settings.value
+        val c = new.copy(freq = new.freq.coerceIn(MIN_FREQ_HZ, TvRunner.HACKRF_MAX_HZ), widthHz = new.widthHz.coerceIn(Dvbt2Settings.WIDTHS.last(), Dvbt2Settings.WIDTHS.first()))
+        val s = if (c.freq != old.freq || c.widthHz != old.widthHz) c.copy(plp = -1) else c
+        _dvbt2Settings.value = s
+        prefs.dvbt2Freq = s.freq
+        prefs.dvbt2Width = s.widthHz
+        if (_function.value != Function.DVBT2 || s == old) return
+        if (dvbt2Possible(s) == false) return stop()
+        configureDvbt2(s)
+        Engine.setHwFrequency(s.freq)
+        dvbt2.start(keepStreams = s.freq == old.freq && s.widthHz == old.widthHz)
         ts.start()
         RadioService.refresh(app)
     }

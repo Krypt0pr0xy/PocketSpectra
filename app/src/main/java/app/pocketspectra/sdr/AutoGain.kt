@@ -251,7 +251,7 @@ class AutoGain(val profile: Profile) {
             Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800 -> DIGITAL
             Function.DIGIVOICE -> DIGITAL_VOICE
             Function.WXSAT, Function.LRPT, Function.IRIDIUM -> SAT
-            Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.FT8, Function.DCF77, Function.TV, Function.DVBS, Function.DVBT -> ANALOG
+            Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.FT8, Function.DCF77, Function.TV, Function.DVBS, Function.DVBT, Function.DVBT2 -> ANALOG
         }
 
         /** The tuner step nearest to [tenthDb]. */

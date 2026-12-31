@@ -6379,12 +6379,12 @@ es Constelación
 fr Constellation
 pt Constelação
 zh 星座图
-@ Digitales Antennenfernsehen über DVB-T: Fernsehsender, wo es sie noch gibt, und schmale Aussendungen von Funkamateuren. Modulation, Coderate und Schutzabstand erkennt die App selbst.
-en Digital terrestrial television over DVB-T: TV stations where they still use it, and narrow transmissions of radio amateurs. The app finds the modulation, code rate and guard interval by itself.
-es Televisión digital terrestre por DVB-T: emisoras donde aún la usan y transmisiones estrechas de radioaficionados. La app detecta por sí misma la modulación, la tasa de código y el intervalo de guarda.
-fr Télévision numérique terrestre en DVB-T : les émetteurs qui l’utilisent encore et les émissions étroites de radioamateurs. L’app trouve elle-même la modulation, le taux de codage et l’intervalle de garde.
-pt Televisão digital terrestre em DVB-T: emissoras onde ainda é usada e transmissões estreitas de radioamadores. A app deteta sozinha a modulação, a taxa de código e o intervalo de guarda.
-zh DVB-T 地面数字电视：仍在使用它的电视台，以及业余无线电的窄带发射。应用会自动识别调制方式、码率和保护间隔。
+@ Digitales Antennenfernsehen über DVB-T2, wie es die Fernsehsender heute meist nutzen, und T2-Lite. Die App erkennt alles außer der Kanalbreite selbst. Breite Kanäle fordern das Handy stark.
+en Digital terrestrial television over DVB-T2, as most TV stations use it today, and T2-Lite. The app finds everything but the channel width by itself. Wide channels demand a lot from the phone.
+es Televisión digital terrestre por DVB-T2, la que usan hoy la mayoría de las emisoras, y T2-Lite. La app detecta todo por sí misma salvo el ancho de canal. Los canales anchos exigen mucho al teléfono.
+fr Télévision numérique terrestre en DVB-T2, utilisée aujourd’hui par la plupart des émetteurs, et T2-Lite. L’app trouve tout elle-même sauf la largeur du canal. Les canaux larges sollicitent fortement le téléphone.
+pt Televisão digital terrestre em DVB-T2, usada hoje pela maioria das emissoras, e T2-Lite. A app deteta tudo sozinha exceto a largura do canal. Os canais largos exigem muito do telemóvel.
+zh DVB-T2 地面数字电视（如今多数电视台使用的制式）以及 T2-Lite。除频道带宽外，应用会自动识别所有参数。宽频道对手机性能要求很高。
 @ Kanalbreite
 en Channel width
 es Ancho de canal
@@ -6397,6 +6397,78 @@ es Canal UHF
 fr Canal UHF
 pt Canal UHF
 zh UHF 频道
+@ Datenstrom (PLP)
+en Data stream (PLP)
+es Flujo de datos (PLP)
+fr Flux de données (PLP)
+pt Fluxo de dados (PLP)
+zh 数据流 (PLP)
+@ Frequenz: Mitte des Kanals.
+en Frequency: middle of the channel.
+es Frecuencia: centro del canal.
+fr Fréquence : milieu du canal.
+pt Frequência: meio do canal.
+zh 频率：频道中心。
+@ Kanäle über 2 MHz Breite und Frequenzen über 1766 MHz brauchen einen HackRF One oder rad1o.
+en Channels wider than 2 MHz and frequencies above 1766 MHz need a HackRF One or rad1o.
+es Los canales de más de 2 MHz y las frecuencias por encima de 1766 MHz necesitan un HackRF One o rad1o.
+fr Les canaux de plus de 2 MHz et les fréquences au-dessus de 1766 MHz demandent un HackRF One ou un rad1o.
+pt Canais com mais de 2 MHz e frequências acima de 1766 MHz precisam de um HackRF One ou rad1o.
+zh 带宽超过 2 MHz 的频道和高于 1766 MHz 的频率需要 HackRF One 或 rad1o。
+@ DVB-T2-Signal mit zwei Sendeantennen (MISO): das empfängt die App nicht.
+en DVB-T2 signal from two transmit antennas (MISO): the app cannot receive this.
+es Señal DVB-T2 con dos antenas emisoras (MISO): la app no puede recibirla.
+fr Signal DVB-T2 à deux antennes d’émission (MISO) : l’app ne peut pas le recevoir.
+pt Sinal DVB-T2 com duas antenas emissoras (MISO): a app não consegue recebê-lo.
+zh 使用两副发射天线 (MISO) 的 DVB-T2 信号：应用无法接收。
+@ DVB-T2-Signal gefunden, Kennung noch nicht gelesen
+en DVB-T2 signal found, its parameters not read yet
+es Señal DVB-T2 encontrada, parámetros aún no leídos
+fr Signal DVB-T2 trouvé, paramètres pas encore lus
+pt Sinal DVB-T2 encontrado, parâmetros ainda não lidos
+zh 已找到 DVB-T2 信号，尚未读出参数
+@ zu schwach oder gestört
+en too weak or disturbed
+es demasiado débil o con interferencias
+fr trop faible ou perturbé
+pt demasiado fraco ou com interferência
+zh 信号太弱或受干扰
+@ Schutzabstand
+en Guard interval
+es Intervalo de guarda
+fr Intervalle de garde
+pt Intervalo de guarda
+zh 保护间隔
+@ Pilotmuster
+en Pilot pattern
+es Patrón de pilotos
+fr Motif de pilotes
+pt Padrão de pilotos
+zh 导频图案
+@ Echos bis
+en Echoes up to
+es Ecos hasta
+fr Échos jusqu’à
+pt Ecos até
+zh 回波最长
+@ Sender-Kennung
+en Transmitter ID
+es Identificador del emisor
+fr Identifiant de l’émetteur
+pt Identificação do emissor
+zh 发射台标识
+@ Das Handy ist für diesen Kanal zu langsam: Teile des Signals gehen verloren.
+en The phone is too slow for this channel: parts of the signal are lost.
+es El teléfono es demasiado lento para este canal: se pierden partes de la señal.
+fr Le téléphone est trop lent pour ce canal : des parties du signal sont perdues.
+pt O telemóvel é demasiado lento para este canal: perdem-se partes do sinal.
+zh 手机处理不了此频道：部分信号会丢失。
+@ Digitales Antennenfernsehen über DVB-T: Fernsehsender, wo es sie noch gibt, und schmale Aussendungen von Funkamateuren. Modulation, Coderate und Schutzabstand erkennt die App selbst.
+en Digital terrestrial television over DVB-T: TV stations where they still use it, and narrow transmissions of radio amateurs. The app finds the modulation, code rate and guard interval by itself.
+es Televisión digital terrestre por DVB-T: emisoras donde aún la usan y transmisiones estrechas de radioaficionados. La app detecta por sí misma la modulación, la tasa de código y el intervalo de guarda.
+fr Télévision numérique terrestre en DVB-T : les émetteurs qui l’utilisent encore et les émissions étroites de radioamateurs. L’app trouve elle-même la modulation, le taux de codage et l’intervalle de garde.
+pt Televisão digital terrestre em DVB-T: emissoras onde ainda é usada e transmissões estreitas de radioamadores. A app deteta sozinha a modulação, a taxa de código e o intervalo de guarda.
+zh DVB-T 地面数字电视：仍在使用它的电视台，以及业余无线电的窄带发射。应用会自动识别调制方式、码率和保护间隔。
 @ Programmstrom
 en Programme stream
 es Flujo de programas
@@ -6415,60 +6487,18 @@ es primero, más robusto
 fr premier, plus robuste
 pt primeiro, mais robusto
 zh 第一路，较稳健
-@ Frequenz: Mitte des Kanals.
-en Frequency: middle of the channel.
-es Frecuencia: centro del canal.
-fr Fréquence : milieu du canal.
-pt Frequência: meio do canal.
-zh 频率：频道中心。
-@ Kanäle über 2 MHz Breite und Frequenzen über 1766 MHz brauchen einen HackRF One oder rad1o.
-en Channels wider than 2 MHz and frequencies above 1766 MHz need a HackRF One or rad1o.
-es Los canales de más de 2 MHz y las frecuencias por encima de 1766 MHz necesitan un HackRF One o rad1o.
-fr Les canaux de plus de 2 MHz et les fréquences au-dessus de 1766 MHz demandent un HackRF One ou un rad1o.
-pt Canais com mais de 2 MHz e frequências acima de 1766 MHz precisam de um HackRF One ou rad1o.
-zh 带宽超过 2 MHz 的频道和高于 1766 MHz 的频率需要 HackRF One 或 rad1o。
 @ DVB-T-Signal gefunden, Kennung noch nicht gelesen
 en DVB-T signal found, its parameters not read yet
 es Señal DVB-T encontrada, parámetros aún no leídos
 fr Signal DVB-T trouvé, paramètres pas encore lus
 pt Sinal DVB-T encontrado, parâmetros ainda não lidos
 zh 已找到 DVB-T 信号，尚未读出参数
-@ zu schwach oder gestört
-en too weak or disturbed
-es demasiado débil o con interferencias
-fr trop faible ou perturbé
-pt demasiado fraco ou com interferência
-zh 信号太弱或受干扰
-@ Schutzabstand
-en Guard interval
-es Intervalo de guarda
-fr Intervalle de garde
-pt Intervalo de guarda
-zh 保护间隔
-@ Echos bis
-en Echoes up to
-es Ecos hasta
-fr Échos jusqu’à
-pt Ecos até
-zh 回波最长
 @ Fehlerhafte Pakete
 en Faulty packets
 es Paquetes erróneos
 fr Paquets erronés
 pt Pacotes com erros
 zh 错误数据包
-@ Sender-Kennung
-en Transmitter ID
-es Identificador del emisor
-fr Identifiant de l’émetteur
-pt Identificação do emissor
-zh 发射台标识
-@ Das Handy ist für diesen Kanal zu langsam: Teile des Signals gehen verloren.
-en The phone is too slow for this channel: parts of the signal are lost.
-es El teléfono es demasiado lento para este canal: se pierden partes de la señal.
-fr Le téléphone est trop lent pour ce canal : des parties du signal sont perdues.
-pt O telemóvel é demasiado lento para este canal: perdem-se partes do sinal.
-zh 手机处理不了此频道：部分信号会丢失。
 @ Spots aus dem DX-Cluster: wer gerade auf welcher Frequenz gehört wird, gemeldet von Funkamateuren weltweit. Nur lesen: die App meldet sich nirgends an und sendet nichts außer dem Abruf selbst (dabei sieht der Server deine IP-Adresse).
 en Spots from the DX cluster: who is being heard on which frequency right now, reported by radio amateurs worldwide. Read only: the app logs in nowhere and sends nothing but the request itself (the server sees your IP address).
 es Spots del DX cluster: quién se escucha ahora en qué frecuencia, reportado por radioaficionados de todo el mundo. Solo lectura: la app no inicia sesión en ningún sitio y no envía nada salvo la propia petición (el servidor ve tu dirección IP).

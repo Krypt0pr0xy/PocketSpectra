@@ -192,6 +192,10 @@ add_library(pocketspectra SHARED
     dvbs_demod.cpp
     dvbs_rx.cpp
     dvbt_rx.cpp
+    dvbt2_frame.cpp
+    dvbt2_sync.cpp
+    dvbt2_demod.cpp
+    dvbt2_rx.cpp
     ts_demux.cpp
     ts_decode.cpp
     ts_player.cpp

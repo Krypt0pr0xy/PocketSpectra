@@ -513,6 +513,13 @@ void Engine::setDvbt(int rate, int widthHz, int offsetHz, bool lowPriority) {
     if (mode_.load() == Mode::Dvbt) setMode(Mode::Dvbt);
 }
 
+void Engine::setDvbt2(int rate, int widthHz, int offsetHz, int plp) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    dvbt2In_ = rate; dvbt2Width_ = widthHz; dvbt2Offset_ = offsetHz;
+    dvbt2.setPlp(plp);
+    if (mode_.load() == Mode::Dvbt2) setMode(Mode::Dvbt2);
+}
+
 bool Engine::calTune(int64_t hz) {
     std::lock_guard<std::recursive_timed_mutex> l(mtx_);
     if (mode_.load() != Mode::Cal || !usable()) return false;
@@ -661,6 +668,7 @@ void Engine::setMode(Mode m) {
     tv.stopThread();
     dvbs.reset();
     dvbt.stopThread();
+    dvbt2.stop();
     ts.stop();
     switch (m) {
         case Mode::Analog: {
@@ -767,6 +775,20 @@ void Engine::setMode(Mode m) {
             ts.start();
             dvbt.startThread();
             sink = &dvbt;
+            audio.stop();
+            break;
+        }
+        case Mode::Dvbt2: {
+            rate_ = dev_ && dev_->fixedRate() ? dev_->fixedRate() : (uint32_t)dvbt2In_;
+            bufLen_ = 16 * 4096;
+            ts.onAudio = [this](const float* p, size_t n, int rate) { audio.start(rate); audio.write(p, n); };
+            dvbt2.onTs = [this](const uint8_t* p, size_t n) { ts.feed(p, n); };
+            dvbt2.setOffset(dvbt2Offset_);
+            const int bw = dvbt2Width_ < 3000000 ? dvb::DvbT2Rx::k1_7 : dvb::DvbT2Rx::k5 + std::clamp((dvbt2Width_ - 4500000) / 1000000, 0, 3);
+            dvbt2.setup(rate_.load(), bw);
+            ts.start();
+            dvbt2.start(rate_.load() > 3000000 ? 2 : 1);
+            sink = &dvbt2;
             audio.stop();
             break;
         }
@@ -1038,7 +1060,7 @@ void Engine::processLoop() {
         // rtl_433, AIS or ACARS (spectrum and detector above still see them). The analog receiver
         // removes the marked lines in its channel itself, automatic lines never.
         // not LoRa: a line does no harm there, and the time is better spent on the receiver
-        if (md != Mode::Analog && md != Mode::Idle && md != Mode::Cal && md != Mode::Lora && md != Mode::Tv && md != Mode::Dvbs && md != Mode::Dvbt && spurs.count() > 0) {
+        if (md != Mode::Analog && md != Mode::Idle && md != Mode::Cal && md != Mode::Lora && md != Mode::Tv && md != Mode::Dvbs && md != Mode::Dvbt && md != Mode::Dvbt2 && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
             std::vector<double> f;

@@ -3,6 +3,7 @@
 #include "dvbt2_demod.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -44,7 +45,7 @@ struct DvbT2Rx::Impl {
     std::vector<Raw> spare;
     std::deque<Sym> symbols;
     bool stop = false, busyA = false, busyB = false, jump = false;
-    std::atomic<uint64_t> lostSamples{0};
+    std::atomic<uint64_t> gaps{0};
 
     Impl() {
         for (int i = 0; i < 256; i++) level[i] = ((float)i - 127.5f) / 128;
@@ -115,7 +116,7 @@ struct DvbT2Rx::Impl {
         size_t waiting = 0;
         for (auto& q : raw) waiting += q.re.size();
         if ((double)waiting > fs * 0.7) {  // too slow: a clean gap is better than one here and there
-            for (auto& q : raw) lostSamples += q.re.size();
+            gaps++;
             raw.clear();
             jump = true;
         }
@@ -138,7 +139,9 @@ void DvbT2Rx::setup(double sampleRate, int bandwidth, int profile) {
     stop();
     p_->fs = sampleRate; p_->bandwidth = bandwidth; p_->profile = profile;
     p_->dcR = p_->dcI = 0;
-    p_->demod.reset();
+    p_->demod.reset(true);
+    p_->demod.fec.clearCounts();
+    p_->gaps = 0;
     p_->sync.init(sampleRate, bandwidth, profile, p_->offset);
     p_->demod.fec.onTs = [this](const uint8_t* d, size_t c) { if (onTs) onTs(d, c); };
     if (was) start(n);
@@ -208,9 +211,29 @@ DvbT2Rx::Status DvbT2Rx::status() const {
     s.blocks = c.blocks; s.blockErrors = c.bad; s.packets = c.packets;
     s.iterations = c.blocks ? (double)c.iterations / (double)c.blocks : 0;
     s.mer = c.error > 0 ? 10 * std::log10(c.cells / c.error) : 0;
+    s.failing = c.failing;
     s.data = s.locked && c.blocks > c.bad;
+    s.dropped += p_->gaps.load();
     for (auto& q : s.plps) if (q.id == s.plp && c.blocks) q.hem = c.hem;
     return s;
+}
+
+std::string DvbT2Rx::state() const {
+    const Status s = status();
+    const int stage = !s.p1 ? 0 : !s.locked ? 1 : s.data && s.failing < 0.05 ? 3 : 2;
+    char b[400];
+    snprintf(b, sizeof b, "%d\x1f%d\x1f%s\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%d\x1f%.1f\x1f%.0f\x1f%.1f\x1f%.1f\x1f%.1f\x1f%llu\x1f%llu\x1f%llu\x1f%llu\x1f%.0f\x1f%d\x1f",
+             stage, s.fft, s.gi < 0 ? "" : t2::guardName(s.gi), s.pp, s.extended, s.lite, s.miso, s.cellId, s.networkId, s.systemId, s.snr, s.cfoHz, s.ppm,
+             s.spreadUs, s.iterations, (unsigned long long)s.blocks, (unsigned long long)s.blockErrors, (unsigned long long)s.packets,
+             (unsigned long long)s.dropped, s.bitrate, s.plp);
+    std::string r = b;
+    for (size_t i = 0; i < s.plps.size(); i++) {
+        const Plp& p = s.plps[i];
+        snprintf(b, sizeof b, "%s%d:%d:%s:%s:%d:%d:%d:%d:%d", i ? ";" : "", p.id, p.type, t2::modName(p.mod), p.rate < 0 ? "?" : rateName(p.rate), p.ts, p.rotated,
+                 p.shortFrame, p.hem, p.blocks);
+        r += b;
+    }
+    return r;
 }
 
 std::array<double, 8> DvbT2Rx::load() const {

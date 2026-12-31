@@ -77,7 +77,7 @@ Beispiele:
     private val LIVE = setOf(
         Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA, Function.TV, Function.DVBS, Function.DVBT,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA, Function.TV, Function.DVBS, Function.DVBT, Function.DVBT2,
         Function.MPT1327,
     )
 
@@ -420,6 +420,7 @@ Beispiele:
             Function.LORA -> Radio.startLora()
             Function.TV -> { f?.let { Radio.setTv(Radio.tvSettings.value.copy(freq = it)) }; Radio.startTv() }
             Function.DVBT -> { f?.let { Radio.setDvbt(Radio.dvbtSettings.value.copy(freq = it)) }; Radio.startDvbt() }
+            Function.DVBT2 -> { f?.let { Radio.setDvbt2(Radio.dvbt2Settings.value.copy(freq = it)) }; Radio.startDvbt2() }
             // a frequency the stick reaches itself is meant without a converter
             Function.DVBS -> { f?.let { Radio.setDvbs(Radio.dvbsSettings.value.let { s -> if (it <= Radio.dvbsMaxIf) s.copy(freq = it, loHz = 0) else s.copy(freq = it) }) }; Radio.startDvbs() }
             Function.ACARS -> Radio.startAcars()
@@ -462,6 +463,12 @@ Beispiele:
         if (Radio.function.value == Function.DVBT) {
             Radio.dvbt.stats.value.let {
                 parts += "dvb_stage=${it.stage} mode=${it.mode.replace(' ', '_')} fft=${it.fft} guard=1/${it.guard} snr_db=${"%.1f".format(Locale.ROOT, it.snrDb)} packets=${it.packets} bad=${it.bad} dropped=${it.dropped}"
+            }
+            Radio.ts.info.value.let { parts += "service=\"${it.current?.name ?: "-"}\" video=${it.video} ${it.width}x${it.height} audio=${it.audio} gaps=${it.gaps}" }
+        }
+        if (Radio.function.value == Function.DVBT2) {
+            Radio.dvbt2.stats.value.let {
+                parts += "dvb_stage=${it.stage} mode=${it.mode.replace(' ', '_')} fft=${it.fft} guard=${it.guard} plp=${it.plp} plps=${it.plps.size} snr_db=${"%.1f".format(Locale.ROOT, it.snrDb)} blocks=${it.blocks} bad=${it.bad} dropped=${it.dropped}"
             }
             Radio.ts.info.value.let { parts += "service=\"${it.current?.name ?: "-"}\" video=${it.video} ${it.width}x${it.height} audio=${it.audio} gaps=${it.gaps}" }
         }

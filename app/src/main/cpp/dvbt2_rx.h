@@ -57,6 +57,7 @@ public:
         double spreadUs = 0;                // echoes: from the first to the last path
         double iterations = 0;              // LDPC, average
         uint64_t frames = 0, l1Errors = 0, blocks = 0, blockErrors = 0, packets = 0, dropped = 0;
+        double failing = 1;                 // share of bad blocks lately
         double bitrate = 0;                 // of the PLP's BBFRAME data, bit/s
     };
 
@@ -77,6 +78,11 @@ public:
     void process(const cf* z, size_t n);
 
     Status status() const;
+    // For the app, fields separated by 0x1F: stage (0 searching, 1 P1 found, 2 L1 read, 3 packets without errors),
+    // FFT, guard interval ("19/256"), pilot pattern, extended, T2-Lite, MISO, cell, network and system number, SNR,
+    // offset, clock, echoes in us, iterations, blocks, bad ones, packets, lost (blocks and gaps of the samples),
+    // bit/s, PLP followed, PLPs: "id:type:modulation:rate:TS:rotated:short:HEM:blocks" each, separated by ';'
+    std::string state() const;
     // seconds of processor time per stage since the start: resampling, P1 and sync, FFT and tracking,
     // channel and equaliser, cells to the interleaver, soft bits, LDPC, BCH and packets
     std::array<double, 8> load() const;
