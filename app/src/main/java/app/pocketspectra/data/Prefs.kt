@@ -347,6 +347,12 @@ class Prefs(context: Context) {
             app.pocketspectra.sdr.PskSettings(p.getLong("pskFreq", d.freq), p.getInt("pskBaud100", Math.round(d.baud * 100).toInt()) / 100.0)
         }
         set(v) = p.edit().putLong("pskFreq", v.freq).putInt("pskBaud100", Math.round(v.baud * 100).toInt()).apply()
+    /** Olivia frequency, kind ("8/250") and whether it is Contestia. */
+    var olivia: app.pocketspectra.sdr.OliviaSettings
+        get() = app.pocketspectra.sdr.OliviaSettings().let { d ->
+            app.pocketspectra.sdr.OliviaSettings(p.getLong("oliviaFreq", d.freq), app.pocketspectra.sdr.OliviaBands.kindOf(p.getString("oliviaKind", null)), p.getBoolean("oliviaContestia", false))
+        }
+        set(v) = p.edit().putLong("oliviaFreq", v.freq).putString("oliviaKind", v.kind.label).putBoolean("oliviaContestia", v.contestia).apply()
     var navtexFreq: Long
         get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
         set(v) = p.edit().putLong("navtexFreq", v).apply()

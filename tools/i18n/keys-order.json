@@ -9258,5 +9258,21 @@
 [
 "Handy zu langsam, Daten gehen verloren",
 "ui/LoraScreen.kt:119"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure, langsam, aber noch lesbar, wenn das Signal im Rauschen kaum zu hören ist. Auch Contestia.",
+"ui/OliviaScreen.kt:58"
+],
+[
+"Töne/Hz",
+"ui/OliviaScreen.kt:101"
+],
+[
+"Zahl der Töne und Breite müssen stimmen, sonst kommt kein Text. Üblich sind 8/250, 16/500 und 32/1000: Schau im Spektrum, wie breit das Signal ist. Der erste Text braucht je nach Art 2 bis 30 Sekunden.",
+"ui/OliviaScreen.kt:105"
+],
+[
+"Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.",
+"ui/OliviaScreen.kt:133"
 ]
 ]

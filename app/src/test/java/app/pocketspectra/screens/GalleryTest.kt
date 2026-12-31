@@ -332,6 +332,20 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
     }
 
+    // Olivia 8/250: eight tones, read although hardly above the noise
+    @Test fun olivia() {
+        demo(Function.OLIVIA)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            (3 + 1.5 * kotlin.math.sin(i * 2.1) + if (kotlin.math.abs(hz - 16) < 125) 9 + 3 * kotlin.math.cos((hz - 16) / 31.25 * 6.283) else 0.0).toFloat()
+        }
+        setFlow(Radio, "_olivia", app.pocketspectra.sdr.OliviaSettings())
+        setFlow(Radio.olivia, "_tuning", app.pocketspectra.sdr.OliviaTuning(spec, 15.6, 0.61f, true))
+        setFlow(Radio.olivia, "_text", "CQ CQ de DL0XYZ DL0XYZ pse k\nHB9XYZ de DL0XYZ = Guten Tag! QTH Musterstadt (JN47)\n")
+        shot("g12s_olivia") { app.pocketspectra.ui.OliviaScreen() }
+    }
+
     // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
     @Test fun navtex() {
         demo(Function.NAVTEX)

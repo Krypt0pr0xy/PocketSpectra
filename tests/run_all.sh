@@ -146,6 +146,8 @@
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
 #   psk    own PSK31 transmitter (Varicode, shaped reversals) in USB -> AnalogRx audio tap -> PskDecoder: PSK31/63/125,
 #          tuning and baud error, drift, fading, a second signal beside it, noise sweep; noise, a carrier and idle give no text
+#   olivia own Olivia and Contestia transmitter (Walsh functions by formula) the same way -> OliviaDecoder: kinds from
+#          8/250 to 32/1000, tuning and clock error, drift, fading, noise sweep; noise, a carrier and a lone tone give no text
 #   navtex own NAVTEX transmitter (SITOR-B, 7-unit code, phasing) the same way -> NavtexDecoder: tuning and baud error,
 #          tones reversed, weak tone, gaps, short phasing, noise sweep; noise, a carrier and phasing give no text
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
@@ -156,7 +158,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk olivia navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -702,7 +704,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
-    psk | navtex)
+    psk | navtex | olivia)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
@@ -734,6 +736,37 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         tt n-20 "SNR -10 dB in 3 kHz" "repeat=2" -20 cer=0.08
         tt n-18_full "SNR -8 dB in 3 kHz, 1,92 MS/s" "repeat=2" -18 cer=0.03
         tt idle "Umtastung ohne Text" "parts=idle seconds=60" 10 expect=none
+      elif [ $t = olivia ]; then
+        # each a run of its own, as many at once as there are cores; the output in order at the end
+        O= R=0 C=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+        ol() {
+          local n=$1 l=$2 g=$3 snr=$4; shift 4
+          while [ $(jobs -rp | wc -l) -ge $C ]; do wait -n || true; done
+          (olt $n "$l" "$g" $snr "$@") > $D/$n.log 2>&1 && touch $D/$n.good &
+          O="$O $n"
+        }
+        rm -f $D/*.good
+        olt() { local n=$1 l=$2 g=$3 snr=$4; shift 4; tt $n "$l" "$g" $snr $(for w in $g; do case $w in (tones=*|bw=*|contestia=*) echo $w ;; esac; done) "$@"; }
+        ol plain "Olivia 32/1000" "tones=32 bw=1000" 20 offset=0 tol=8
+        ol o8 "Olivia 8/250, 40 Hz zu hoch" "tones=8 bw=250 tune=40" 20 offset=40 tol=8
+        ol o16 "Olivia 16/500, 80 Hz zu tief" "tones=16 bw=500 tune=-80" 20 offset=-80 tol=8
+        ol o4 "Olivia 4/1000" "tones=4 bw=1000" 20
+        ol o64 "Olivia 64/1000" "tones=64 bw=1000" 20
+        ol o4n "Olivia 4/125" "tones=4 bw=125" 20
+        ol c16 "Contestia 16/500, 37 Hz zu tief" "tones=16 bw=500 contestia=1 tune=-37" 20 offset=-37 tol=8
+        ol c4 "Contestia 4/250" "tones=4 bw=250 contestia=1" 20
+        ol latin "Umlaute" "tones=16 bw=500 latin=1" 20
+        ol drift "wandert um 20 Hz" "tones=16 bw=500 drift=20" 0
+        ol b1 "Takt +0,05 %" "tones=16 bw=500 bauderr=0.05" 0
+        ol fade "schwindet um bis zu 20 dB" "tones=16 bw=500 fade=20" 10 cer=0.01
+        ol pause "60 s Rauschen, dann Text" "tones=16 bw=500 lead=60" -15
+        ol n-21 "32/1000, SNR -11 dB in 3 kHz" "tones=32 bw=1000" -21 cer=0.03
+        ol n-22_full "32/1000, SNR -12 dB in 3 kHz, 1,92 MS/s" "tones=32 bw=1000" -22 cer=0.05
+        ol n-23 "8/250, SNR -13 dB in 3 kHz" "tones=8 bw=250" -23 cer=0.05
+        ol idle "Sendung ohne Text" "tones=16 bw=500 parts=idle seconds=60" 10 expect=none
+        wait
+        for n in $O; do cat $D/$n.log; [ -f $D/$n.good ] || R=1; done
+        [ $R = 0 ]
       else
         tt plain "NAVTEX" "" 20 offset=0
         tt t50 "50 Hz zu hoch" "tune=50" 20 offset=50 tol=8
