@@ -125,7 +125,8 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - VDL2
       - Nur ACARS
     - FT8
-      - FT8 / FT4
+      - FT8 / FT4 / FST4 / FST4W
+      - Länge des Zeitschlitzes (FST4: 15 s bis 30 min, FST4W: 2 bis 30 min)
       - Bänder
       - Stationen
     - DCF77

@@ -295,17 +295,18 @@ std::vector<Candidate> candidates(const Spectrum& sp, double half, double baud, 
         for (long k = k0 - ndh; k <= k0 + ndh; k++) s[(size_t)i] += std::norm(sp.at(k));
     }
     for (int i = 3; i < n - 3; i++) s2[(size_t)i] = s[(size_t)i - 3] + s[(size_t)i - 1] + s[(size_t)i + 1] + s[(size_t)i + 3];
-    // Noise around each place: the level 30 % of the neighbours stay below. WSJT-X lays a parabola through the
-    // whole range; here the edge of the receiver's filter lies inside it.
+    // Noise around each place, from the level a tenth of the neighbours stay below: signals may fill most of the
+    // range. WSJT-X lays a parabola through all of it; here the edge of the receiver's filter lies inside.
     const int around = std::max(40, std::min(ib / 8, 200)), every = around / 8;
     std::vector<float> part;
+    const float mean = 4 / (1 - 1.28f / std::sqrt((float)(2 * ndh + 1)));  // of four such sums, from the tenth of one
     float before = 0;
     for (int i = 3; i < n - 3 + every; i += every) {
         const int lo = std::max(3, i - around), hi = std::min(n - 3, i + around);
         if (hi - lo < 10) break;
-        part.assign(s2.begin() + lo, s2.begin() + hi);
-        std::nth_element(part.begin(), part.begin() + (long)(part.size() * 3 / 10), part.end());
-        const float now = part[part.size() * 3 / 10] * 1.047f;
+        part.assign(s.begin() + lo, s.begin() + hi);
+        std::nth_element(part.begin(), part.begin() + (long)(part.size() / 10), part.end());
+        const float now = part[part.size() / 10] * mean;
         for (int j = i == 3 ? 3 : i - every; j <= i && j < n; j++) base[(size_t)j] = i == 3 ? now : before + (now - before) * (float)(j - i + every) / (float)every;
         before = now;
     }

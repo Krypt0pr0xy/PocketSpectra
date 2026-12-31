@@ -306,6 +306,13 @@ Unbekannte Signale werden als Rohdatei gespeichert und lassen sich teilen.
 - **Kurzwelle:** Unter 24 MHz braucht es einen RTL-SDR Blog V4 oder beim V3 „Direct Sampling“ (Einstellungen) und eine lange Drahtantenne. 6 m und 2 m gehen mit jedem Stick.
 - **Grenzen:** Die App empfängt nur. Sehr schwache Signale (unter etwa −18 dB bei FT8) und einige Contest-Meldungen dekodiert sie nicht.
 
+**FST4 und FST4W** (im selben Bereich, Knöpfe „FST4“ und „FST4W“): langsame Betriebsarten für Lang- und Mittelwelle (2200 m: 136 kHz, 630 m: 474,2 kHz, 160 m). FST4 ist für Funkgespräche und bringt dieselben Meldungen wie FT8, FST4W ist eine Bake wie WSPR: Rufzeichen, Locator und Sendeleistung in dBm (23 dBm = 200 mW, 37 dBm = 5 W).
+- **Zeitschlitz:** Unter den Betriebsarten wählst du die Länge, bei FST4 15 s bis 30 min, bei FST4W 2 bis 30 min. Sie muss zu der Station passen; die App hört immer nur eine Länge. Je länger, desto schwächere Signale: FST4-60 liest sie bis etwa −27 dB, FST4W mit 2 min bis −31 dB, mit 5 min bis −36 dB, mit 15 min bis −41 dB und mit 30 min bis −44 dB. Neben dem Balken steht, wie lange der Schlitz noch läuft. Der erste zählt nur, wenn der Empfang vor seinem Anfang lief: Bei 30 min dauert es also bis zu einer Stunde bis zur ersten Liste.
+- **Tonfrequenzen:** FST4 wird von 200 bis 3000 Hz gesucht, ab 5 min Schlitzlänge von 730 bis 1970 Hz, FST4W von 1380 bis 1620 Hz.
+- **Frequenz:** Bei 15 und 30 min liegen die Töne nur 0,2 und 0,1 Hz auseinander. Lass den Stick eine halbe Stunde warm laufen und nicht in Zugluft oder Sonne liegen; wandert er in einem Schlitz weiter, bleibt die Liste leer.
+- **Sehr schwache Baken:** Eine Bake, die im laufenden Empfang schon einmal vollständig gelesen wurde, erkennt die App auch etwas unter diesen Grenzen wieder (wie WSJT-X).
+- **Antenne:** Die meisten Sticks sind unter 500 kHz fast taub; für 136 und 474 kHz braucht es eine lange Drahtantenne oder eine aktive Antenne und Abstand zu Netzteilen.
+
 **ACARS:** Kurze Textnachrichten zwischen Flugzeugen und Bodenstationen. Alle vier europäischen Kanäle werden gleichzeitig empfangen. Das Suchfeld filtert nach Kennzeichen, Flug oder Text. Das Filter-Symbol an einer Nachricht zeigt nur dieses Flugzeug.
 
 ---
