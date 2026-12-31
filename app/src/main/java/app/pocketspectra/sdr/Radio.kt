@@ -2688,7 +2688,7 @@ object Radio : UsbConnector.Listener {
         if (lvl.size >= 3 && lvl[2] > 0) _inputLevel.value = lvl
         val g = ag.step(lvl, now, controlGains(), autoGainTenth)
         if (g != null) {
-            AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB" + if (ag.acquiring) " (Einmessen)" else "")
+            AppLog.i("Gain auto ${ag.profile.name}: ${autoGainTenth / 10.0} -> ${g / 10.0} dB" + if (ag.acquiring) " (Einmessen)" else if (ag.bandAtFloor) " (ADC-Boden, nicht gespeichert)" else "")
             if (g > autoGainTenth) autoGainFilterTop = filter  // found at this width: a wider one is news again
             autoGainTenth = g
             Engine.setGain(g)
@@ -2701,12 +2701,13 @@ object Radio : UsbConnector.Listener {
     /**
      * Stores the gain found for this stick and [autoGainWhere], settled values only: nothing while
      * the control acquires, and the band's own gain rather than one held under it for a strong
-     * signal (a handheld's 0 dB is not where the band belongs). DAB+: only while the channel the key
+     * signal (a handheld's 0 dB is not where the band belongs), and not one the ADC's floor set (#54:
+     * the level said nothing there, a value stored before stays). DAB+: only while the channel the key
      * names is tuned; the scan's channels (and the last of them, still tuned after the scan until
      * the played one is tuned again) are not stored under it.
      */
     private fun storeAutoGain(ag: AutoGain, f: Function, dabScan: Boolean) {
-        if (ag.acquiring || dabScan) return
+        if (ag.acquiring || dabScan || ag.bandAtFloor) return
         if (f == Function.DAB && Engine.centerFrequency() != dabChannelFreq(_dab.value.channel)) return
         val band = ag.bandTenth ?: return
         if (band == autoGainStored) return
