@@ -561,6 +561,8 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         }
     }
     @Test fun sonde() { demo(Function.SONDE); shot("g15c_sonden") { app.pocketspectra.ui.SondeScreen() } }
+    // below the open spectrum the map is reached by scrolling the screen
+    @Test fun sondeInFrame() { demo(Function.SONDE); shot("g15c_sonden_rahmen") { app.pocketspectra.ui.DigitalScreen() ; app.pocketspectra.ui.DigitalNav.select("SONDE") } }
     // frequency search running: status line, a sonde found earlier and a carrier it could not decode
     @Test fun sondeSearch() {
         demo(Function.SONDE)
