@@ -6223,6 +6223,72 @@ es firmado
 fr signé
 pt assinado
 zh 已签名
+@ Geschriebene Funkgespräche der Funkamateure mit 18 Tönen, unempfindlich gegen Echos und ungenaues Abstimmen. Thor ist dasselbe mit Fehlerkorrektur.
+en Typed conversations of radio amateurs with 18 tones, not bothered by echoes and rough tuning. Thor is the same with error correction.
+es Conversaciones escritas de radioaficionados con 18 tonos, insensibles a los ecos y a una sintonía imprecisa. Thor es lo mismo con corrección de errores.
+fr Conversations écrites des radioamateurs sur 18 tons, peu sensibles aux échos et à un accord imprécis. Thor est la même chose avec correction d’erreurs.
+pt Conversas escritas de radioamadores com 18 tons, pouco sensíveis a ecos e a uma sintonia imprecisa. Thor é o mesmo com correção de erros.
+zh 业余无线电爱好者用 18 个音调进行的文字通信，不怕回波，对调谐精度要求不高。Thor 与之相同，但带纠错。
+@ Mitte des Signals. Empfang in USB auf {0} (1 kHz darunter).
+en Middle of the signal. Received in USB on {0} (1 kHz below).
+es Centro de la señal. Recepción en USB en {0} (1 kHz por debajo).
+fr Milieu du signal. Réception en USB sur {0} (1 kHz en dessous).
+pt Centro do sinal. Recepção em USB em {0} (1 kHz abaixo).
+zh 信号中心。以上边带（USB）接收 {0}（低 1 kHz）。
+@ Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling.
+en Below 24 MHz only with a V4, or a V3 with direct sampling.
+es Bajo 24 MHz solo con V4 o V3 con muestreo directo.
+fr Sous 24 MHz seulement avec un V4 ou un V3 en échantillonnage direct.
+pt Abaixo de 24 MHz só com V4 ou V3 com amostragem direta.
+zh 24 MHz 以下只能用 V4 或开启直接采样的 V3。
+@ Nebentext der Station: {0}
+en Second text of the station: {0}
+es Texto secundario de la estación: {0}
+fr Texte secondaire de la station : {0}
+pt Texto secundário da estação: {0}
+zh 电台的附加文本：{0}
+@ Bänder
+en Bands
+es Bandas
+fr Bandes
+pt Bandas
+zh 波段
+@ Art
+en Type
+es Tipo
+fr Type
+pt Tipo
+zh 类型
+@ Art und Tempo müssen stimmen, sonst kommt kein Text. Üblich sind DominoEX 8, 11 und 16 sowie Thor 11, 16 und 22. „DominoEX FEC“ ist die Fehlerkorrektur aus MultiPSK. Bei langsamem Thor kommt der Text bis zu einer halben Minute verspätet.
+en Kind and speed must match, otherwise no text appears. Common are DominoEX 8, 11 and 16 and Thor 11, 16 and 22. “DominoEX FEC” is the error correction of MultiPSK. With slow Thor the text comes up to half a minute late.
+es El tipo y la velocidad deben coincidir; si no, no aparece texto. Lo habitual es DominoEX 8, 11 y 16, y Thor 11, 16 y 22. «DominoEX FEC» es la corrección de errores de MultiPSK. Con Thor lento, el texto llega hasta medio minuto más tarde.
+fr Le type et la vitesse doivent correspondre, sinon aucun texte n’apparaît. Les plus courants sont DominoEX 8, 11 et 16 ainsi que Thor 11, 16 et 22. « DominoEX FEC » est la correction d’erreurs de MultiPSK. Avec Thor lent, le texte arrive jusqu’à une demi-minute plus tard.
+pt O tipo e a velocidade precisam coincidir, senão não aparece texto. Os mais comuns são DominoEX 8, 11 e 16 e Thor 11, 16 e 22. “DominoEX FEC” é a correção de erros do MultiPSK. Com Thor lento, o texto chega até meio minuto depois.
+zh 类型和速度必须匹配，否则不会出现文字。常用 DominoEX 8、11、16 和 Thor 11、16、22。“DominoEX FEC”是 MultiPSK 的纠错方式。慢速 Thor 的文字最多会延迟半分钟。
+@ Signal {0} Hz neben der Mitte, Güte {1} %
+en Signal {0} Hz off the middle, quality {1} %
+es Señal a {0} Hz del centro, calidad {1} %
+fr Signal à {0} Hz du milieu, qualité {1} %
+pt Sinal a {0} Hz do centro, qualidade {1} %
+zh 信号偏离中心 {0} Hz，质量 {1} %
+@ Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.
+en Tap the middle of the signal; the lines show how wide it should be.
+es Toca el centro de la señal; las líneas muestran el ancho que debería tener.
+fr Touche le milieu du signal ; les lignes montrent la largeur qu’il devrait avoir.
+pt Toque no meio do sinal; as linhas mostram a largura que ele deve ter.
+zh 点击信号的中间；线条显示信号应有的宽度。
+@ Text kommt
+en Text coming in
+es Llega texto
+fr Texte en réception
+pt Recebendo texto
+zh 正在接收文本
+@ Suche Signal …
+en Looking for a signal …
+es Buscando señal …
+fr Recherche d’un signal …
+pt Procurando sinal …
+zh 正在寻找信号 …
 @ Spots aus dem DX-Cluster: wer gerade auf welcher Frequenz gehört wird, gemeldet von Funkamateuren weltweit. Nur lesen: die App meldet sich nirgends an und sendet nichts außer dem Abruf selbst (dabei sieht der Server deine IP-Adresse).
 en Spots from the DX cluster: who is being heard on which frequency right now, reported by radio amateurs worldwide. Read only: the app logs in nowhere and sends nothing but the request itself (the server sees your IP address).
 es Spots del DX cluster: quién se escucha ahora en qué frecuencia, reportado por radioaficionados de todo el mundo. Solo lectura: la app no inicia sesión en ningún sitio y no envía nada salvo la propia petición (el servidor ve tu dirección IP).
@@ -6500,12 +6566,6 @@ es Recepción en USB en {0} (1,9 kHz por debajo de la frecuencia de emisión)
 fr Réception en USB sur {0} (1,9 kHz sous la fréquence d’émission)
 pt Recepção em USB em {0} (1,9 kHz abaixo da frequência de emissão)
 zh 以上边带（USB）接收 {0}（比发射频率低 1.9 kHz）
-@ Unter 24 MHz nur mit V4 oder V3 mit Direct Sampling.
-en Below 24 MHz only with a V4, or a V3 with direct sampling.
-es Bajo 24 MHz solo con V4 o V3 con muestreo directo.
-fr Sous 24 MHz seulement avec un V4 ou un V3 en échantillonnage direct.
-pt Abaixo de 24 MHz só com V4 ou V3 com amostragem direta.
-zh 24 MHz 以下只能用 V4 或开启直接采样的 V3。
 @ Bild beenden
 en End picture
 es Terminar imagen
@@ -8336,12 +8396,6 @@ es No se oye ninguna estación. Las estaciones se turnan; entre una y otra hay s
 fr Aucune station audible. Les stations émettent à tour de rôle ; entre-temps, c’est le silence.
 pt Nenhuma estação audível. As estações se revezam; nos intervalos há silêncio.
 zh 听不到电台。各电台轮流发送，其间没有信号。
-@ Text kommt
-en Text coming in
-es Llega texto
-fr Texte en réception
-pt Recebendo texto
-zh 正在接收文本
 @ Warte auf Sender …
 en Waiting for a station …
 es Esperando una estación …
@@ -9047,36 +9101,12 @@ es Conversaciones escritas de radioaficionados en onda corta, muy estrechas y le
 fr Conversations écrites de radioamateurs en ondes courtes, très étroites et lisibles même avec un signal faible.
 pt Conversas digitadas de radioamadores em ondas curtas, muito estreitas e legíveis mesmo com sinal fraco.
 zh 业余无线电爱好者在短波上的键盘通信，带宽极窄，信号很弱也能读出。
-@ Mitte des Signals. Empfang in USB auf {0} (1 kHz darunter).
-en Middle of the signal. Received in USB on {0} (1 kHz below).
-es Centro de la señal. Recepción en USB en {0} (1 kHz por debajo).
-fr Milieu du signal. Réception en USB sur {0} (1 kHz en dessous).
-pt Centro do sinal. Recepção em USB em {0} (1 kHz abaixo).
-zh 信号中心。以上边带（USB）接收 {0}（低 1 kHz）。
-@ Bänder
-en Bands
-es Bandas
-fr Bandes
-pt Bandas
-zh 波段
-@ Art
-en Type
-es Tipo
-fr Type
-pt Tipo
-zh 类型
 @ Üblich ist PSK31, in Wettbewerben auch PSK63. Am meisten los ist tagsüber auf 20 m. Der Text bleibt bis zum Schließen der App.
 en PSK31 is usual, in contests also PSK63. It is busiest on 20 m during the day. The text stays until the app is closed.
 es Lo habitual es PSK31, en concursos también PSK63. De día, la mayor actividad está en 20 m. El texto se conserva hasta cerrar la app.
 fr PSK31 est le plus courant, PSK63 aussi lors des concours. En journée, c’est sur 20 m qu’il y a le plus d’activité. Le texte reste jusqu’à la fermeture de l’appli.
 pt O comum é PSK31, em concursos também PSK63. Durante o dia, a maior atividade é em 20 m. O texto fica até o app ser fechado.
 zh 常用的是 PSK31，比赛中也用 PSK63。白天 20 米波段最活跃。文本保留到应用关闭为止。
-@ Signal {0} Hz neben der Mitte, Güte {1} %
-en Signal {0} Hz off the middle, quality {1} %
-es Señal a {0} Hz del centro, calidad {1} %
-fr Signal à {0} Hz du milieu, qualité {1} %
-pt Sinal a {0} Hz do centro, qualidade {1} %
-zh 信号偏离中心 {0} Hz，质量 {1} %
 @ Jede schmale Spitze kann ein Gespräch sein. Tippe darauf, um sie zu lesen.
 en Any narrow peak may be a conversation. Tap it to read it.
 es Cualquier pico estrecho puede ser una conversación. Tócalo para leerla.
@@ -9089,12 +9119,6 @@ es Señal encontrada, esperando texto …
 fr Signal trouvé, en attente de texte …
 pt Sinal encontrado, aguardando texto …
 zh 已找到信号，正在等待文本 …
-@ Suche Signal …
-en Looking for a signal …
-es Buscando señal …
-fr Recherche d’un signal …
-pt Procurando sinal …
-zh 正在寻找信号 …
 @ Verkleinern
 en Zoom out
 es Alejar

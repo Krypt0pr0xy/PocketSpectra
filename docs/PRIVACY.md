@@ -35,7 +35,7 @@ Die App nimmt nicht an Androids Sicherung und Geräteübertragung teil: Nichts d
 Cloud gesichert. Du löschst alles, indem du die Daten der App in den Android-Einstellungen löschst
 oder die App deinstallierst; Aufnahmen lassen sich auch einzeln in der App löschen.
 
-Etwas weitergegeben wird nur, wenn du „Teilen“ antippst (eine Aufnahme, ein Bild, den Text von RTTY, PSK31 oder NAVTEX,
+Etwas weitergegeben wird nur, wenn du „Teilen“ antippst (eine Aufnahme, ein Bild, den Text von RTTY, PSK31, DominoEX oder NAVTEX,
 die Speicherkanäle, den Bericht des Auto-Recorders, den Fehlerbericht) und in Androids Auswahl ein
 Ziel wählst. Der Fehlerbericht
 enthält das Protokoll der App, Absturzursachen und Angaben zu Handy und Stick, aber keinen
@@ -151,7 +151,7 @@ The app takes no part in Android's backup and device-to-device transfer: none of
 up to a cloud. You delete everything by clearing the app's data in the Android settings or by
 uninstalling the app; recordings can also be deleted one by one in the app.
 
-Something is passed on only when you tap "Share" (a recording, a picture, the text of RTTY, PSK31 or NAVTEX, the
+Something is passed on only when you tap "Share" (a recording, a picture, the text of RTTY, PSK31, DominoEX or NAVTEX, the
 memory channels, the auto recorder's report, the error report) and pick a target in Android's
 share sheet. The error report contains the app's
 log, crash causes and details of the phone and the stick, but no position, no server addresses

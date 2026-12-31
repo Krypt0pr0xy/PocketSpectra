@@ -335,6 +335,20 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
     }
 
+    // Thor 16: 18 tones, the station's second text below
+    @Test fun domino() {
+        demo(Function.DOMINO)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            (3 + 1.5 * kotlin.math.sin(i * 2.1) + if (kotlin.math.abs(hz - 16) < 140) 12 + 3 * kotlin.math.cos((hz - 16) / 15.6 * 6.283) else 0.0).toFloat()
+        }
+        setFlow(Radio, "_domino", app.pocketspectra.sdr.DominoSettings(mode = app.pocketspectra.rtty.DominoDecoder.Mode.THOR_16))
+        setFlow(Radio.domino, "_tuning", app.pocketspectra.sdr.DominoTuning(spec, 15.6, 0.72f, true, "DL0XYZ JN47 DL0XYZ JN47 "))
+        setFlow(Radio.domino, "_text", "CQ CQ de DL0XYZ DL0XYZ pse k\nHB9XYZ de DL0XYZ = Guten Tag! QTH Musterstadt (JN47)\n")
+        shot("g13d_domino") { app.pocketspectra.ui.DominoScreen() }
+    }
+
     // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
     @Test fun navtex() {
         demo(Function.NAVTEX)

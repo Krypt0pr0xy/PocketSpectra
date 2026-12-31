@@ -1,8 +1,10 @@
-// Host test: decodes 48 kHz float32 audio from the radio path with the app's PskDecoder or
-// NavtexDecoder and compares the text with what was sent (character error rate: edit distance /
+// Host test: decodes 48 kHz float32 audio from the radio path with the app's PskDecoder,
+// NavtexDecoder or DominoDecoder and compares the text with what was sent (character error rate: edit distance /
 // sent characters; characters NAVTEX marks as unreadable count as errors).
-// Usage: java TextTest psk|navtex <in.f32> <ref.txt> [key=value ...]
+// Usage: java TextTest psk|navtex|domino <in.f32> <ref.txt> [key=value ...]
 //   baud=31.25       PSK: decoder setting
+//   mode=THOR_16     DominoEX and Thor: decoder setting
+//   second=<text>    DominoEX and Thor: what the second alphabet must have shown
 //   cer=<max>        highest character error rate allowed (default 0: exact)
 //   offset=<Hz>      tuning error the frequency search must have found (+-tol, default 4 Hz)
 //   reversed=1       NAVTEX: the tones must have been found the other way round
@@ -10,6 +12,7 @@
 //   noise=<dB>       adds noise here: signal over noise in 3 kHz for an amplitude of 0.8 (sine)
 //   table=1          print the error rate only (for the noise sweep)
 import app.pocketspectra.rtty.AudioBaseband;
+import app.pocketspectra.rtty.DominoDecoder;
 import app.pocketspectra.rtty.NavtexDecoder;
 import app.pocketspectra.rtty.PskDecoder;
 import java.nio.ByteBuffer;
@@ -55,18 +58,20 @@ public class TextTest {
 
         boolean psk = args[0].equals("psk");
         PskDecoder p = psk ? new PskDecoder(48000) : null;
-        NavtexDecoder nav = psk ? null : new NavtexDecoder(48000);
+        DominoDecoder dom = args[0].equals("domino") ? new DominoDecoder(48000) : null;
+        NavtexDecoder nav = psk || dom != null ? null : new NavtexDecoder(48000);
         if (psk) p.configure(Double.parseDouble(o.getOrDefault("baud", "31.25")));
-        AudioBaseband d = psk ? p : nav;
+        if (dom != null) dom.configure(DominoDecoder.Mode.valueOf(o.getOrDefault("mode", "DOMINO_11")));
+        AudioBaseband d = psk ? p : dom != null ? dom : nav;
         StringBuilder text = new StringBuilder();
         double offset = 0;
         boolean reversed = false;
         for (int i = 0; i < audio.length; i += 4096) {
             d.process(audio, i, Math.min(4096, audio.length - i));
             text.append(d.takeText());
-            if (psk ? p.open() : nav.open()) {
-                offset = d.offsetHz();
-                reversed = !psk && nav.reversed();
+            if (psk ? p.open() : dom != null ? dom.open() : nav.open()) {
+                offset = dom != null ? dom.signalHz() : d.offsetHz();
+                reversed = nav != null && nav.reversed();
             }
         }
         String got = text.toString();
@@ -95,6 +100,10 @@ public class TextTest {
             if (o.containsKey("reversed") != reversed) {
                 ok = false;
                 what += " (falsche Polarität)";
+            }
+            if (o.containsKey("second") && !dom.second().contains(o.get("second"))) {
+                ok = false;
+                what += " (zweiter Text: \"" + dom.second() + "\")";
             }
             if (!ok) what += "\n--- empfangen:\n" + got + "\n--- gesendet:\n" + ref;
         }

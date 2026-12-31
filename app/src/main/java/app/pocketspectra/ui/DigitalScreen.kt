@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Anchor
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.FlightTakeoff
@@ -127,6 +128,7 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }, focusable = true) { FaxScreen() },
     DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }, focusable = true) { RttyScreen() },
     DigitalMode("PSK", { "PSK31" }, Icons.Default.Forum, setOf(Function.PSK), channelHz = 3_000, zoom = 8f, tune = { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }, focusable = true) { PskScreen() },
+    DigitalMode("DOMINO", { "DominoEX" }, Icons.Default.Casino, setOf(Function.DOMINO), channelHz = 3_000, zoom = 8f, tune = { Radio.setDomino(Radio.dominoSettings.value.copy(freq = it)) }, focusable = true) { DominoScreen() },
     DigitalMode("NAVTEX", { "NAVTEX" }, Icons.Default.Anchor, setOf(Function.NAVTEX), channelHz = 3_000, zoom = 8f, tune = { Radio.setNavtex(it) }, focusable = true) { NavtexScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },

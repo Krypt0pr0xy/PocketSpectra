@@ -348,6 +348,14 @@ class Prefs(context: Context) {
             app.pocketspectra.sdr.PskSettings(p.getLong("pskFreq", d.freq), p.getInt("pskBaud100", Math.round(d.baud * 100).toInt()) / 100.0)
         }
         set(v) = p.edit().putLong("pskFreq", v.freq).putInt("pskBaud100", Math.round(v.baud * 100).toInt()).apply()
+
+    /** DominoEX or Thor: frequency, kind and speed. */
+    var domino: app.pocketspectra.sdr.DominoSettings
+        get() = app.pocketspectra.sdr.DominoSettings().let { d ->
+            app.pocketspectra.sdr.DominoSettings(p.getLong("dominoFreq", d.freq), app.pocketspectra.sdr.DominoBands.modeOf(p.getString("dominoMode", null)))
+        }
+        set(v) = p.edit().putLong("dominoFreq", v.freq).putString("dominoMode", v.mode.name).apply()
+
     var navtexFreq: Long
         get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
         set(v) = p.edit().putLong("navtexFreq", v).apply()

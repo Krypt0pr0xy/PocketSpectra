@@ -164,6 +164,8 @@
 #          noise only and a carrier give no text; the plain signal and two noise levels at 1.92 MS/s and 240 kS/s
 #   psk    own PSK31 transmitter (Varicode, shaped reversals) in USB -> AnalogRx audio tap -> PskDecoder: PSK31/63/125,
 #          tuning and baud error, drift, fading, a second signal beside it, noise sweep; noise, a carrier and idle give no text
+#   domino own DominoEX and Thor transmitter the same way -> DominoDecoder: kinds from DominoEX 8 to Thor 50x1, tuning and
+#          clock error, drift, fading, echo, a carrier in the signal, second text, noise sweep; noise and a carrier give no text
 #   navtex own NAVTEX transmitter (SITOR-B, 7-unit code, phasing) the same way -> NavtexDecoder: tuning and baud error,
 #          tones reversed, weak tone, gaps, short phasing, noise sweep; noise, a carrier and phasing give no text
 #   dcf77  own DCF77 transmitter (time code from UTC, 15 % reductions, phase modulation) at 240 kS/s -> AnalogRx
@@ -174,7 +176,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 cw packet dstar ysf m17 fax rtty psk domino navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -726,7 +728,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
-    psk | navtex)
+    psk | navtex | domino)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
       g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
@@ -758,6 +760,63 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         tt n-20 "SNR -10 dB in 3 kHz" "repeat=2" -20 cer=0.08
         tt n-18_full "SNR -8 dB in 3 kHz, 1,92 MS/s" "repeat=2" -18 cer=0.03
         tt idle "Umtastung ohne Text" "parts=idle seconds=60" 10 expect=none
+      elif [ $t = domino ]; then
+        # each a run of its own, as many at once as there are cores; the output in order at the end
+        O= R=0 C=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+        do_() { # name label mode "transmitter options" tap_snr [test options ...]
+          local n=$1 l=$2 m=$3 g=$4 snr=$5; shift 5
+          case $m in # symbol rate, tone spacing, interleaver and code
+            DOMINO_8) g="baud=8000/1024 spread=2 $g" ;;
+            *_11) g="baud=11025/1024 $g" ;;
+            *_16) g="baud=8000/512 $g" ;;
+            *_22) g="baud=11025/512 $g" ;;
+            DOMINO_44) g="baud=11025/256 spread=2 $g" ;;
+            THOR_8) g="baud=8000/1024 spread=2 $g" ;;
+            THOR_25X4) g="baud=25 spread=4 $g" ;;
+            THOR_50X1) g="baud=50 $g" ;;
+          esac
+          case $m in (THOR_25X4 | THOR_50X1) g="depth=50 k=15 $g" ;; (THOR_*) g="depth=10 $g" ;; esac
+          while [ $(jobs -rp | wc -l) -ge $C ]; do wait -n || true; done
+          (tt $n "$l" "mode=$m $g" $snr mode=$m "$@") > $D/$n.log 2>&1 && touch $D/$n.good &
+          O="$O $n"
+        }
+        rm -f $D/*.good
+        # a character or two may be wrong where the transmitter switches on and off
+        do_ plain "DominoEX 11" DOMINO_11 "" 20 offset=0 cer=0.03
+        do_ d8 "DominoEX 8, 30 Hz zu hoch" DOMINO_8 "tune=30" 20 offset=30 cer=0.03
+        do_ d16 "DominoEX 16, 60 Hz zu tief" DOMINO_16 "tune=-60" 20 offset=-60 cer=0.03
+        do_ d44 "DominoEX 44" DOMINO_44 "" 20 cer=0.03
+        do_ f11 "DominoEX 11 FEC" FEC_11 "" 20 cer=0.03
+        do_ t8 "Thor 8" THOR_8 "" 20 cer=0.03
+        do_ t11 "Thor 11, 50 Hz zu tief" THOR_11 "tune=-50" 20 offset=-50 cer=0.03
+        do_ t16 "Thor 16, 80 Hz zu hoch" THOR_16 "tune=80" 20 offset=80 cer=0.03
+        do_ t22 "Thor 22" THOR_22 "" 20 cer=0.03
+        do_ t25 "Thor 25x4" THOR_25X4 "" 20 cer=0.03
+        do_ t50 "Thor 50x1" THOR_50X1 "" 20 cer=0.03
+        do_ latin "Umlaute" DOMINO_11 "latin=1" 20 cer=0.1
+        do_ latint "Umlaute, Thor" THOR_16 "latin=1" 20 cer=0.1
+        do_ sec "zweiter Text" DOMINO_11 "second=1" 20 "second=DL0XYZ JN47 DL0XYZ" cer=0.03
+        do_ sect "zweiter Text, Thor" THOR_16 "second=1" 20 "second=DL0XYZ JN47 DL0XYZ" cer=0.03
+        do_ drift "wandert um 15 Hz" DOMINO_16 "drift=15" 10 cer=0.03
+        do_ b1 "Takt +0,05 %" THOR_16 "bauderr=0.05" 10 cer=0.03
+        do_ b_1 "Takt -0,05 %" DOMINO_16 "bauderr=-0.05" 10 cer=0.03
+        do_ fade "Thor 16, schwindet um bis zu 20 dB" THOR_16 "fade=20" 10 cer=0.03
+        do_ echo "Echo 15 ms später" DOMINO_16 "echo=15" 10 cer=0.03
+        do_ jam "Träger im Signal, 6 dB stärker" THOR_16 "jam=6" 20 cer=0.02
+        do_ pause "60 s Rauschen, dann Text" THOR_16 "lead=60" -15 cer=0.03
+        do_ n-20 "DominoEX 11, SNR -10 dB in 3 kHz" DOMINO_11 "" -20 cer=0.03
+        do_ n-20_full "DominoEX 11, SNR -10 dB in 3 kHz, 1,92 MS/s" DOMINO_11 "" -20 cer=0.03
+        do_ n-22 "Thor 11, SNR -12 dB in 3 kHz" THOR_11 "" -22 cer=0.03
+        do_ n-20t "Thor 16, SNR -10 dB in 3 kHz" THOR_16 "" -20 cer=0.03
+        do_ n-17 "Thor 50x1, SNR -7 dB in 3 kHz" THOR_50X1 "" -17 cer=0.03
+        do_ idle "Sendung ohne Text" DOMINO_11 "parts=idle seconds=60" 10 expect=none maxchars=5
+        do_ idlet "Thor-Sendung ohne Text" THOR_16 "parts=idle seconds=60" 10 expect=none maxchars=3
+        do_ noiset "nur Rauschen, 10 min, Thor 16" THOR_16 "parts=none seconds=600" 0 expect=none
+        do_ noisef "nur Rauschen, 10 min, Thor 50x1" THOR_50X1 "parts=none seconds=600" 0 expect=none
+        do_ carriert "Träger, Thor 16" THOR_16 "parts=carrier seconds=60" 10 expect=none
+        wait
+        for n in $O; do cat $D/$n.log; [ -f $D/$n.good ] || R=1; done
+        [ $R = 0 ]
       else
         tt plain "NAVTEX" "" 20 offset=0
         tt t50 "50 Hz zu hoch" "tune=50" 20 offset=50 tol=8

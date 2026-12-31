@@ -91,6 +91,9 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - PSK31
       - Bänder · PSK31/63/125
       - Abstimmhilfe
+    - DominoEX
+      - Bänder · DominoEX/DominoEX FEC/Thor · Tempo
+      - Abstimmhilfe
     - NAVTEX
       - 518 / 490 kHz · Kurzwelle
       - Nachrichten

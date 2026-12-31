@@ -289,20 +289,20 @@ object AutoRecorder {
     val STEP_FUNCTIONS: List<Function> = listOf(
         Function.RADIO, Function.ADSB, Function.PAGER, Function.ISM, Function.DAB, Function.AIS, Function.ACARS,
         Function.VDL2, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA, Function.TETRAPOL,
-        Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK,
+        Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.DOMINO,
         Function.NAVTEX, Function.LORA, Function.DCF77,
         Function.WXSAT,
     )
 
     /** Functions whose result is one running text. */
-    private val TEXT = setOf(Function.RTTY, Function.PSK, Function.NAVTEX)
+    private val TEXT = setOf(Function.RTTY, Function.PSK, Function.DOMINO, Function.NAVTEX)
 
     /** Functions whose frequency the step sets (the others listen on fixed channels). */
     fun tunable(fn: Function): Boolean = fn in TUNABLE
     private val TUNABLE = setOf(
         Function.RADIO, Function.PAGER, Function.ISM, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA,
         Function.TETRAPOL, Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY,
-        Function.PSK, Function.NAVTEX,
+        Function.PSK, Function.DOMINO, Function.NAVTEX,
     )
 
     /** A usual start frequency for a new step of [fn]. */
@@ -325,6 +325,7 @@ object AutoRecorder {
         Function.FAX -> Radio.faxFreq.value
         Function.RTTY -> Radio.rttySettings.value.freq
         Function.PSK -> Radio.pskSettings.value.freq
+        Function.DOMINO -> Radio.dominoSettings.value.freq
         Function.NAVTEX -> Radio.navtexFreq.value
         else -> null
     }?.takeIf { it > 0 }
@@ -345,6 +346,7 @@ object AutoRecorder {
         Function.FAX -> 3_855_000
         Function.RTTY -> 147_300
         Function.PSK -> 14_071_000
+        Function.DOMINO -> 14_074_500
         Function.NAVTEX -> NavtexFreqs.INTERNATIONAL
         else -> null
     }
@@ -360,6 +362,7 @@ object AutoRecorder {
         Function.FAX -> tr("Fax")
         Function.RTTY -> "RTTY"
         Function.PSK -> "PSK31"
+        Function.DOMINO -> "DominoEX"
         Function.NAVTEX -> "NAVTEX"
         Function.DCF77 -> "DCF77"
         Function.WXSAT, Function.LRPT -> tr("Satellit")
@@ -702,6 +705,7 @@ object AutoRecorder {
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
             Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
+            Function.DOMINO -> { f?.let { Radio.setDomino(Radio.dominoSettings.value.copy(freq = it)) }; Radio.startDomino() }
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
@@ -770,7 +774,7 @@ object AutoRecorder {
                     }
                 }
                 in TEXT -> {
-                    val t = (when (fn) { Function.PSK -> Radio.psk; Function.NAVTEX -> Radio.navtex; else -> Radio.rtty }).text.value
+                    val t = (when (fn) { Function.PSK -> Radio.psk; Function.DOMINO -> Radio.domino; Function.NAVTEX -> Radio.navtex; else -> Radio.rtty }).text.value
                     if (textLen < 0) textLen = t.length
                     else if (t.length != textLen) {
                         val add = if (t.length > textLen) t.substring(textLen) else t

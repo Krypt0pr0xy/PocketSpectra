@@ -9350,5 +9350,21 @@
 [
 "{0} Träger",
 "data/Models.kt:206"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure mit 18 Tönen, unempfindlich gegen Echos und ungenaues Abstimmen. Thor ist dasselbe mit Fehlerkorrektur.",
+"ui/DominoScreen.kt:59"
+],
+[
+"Nebentext der Station: {0}",
+"ui/DominoScreen.kt:86"
+],
+[
+"Art und Tempo müssen stimmen, sonst kommt kein Text. Üblich sind DominoEX 8, 11 und 16 sowie Thor 11, 16 und 22. „DominoEX FEC“ ist die Fehlerkorrektur aus MultiPSK. Bei langsamem Thor kommt der Text bis zu einer halben Minute verspätet.",
+"ui/DominoScreen.kt:109"
+],
+[
+"Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.",
+"ui/DominoScreen.kt:137"
 ]
 ]
