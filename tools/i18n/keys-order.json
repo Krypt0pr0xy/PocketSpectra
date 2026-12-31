@@ -9286,5 +9286,17 @@
 [
 "Frequenz einfügen",
 "ui/FrequencyInput.kt:213"
+],
+[
+"Notruf",
+"sdr/DigitalVoice.kt:479"
+],
+[
+"Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF, M17 und P25; TETRA, Tetrapol und P25-Steuerkanäle nur als Netzart. Oder eine Betriebsart fest wählen.",
+"ui/DigitalVoiceScreen.kt:110"
+],
+[
+"P25 (Phase 1): Sprechgruppe, Kennungen und Sprache.",
+"ui/DigitalVoiceScreen.kt:116"
 ]
 ]

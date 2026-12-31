@@ -3194,6 +3194,12 @@ es FM (analógica)
 fr FM (analogique)
 pt FM (analógico)
 zh FM（模拟）
+@ Notruf
+en Emergency
+es Emergencia
+fr Urgence
+pt Emergência
+zh 紧急呼叫
 @ FIFO-Fehler: {0}
 en FIFO error: {0}
 es Error de FIFO: {0}
@@ -5689,12 +5695,12 @@ es %s · Doppler %+.1f kHz corregido
 fr %s · Doppler %+.1f kHz suivi
 pt %s · Doppler %+.1f kHz corrigido
 zh %s · 已跟踪多普勒 %+.1f kHz
-@ Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.
-en Auto detects DMR, dPMR, NXDN, D-STAR, YSF and M17 in every transmission; TETRA, Tetrapol and P25 only as the kind of network. Or pick one mode.
-es Auto detecta DMR, dPMR, NXDN, D-STAR, YSF y M17 en cada transmisión; TETRA, Tetrapol y P25 solo como tipo de red. O elige un modo fijo.
-fr Auto détecte DMR, dPMR, NXDN, D-STAR, YSF et M17 à chaque émission ; TETRA, Tetrapol et P25 seulement comme type de réseau. Ou choisissez un mode fixe.
-pt O Auto deteta DMR, dPMR, NXDN, D-STAR, YSF e M17 em cada transmissão; TETRA, Tetrapol e P25 só como tipo de rede. Ou escolha um modo fixo.
-zh 自动模式在每次发射中识别 DMR、dPMR、NXDN、D-STAR、YSF 和 M17；TETRA、Tetrapol 和 P25 只识别网络类型。也可固定选择一种模式。
+@ Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF, M17 und P25; TETRA, Tetrapol und P25-Steuerkanäle nur als Netzart. Oder eine Betriebsart fest wählen.
+en Auto detects DMR, dPMR, NXDN, D-STAR, YSF, M17 and P25 in every transmission; TETRA, Tetrapol and P25 control channels only as the kind of network. Or pick one mode.
+es Auto detecta DMR, dPMR, NXDN, D-STAR, YSF, M17 y P25 en cada transmisión; TETRA, Tetrapol y los canales de control P25 solo como tipo de red. O elige un modo fijo.
+fr Auto détecte DMR, dPMR, NXDN, D-STAR, YSF, M17 et P25 à chaque émission ; TETRA, Tetrapol et les canaux de contrôle P25 seulement comme type de réseau. Ou choisissez un mode fixe.
+pt O Auto deteta DMR, dPMR, NXDN, D-STAR, YSF, M17 e P25 em cada transmissão; TETRA, Tetrapol e os canais de controlo P25 só como tipo de rede. Ou escolha um modo fixo.
+zh 自动模式在每次发射中识别 DMR、dPMR、NXDN、D-STAR、YSF、M17 和 P25；TETRA、Tetrapol 和 P25 控制信道只识别网络类型。也可固定选择一种模式。
 @ Ohne Digitalfunk spielt Auto den Kanal als analoges FM.
 en Without digital radio, Auto plays the channel as analogue FM.
 es Sin radio digital, Auto reproduce el canal como FM analógica.
@@ -5725,6 +5731,12 @@ es M17: indicativo, texto, posición y voz.
 fr M17 : indicatif, texte, position et voix.
 pt M17: indicativo, texto, posição e voz.
 zh M17：呼号、文本、位置和语音。
+@ P25 (Phase 1): Sprechgruppe, Kennungen und Sprache.
+en P25 (phase 1): talk group, IDs and voice.
+es P25 (fase 1): grupo de conversación, identificadores y voz.
+fr P25 (phase 1) : groupe de conversation, identifiants et voix.
+pt P25 (fase 1): grupo de conversação, identificadores e voz.
+zh P25（第 1 阶段）：通话组、标识和语音。
 @ Gespräch läuft
 en Call in progress
 es Llamada en curso

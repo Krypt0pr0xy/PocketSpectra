@@ -620,6 +620,27 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
             ) { calls.forEach { app.pocketspectra.ui.CallCard(it, highlight = it.running) } }
         }
     }
+    // P25: a running group call, a unit to unit call, an emergency call and an encrypted one
+    @Test fun digitalVoiceP25() {
+        demo(Function.DIGIVOICE)
+        val now = System.currentTimeMillis()
+        val p = app.pocketspectra.sdr.VoiceMode.P25
+        setFlow(Radio, "_voiceMode", p)
+        setFlow(Radio, "_voiceChoice", app.pocketspectra.sdr.VoiceChoice.P25)
+        setFlow(Radio, "_voiceFreq", 439_000_000L)
+        val calls = listOf(
+            app.pocketspectra.sdr.VoiceCall(p, now - 7_000, source = "2620001", target = "10100", colorCode = 0x293, freq = 439_000_000),
+            app.pocketspectra.sdr.VoiceCall(p, now - 90_000, now - 72_000, source = "2620002", target = "2620001", group = false, colorCode = 0x293, freq = 439_000_000),
+            app.pocketspectra.sdr.VoiceCall(p, now - 200_000, now - 190_000, source = "2620003", target = "10100", colorCode = 0x293, info = "Notruf", freq = 439_000_000),
+            app.pocketspectra.sdr.VoiceCall(p, now - 400_000, now - 380_000, target = "10100", colorCode = 0x293, encrypted = true, freq = 439_000_000),
+        )
+        setFlow(Radio.voice, "_calls", calls)
+        shot("g12x_p25_sprache") {
+            androidx.compose.foundation.layout.Column(
+                Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) { app.pocketspectra.ui.VoiceChoiceMenu(app.pocketspectra.sdr.VoiceChoice.P25, null, 439_000_000L); calls.forEach { app.pocketspectra.ui.CallCard(it, highlight = it.running) } }
+        }
+    }
     // M17: a running voice call with text and position, a repeated stream, a voice + data call, a packet, an encrypted one
     private fun m17Demo() {
         demo(Function.DIGIVOICE)

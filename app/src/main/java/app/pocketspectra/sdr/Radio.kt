@@ -4988,7 +4988,7 @@ object Radio : UsbConnector.Listener {
         _voiceRate.value = Engine.sampleRate()
     }
 
-    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN, D-STAR, YSF) or codec2 (M17). */
+    /** NFM (channel filter by mode) with the decoder on the discriminator; speech via mbelib (DMR/dPMR/NXDN, D-STAR, YSF, P25) or codec2 (M17). */
     fun startDigitalVoice() {
         if (!ensureDevice(Function.DIGIVOICE)) return
         switchTo(Function.DIGIVOICE)
@@ -5022,9 +5022,9 @@ object Radio : UsbConnector.Listener {
             // raster, which finds the 12.5 kHz channels as well
             VoiceMode.NXDN48 -> amateur.map { it.copy(raster = 6_250) } + around
             VoiceMode.NXDN96 -> amateur + around
-            // D-STAR, System Fusion and M17 are amateur systems: the repeater segments already offered
+            // D-STAR, System Fusion and M17 are amateur systems, P25 is used by amateurs as well: the repeater segments already offered
             // for DMR (repeaters of all of them share them), no band of their own was researched
-            VoiceMode.DSTAR, VoiceMode.YSF, VoiceMode.M17 -> amateur + around
+            VoiceMode.DSTAR, VoiceMode.YSF, VoiceMode.M17, VoiceMode.P25 -> amateur + around
         }
     }
 

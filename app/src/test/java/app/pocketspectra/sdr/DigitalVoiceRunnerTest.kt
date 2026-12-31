@@ -167,6 +167,33 @@ class DigitalVoiceRunnerTest {
         assertFalse(r.calls.value[1].running)
     }
 
+    @Test fun p25GroupIndividualEncrypted() {
+        val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
+        r.freq = 439_000_000
+        // joined late: the IDs come with the first link control
+        r.handle("A|V|659|0|0|1|0|0", now = 1000)
+        assertEquals("", r.calls.value.single().source)
+        r.handle("A|H|659|2620001|4711|1|0|1", now = 1200)
+        r.handle("A|E|659|2620001|4711|1|0|1", now = 6000)
+        var c = r.calls.value.single()
+        assertEquals(VoiceMode.P25, c.mode)
+        assertEquals(listOf("2620001", "4711"), listOf(c.source, c.target))
+        assertTrue(c.group && !c.running && !c.encrypted)
+        assertEquals("Notruf", c.info)
+        assertEquals(0x293, c.colorCode)
+        assertEquals(439_000_000L, c.freq)
+        assertEquals(5, c.seconds)
+        // unit to unit, encrypted; the next start ends a call whose end was missed
+        r.handle("A|V|659|7|8|0|1|0", now = 10_000)
+        r.handle("A|V|659|9|8|1|0|0", now = 12_000)
+        assertEquals(3, r.calls.value.size)
+        c = r.calls.value[1]
+        assertTrue(!c.group && c.encrypted && c.end == 12_000L)
+        assertTrue(r.calls.value[0].running)
+        r.handle("A|V|659", now = 13_000)  // too short: ignored
+        assertEquals(3, r.calls.value.size)
+    }
+
     @Test fun ysfGroupAndIndividual() {
         val r = DigitalVoiceRunner(CoroutineScope(Dispatchers.Unconfined))
         // V/D mode 2 joined late: the fields come one per frame

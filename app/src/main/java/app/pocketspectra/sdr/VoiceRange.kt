@@ -134,6 +134,7 @@ data class VoiceRange(val from: Long, val to: Long, val raster: Int) {
             VoiceMode.DSTAR -> SearchProfile.DSTAR
             VoiceMode.YSF -> SearchProfile.YSF
             VoiceMode.M17 -> SearchProfile.M17
+            VoiceMode.P25 -> SearchProfile.P25
         }
 
         /** «Frei» for the choice NXDN: NXDN48's lower limit (dPMR's), NXDN96's upper one (M17's). */

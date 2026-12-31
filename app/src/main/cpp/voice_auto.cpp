@@ -7,6 +7,7 @@
 #include "m17.h"
 #include "nxdn.h"
 #include "p25.h"
+#include "p25_voice.h"
 #include "tetra.h"
 #include "tetrapol.h"
 #include "ysf.h"
@@ -100,6 +101,7 @@ long long VoiceAuto::evidence(int k) const {
         case Dstar: return d_.dstar ? d_.dstar->syncs() : 0;
         case Ysf: return d_.ysf ? d_.ysf->syncs() : 0;
         case M17: return d_.m17 ? d_.m17->syncs() : 0;
+        case P25Voice: return d_.p25Voice ? d_.p25Voice->syncs() : 0;
         default: return 0;
     }
 }
@@ -113,6 +115,7 @@ void VoiceAuto::resetKind(int k) {
         case Dstar: if (d_.dstar) d_.dstar->reset(); break;
         case Ysf: if (d_.ysf) d_.ysf->reset(); break;
         case M17: if (d_.m17) d_.m17->reset(); break;
+        case P25Voice: if (d_.p25Voice) d_.p25Voice->reset(); break;
         default: break;
     }
 }
@@ -171,6 +174,7 @@ void VoiceAuto::feed(const cf* pre, const cf* chan, const float* disc, size_t n,
             case Dstar: if (d_.dstar) d_.dstar->feed(x, n); break;
             case Ysf: if (d_.ysf) d_.ysf->feed(x, n); break;
             case M17: if (d_.m17) d_.m17->feed(x, n); break;
+            case P25Voice: if (d_.p25Voice) d_.p25Voice->feed(x, n); break;
             default: break;
         }
     }

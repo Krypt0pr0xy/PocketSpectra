@@ -2256,6 +2256,9 @@ class RadioFunctionTest {
         assertEquals("D-STAR speaks", true, holdsFocus())
         Radio.setVoiceMode(VoiceMode.YSF)
         assertEquals("YSF speaks", true, holdsFocus())
+        Radio.setVoiceMode(VoiceMode.P25)
+        assertEquals("P25 speaks", true, holdsFocus())
+        assertEquals("the P25 voice decoder", 3, fake.last("setSignallingDecoder"))
         Radio.setVoiceMode(VoiceMode.DMR)
         assertEquals("DMR speaks", true, holdsFocus())
         Radio.stop(); idle()
@@ -2329,7 +2332,7 @@ class RadioFunctionTest {
             Radio.setVoiceChoice(VoiceChoice.AUTO)
             assertEquals("AUTO", Radio.prefs.voiceMode)
             start(Function.DIGIVOICE)
-            assertEquals(0x1FF, fake.last("setVoiceAuto"))  // every mode, TETRA/Tetrapol/P25, FM
+            assertEquals(0x3FF, fake.last("setVoiceAuto"))  // every mode, TETRA/Tetrapol/P25, FM
             assertEquals(false, fake.last("setDmrDecoder"))
             assertEquals(0, fake.last("setSignallingDecoder"))
             fun lastFilter() = synchronized(fake.calls) { fake.calls.last { it.name == "setDemod" } }.args[1]

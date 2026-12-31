@@ -166,6 +166,7 @@ add_library(pocketspectra SHARED
     dpmr.cpp
     nxdn.cpp
     dstar.cpp
+    p25_voice.cpp
     ysf.cpp
     dmr_voice.cpp
     ft8_rx.cpp

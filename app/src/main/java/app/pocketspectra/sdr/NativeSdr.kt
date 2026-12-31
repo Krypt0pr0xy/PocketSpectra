@@ -95,7 +95,7 @@ object NativeSdr {
     external fun voiceSyncs(): Long
     /**
      * How far beside the tuned frequency the carrier was at the last sync of [decoder] (Hz,
-     * positive: above; 0 before one): 0 DMR, 1 dPMR, 2 NXDN, 3 D-STAR, 4 System Fusion, 5 M17.
+     * positive: above; 0 before one): 0 DMR, 1 dPMR, 2 NXDN, 3 D-STAR, 4 System Fusion, 5 M17, 6 P25.
      */
     external fun voiceOffsetHz(decoder: Int): Float
     external fun setHwFrequency(hz: Long)
@@ -121,7 +121,7 @@ object NativeSdr {
     external fun setDpmrDecoder(on: Boolean)
     /** NXDN decoder on the NFM discriminator: [baud] 2400 (NXDN48), 4800 (NXDN96), 0 off; its speech replaces the FM audio. */
     external fun setNxdnDecoder(baud: Int)
-    /** D-STAR or System Fusion decoder on the NFM discriminator: 0 off, 1 D-STAR, 2 System Fusion (YSF); its speech (mbelib) replaces the FM audio. */
+    /** D-STAR, System Fusion or P25 voice decoder on the NFM discriminator: 0 off, 1 D-STAR, 2 System Fusion (YSF), 3 P25; its speech (mbelib) replaces the FM audio. */
     external fun setSignallingDecoder(which: Int)
     /** M17 decoder on the NFM discriminator; its Codec 2 speech replaces the FM audio. */
     external fun setM17Decoder(on: Boolean)
@@ -130,12 +130,13 @@ object NativeSdr {
      * D-STAR: S|V/H/E|MY|suffix|UR|RPT1|RPT2|latitude|longitude|text
      * System Fusion: Y|V/H/E|source|destination|downlink|uplink|data type|call mode|DG-ID
      * M17: M|V/H/E|source|destination|type|CAN|encrypted|signed|latitude|longitude|originator|reflector|text
+     * P25: A|V/H/E|NAC|caller|talk group or called unit|group|encrypted|emergency
      * NXDN: N|V/H/E|RAN|source|destination|group|encrypted|EFR  NXDN control channel: Q|RAN|category|system code|site code
      */
     external fun digitalVoicePoll(): String
     /**
      * Automatic choice of the digital voice mode: [mask] bit = VoiceMode ordinal of a candidate,
-     * bit 7 = recognise TETRA, Tetrapol and P25 too, bit 8 = play a channel with analogue FM only
+     * bit 8 = recognise TETRA, Tetrapol and P25 too, bit 9 = play a channel with analogue FM only
      * as FM; 0 = off (the decoder switches above apply).
      */
     external fun setVoiceAuto(mask: Int)
