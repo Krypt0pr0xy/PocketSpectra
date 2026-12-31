@@ -89,7 +89,7 @@ fun HellScreen() {
                 status = if (active) statusText(tuning) else null,
                 trailing = { ListenSwitch(listen) { Radio.setHellListen(it) } },
             ) {
-                FrequencyField(formatFreq(s.freq)) { keypad = true }
+                FrequencyField(formatFreq(s.freq), s.freq) { keypad = true }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(-100L, -10L, 10L, 100L).forEach { d ->
                         OutlinedButton(onClick = { Radio.setHell(s.copy(freq = s.freq + d)) }, contentPadding = PaddingValues(horizontal = 8.dp), modifier = Modifier.weight(1f)) {
