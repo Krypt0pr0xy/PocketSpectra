@@ -538,12 +538,15 @@ void AnalogRx::processWfm(const cf* in, size_t n) {
     for (size_t i = 0; i < n; i++) p += std::norm(in[i]);
     const float db = 10.f * std::log10(p / std::max<size_t>(n, 1) + 1e-12f);
     signalDb_.store(db);
-    // squelch with 3 dB hysteresis like the narrow modes (off = -200 dB)
+    // squelch with 3 dB hysteresis like the narrow modes (off = -200 dB), on the level referred to
+    // the reference gain (setGainDb)
     {
+        const float lvl = db - sqGainOffDb_.load(std::memory_order_relaxed);
+        sqLevelDb_.store(lvl);
         float sq = squelchDb_.load();
         bool open = sqOpen_.load();
-        if (open && db < sq - 1.5f) open = false;
-        else if (!open && db > sq + 1.5f) open = true;
+        if (open && lvl < sq - 1.5f) open = false;
+        else if (!open && lvl > sq + 1.5f) open = true;
         sqOpen_.store(open);
     }
 
@@ -647,7 +650,7 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
         nar_[i] = chan_.step(nar_[i]);
         p += std::norm(nar_[i]);
     }
-    float db = 10.f * std::log10(p / std::max<size_t>(m, 1) + 1e-12f);
+    const float db = 10.f * std::log10(p / std::max<size_t>(m, 1) + 1e-12f);
     signalDb_.store(db);
     if (demod_ == Demod::NFM) sqNoiseWindow(m);
     afcUpdate(m);
@@ -667,33 +670,36 @@ void AnalogRx::processNarrow(const cf* in, size_t n, bool atAudioRate) {
     //   AM, AM-Sync: the detector's last 50 ms show no carrier (quality under 0.5), or the level
     //        falls kSqStepDb or more under its own recent level in a block or two.
     // USB, LSB, CW and DSB close at the first block under the threshold, as before.
+    // All on the level referred to the reference gain (setGainDb): a gain step moves nothing here.
+    const float lvl = db - sqGainOffDb_.load(std::memory_order_relaxed);
+    sqLevelDb_.store(lvl);
     float sq = squelchDb_.load();
     bool open = sqOpen_.load();
     if (!open) {
-        if (db > sq + 1.5f) {
+        if (lvl > sq + 1.5f) {
             open = true;
             sqBelow_ = 0;
-            sqRef_ = db;
+            sqRef_ = lvl;
             // the windows so far held the noise before the carrier: start counting afresh, or a
             // call that begins in a fade would close in its first syllable
             sqHf_ = 0;
             sqHfN_ = sqNoiseWins_ = 0;
         }
     } else {
-        if (db >= sq - 1.5f) {
+        if (lvl >= sq - 1.5f) {
             sqBelow_ = 0;
         } else if (det_.kind() == SignalDetector::kNone) {
             open = false;
         } else {
             sqBelow_ += (int64_t)m;
-            bool gone = db < sq - 1.5f - kSqDropDb;
+            bool gone = lvl < sq - 1.5f - kSqDropDb;
             if (demod_ == Demod::NFM)
-                gone = gone || sqNoiseWins_ >= kSqGoneWins || (sqNoiseWins_ >= 1 && db < sqRef_ - kSqStepNfmDb);
+                gone = gone || sqNoiseWins_ >= kSqGoneWins || (sqNoiseWins_ >= 1 && lvl < sqRef_ - kSqStepNfmDb);
             else
-                gone = gone || det_.quality() < 0.5f || db < sqRef_ - kSqStepDb;
+                gone = gone || det_.quality() < 0.5f || lvl < sqRef_ - kSqStepDb;
             if (gone || sqBelow_ >= kSqHang) open = false;
         }
-        sqRef_ += (float)m / ((float)m + 0.15f * kAudioRate) * (db - sqRef_);
+        sqRef_ += (float)m / ((float)m + 0.15f * kAudioRate) * (lvl - sqRef_);
     }
     sqOpen_.store(open);
 

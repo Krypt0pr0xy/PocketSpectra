@@ -1,6 +1,7 @@
 // Analog receiver host test: generates test signals (WFM stereo/mono, NFM, AM, SAM, USB, DSB)
 // as cu8, runs them through the app's AnalogRx and measures tone levels, stereo separation and pilot lock.
-// Also the narrow modes' squelch: hang time on a fading carrier, tail after the carrier goes off.
+// Also the narrow modes' squelch: hang time on a fading carrier, tail after the carrier goes off;
+// and the squelch referred to the gain (a gain step moves no threshold).
 #include "analog_rx.h"
 #include <algorithm>
 #include <cstdio>
@@ -330,6 +331,60 @@ int main(){ stereo(1,0,0.9); stereo(0,1,0.9); stereo(1,0,0.5); stereo(1,0,0.2);
       if (startClosed > 0 || tailAway < 0 || tailAway > 110 || reopen > 110 || afterBack > 0 || reopenMode > 110 || afterMode > 0) {
         printf("FAIL Rauschsperre NFM (%s): Anfang im Schwund, Umstimmen oder Wechsel der Betriebsart\n", full ? "voller Eingang" : "schmaler Eingang"); g_fail++; }
       else printf("OK   Rauschsperre NFM (%s): Anfang im Schwund hält, nach Umstimmen und Betriebsartwechsel richtig\n", full ? "voller Eingang" : "schmaler Eingang");
+    }
+  }
+  // ---- squelch referred to the gain (setGainDb, issue #55): the stick's gain drops 10 dB and rises
+  //      10 dB, the whole input (station and noise) with it, and the receiver is told at the same
+  //      block. A station 3 dB over the threshold stays open throughout, noise under the threshold
+  //      stays closed. Unknown gain (NaN, the tuner's AGC): the level as measured, as before: the
+  //      station closes after the drop (NFM and AM after their hang time), the noise opens after the
+  //      rise. NFM (also digital voice), AM, WFM.
+  {
+    const double gfs = 1920000, goff = 300000, sigma = 2.5; const size_t ch = 65536;
+    const double gains[3] = {30, 20, 40};  // 0-1.5 s, 1.5-2.7 s, 2.7-3.9 s
+    struct GRun { double share[3]; int changes; double off20; };
+    // the input at [gainDb] relative to 30 dB: noise sigma LSB and a carrier of amplitude a, both scaled
+    auto run = [&](Demod d, int bw, double a, float sq, bool known) {
+      AudioOut ao; AnalogRx rx(ao); rx.setOffset(goff); rx.setDemod(d, bw); rx.setSquelch(sq); rx.setGainDb(known ? 30 : NAN);
+      std::mt19937 rng(11); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> b(2 * ch); double ph = 0;
+      GRun r{{0, 0, 0}, 0, 0}; int open[3] = {0, 0, 0}, n[3] = {0, 0, 0}; bool last = false;
+      for (size_t i0 = 0; i0 < (size_t)(3.9 * gfs); i0 += ch) {
+        const double t = i0 / gfs; const int p = t < 1.5 ? 0 : t < 2.7 ? 1 : 2;
+        const double g = std::pow(10.0, (gains[p] - 30) / 20);
+        if (known) rx.setGainDb(gains[p]);
+        for (size_t i = 0; i < ch; i++) { ph += 2 * M_PI * goff / gfs;
+          b[2*i] = std::clamp((int)lrint(127.4 + g * (a * cos(ph) + sigma * nd(rng))), 0, 255); b[2*i+1] = std::clamp((int)lrint(127.4 + g * (a * sin(ph) + sigma * nd(rng))), 0, 255); }
+        rx.onSamples(b.data(), 2 * ch);
+        const double te = (i0 + ch) / gfs; const bool o = rx.squelchOpen();
+        if (te > 0.3) { if (o != last) r.changes++; open[p] += o; n[p]++; }
+        if (p == 1) r.off20 = rx.squelchLevelDb() - rx.signalDb();
+        last = o;
+      }
+      for (int p = 0; p < 3; p++) r.share[p] = n[p] ? 100.0 * open[p] / n[p] : 0;
+      return r; };
+    auto level = [&](Demod d, int bw, double a) {  // the channel level at 30 dB
+      AudioOut ao; AnalogRx rx(ao); rx.setOffset(goff); rx.setDemod(d, bw);
+      std::mt19937 rng(5); std::normal_distribution<float> nd(0, 1.f); std::vector<uint8_t> b(2 * ch); double ph = 0, acc = 0; int c = 0;
+      for (int k = 0; k < 20; k++) { for (size_t i = 0; i < ch; i++) { ph += 2 * M_PI * goff / gfs;
+          b[2*i] = std::clamp((int)lrint(127.4 + a * cos(ph) + sigma * nd(rng)), 0, 255); b[2*i+1] = std::clamp((int)lrint(127.4 + a * sin(ph) + sigma * nd(rng)), 0, 255); }
+        rx.onSamples(b.data(), 2 * ch); if (k >= 5) { acc += rx.signalDb(); c++; } }
+      return acc / c; };
+    struct M { Demod d; int bw; const char* nm; } ms[] = {{Demod::NFM, 12500, "NFM"}, {Demod::AM, 8000, "AM "}, {Demod::WFM, 180000, "WFM"}};
+    for (auto& m : ms) {
+      const double fl = level(m.d, m.bw, 0);
+      double aDb = 0; for (int it = 0; it < 6; it++) aDb += fl + 9 - level(m.d, m.bw, std::pow(10.0, aDb / 20));
+      const double a = std::pow(10.0, aDb / 20); const float sq = (float)(fl + 6);
+      const GRun st = run(m.d, m.bw, a, sq, true), no = run(m.d, m.bw, 0, sq, true), stOld = run(m.d, m.bw, a, sq, false), noOld = run(m.d, m.bw, 0, sq, false);
+      printf("Squelch %s referred to the gain, station 3 dB over the threshold at 30/20/40 dB: open %.0f/%.0f/%.0f %% (%d changes), noise open %.0f/%.0f/%.0f %%; "
+             "unknown gain: station %.0f/%.0f/%.0f %%, noise %.0f/%.0f/%.0f %%; level offset at 20 dB %+.1f dB, unknown %+.1f dB\n",
+             m.nm, st.share[0], st.share[1], st.share[2], st.changes, no.share[0], no.share[1], no.share[2],
+             stOld.share[0], stOld.share[1], stOld.share[2], noOld.share[0], noOld.share[1], noOld.share[2], st.off20, stOld.off20);
+      const bool keeps = st.share[0] >= 95 && st.share[1] >= 95 && st.share[2] >= 95 && st.changes == 0 && no.share[0] == 0 && no.share[1] == 0 && no.share[2] == 0;
+      // as before #55; NFM and AM may hold the first 0.2 s of the 1.2 s after the drop (hang time)
+      const bool old = stOld.share[0] >= 95 && stOld.share[1] <= 25 && noOld.share[0] == 0 && noOld.share[2] >= 95;
+      const bool scale = std::fabs(st.off20 - 10) < 0.01 && std::fabs(stOld.off20) < 0.01;
+      if (!keeps || !old || !scale) { printf("FAIL Rauschsperre %s: Schwelle bezogen auf die Verstärkung (%s)\n", m.nm, !keeps ? "bekannt" : !old ? "unbekannt wie bisher" : "Pegel"); g_fail++; }
+      else printf("OK   Rauschsperre %s: Schwelle bleibt bei 10 dB weniger und mehr Verstärkung, unbekannt wie bisher\n", m.nm);
     }
   }
   // ---- filter width 0 in a narrow mode (a stored or imported value): audio must stay finite
