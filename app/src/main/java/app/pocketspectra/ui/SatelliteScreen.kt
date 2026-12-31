@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -507,7 +508,7 @@ private fun PassCard(sp: SatPass, now: Long, receiving: Boolean, onClick: () -> 
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(sp.sat.name, fontWeight = FontWeight.Bold, fontSize = Type.Title)
-                    Text("  ", fontSize = Type.Tiny)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
                     val dec = Radio.satDecoder(sp.sat, sp.sat.main)
                     Badge(dec.label, if (sp.sat.weather) Warn else Accent)
                 }
