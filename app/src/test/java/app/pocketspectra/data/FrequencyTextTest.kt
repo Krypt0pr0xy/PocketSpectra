@@ -5,6 +5,7 @@ import app.pocketspectra.sdr.MAX_FREQ_HZ
 import app.pocketspectra.sdr.MIN_FREQ_HZ
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Frequencies as text for the clipboard: what a long press copies and how pasted text is read. */
@@ -288,5 +289,69 @@ class FrequencyTextTest {
         assertEquals("405,5", pastedFieldText("", 0, 0, "405500", 6, sonde, ','))
         // outside: the first reading, the field says it is outside
         assertEquals("145,5", pastedFieldText("", 0, 0, "145.500 MHz", 6, sonde, ','))
+    }
+
+    @Test fun aGroupWithAUnitIsNeverSplit() {
+        // French notation above the stick: the range error, not a frequency in range
+        assertEquals(2_400_000_000L, stick("2 400 MHz"))
+        assertEquals(1_800_000_000L, stick("1 800 MHz"))
+        assertEquals(2_400_000_000L, stick("2 400,000 MHz"))
+        assertEquals(145_500_000_000L, stick("145 500 MHz"))
+        assertEquals(12_446_000_000L, stick("12 446 MHz"))
+        // without a unit a group outside the range may still be two numbers
+        assertEquals(446_500_000L, stick("4 446.5"))
+    }
+
+    @Test fun channelNumberAfterAChannelWordIsNoCandidate() {
+        assertEquals(446_000_000L, stick("Kanal 1 446"))
+        assertEquals(446_000_000L, stick("Kanal 3 446"))
+        assertEquals(156_000_000L, stick("CH 16 156"))
+        assertEquals(156_800_000L, stick("Ch. 16 156.800"))
+        assertEquals(156_800_000L, stick("Channel 16: 156.800 MHz"))
+        // a frequency right after the word is still one
+        assertEquals(446_006_250L, stick("Kanal 446.00625"))
+    }
+
+    @Test fun bandNamesBareMAndRangesFromZero() {
+        assertEquals(7_100_000L, stick("7 MHz-Band 7.100"))
+        assertEquals(7_100_000L, stick("7 MHz band 7.100"))
+        // "Bandbreite" is no band name
+        assertEquals(145_500_000L, stick("145.5 MHz Bandbreite 12.5 kHz"))
+        // a capital M after decimals is MHz; m/cm mean a band only after a whole number
+        assertEquals(145_500_000L, stick("145.5 M"))
+        assertEquals(145_500_000L, stick("145.5M"))
+        assertEquals(145_500_000L, stick("145.5 m"))
+        assertNull(stick("2 m"))
+        // a range from 0: the end, never 0 Hz
+        assertEquals(30_000_000L, stick("0-30 MHz"))
+        assertEquals(30_000_000L, parsePastedFrequency("0-30 MHz"))
+        assertNull(stick("0 MHz"))
+        // a start outside the range leaves the end (radiosondes 400-406 MHz)
+        assertEquals(405_000_000L, parsePastedFrequency("300-405 MHz", 6, 400_000_000L..406_100_000L))
+    }
+
+    @Test fun aircraftChannelNameIsReadLiterally() {
+        // "118.005" names the 8.33 kHz channel on 118.000 MHz; the text is taken as written
+        assertEquals(118_005_000L, stick("118.005"))
+        assertEquals(118_005_000L, stick("118.005 MHz"))
+    }
+
+    @Test fun longPastesStayFast() {
+        stick("145.500 MHz")  // warm-up: regexes and classes loaded
+        val texts = listOf(
+            (1..34_000).joinToString(" ") { "12" },
+            (1..2_600).joinToString("\n") { "2024-01-01 12:30:45 sig 145.5 dB -$it" },
+            (1..7_000).joinToString("\n") { "$it;145.500;NFM" },
+        )
+        for (text in texts) {
+            assertTrue("test text of ${text.length} characters", text.length >= 100_000)
+            val t0 = System.nanoTime()
+            stick(text)
+            val ms = (System.nanoTime() - t0) / 1_000_000
+            assertTrue("${text.length} characters took $ms ms", ms < 100)
+        }
+        // only the start of a long paste is read
+        assertEquals(145_500_000L, stick("145.500 MHz " + "x".repeat(100_000)))
+        assertNull(stick("x".repeat(3_000) + " 145.500 MHz"))
     }
 }

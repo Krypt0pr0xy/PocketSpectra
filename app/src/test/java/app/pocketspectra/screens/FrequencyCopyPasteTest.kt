@@ -112,6 +112,24 @@ class FrequencyCopyPasteTest {
         assertEquals("", clip())
     }
 
+    @Test fun slowSwipeInsideTheTouchSlopAfterAPauseTunesToo() {
+        var freq by mutableLongStateOf(145_500_000L)
+        var taps by mutableStateOf(0)
+        compose.setContent { PocketSpectraTheme { FrequencyDisplay(freq, onDelta = { freq += it }, onTap = { taps++ }) } }
+
+        // rest 1 s, then creep up in 5 px steps (inside the touch slop for a while), then on
+        compose.onNodeWithContentDescription("145,500 MHz").performTouchInput {
+            down(Offset(8f, height / 2f))
+            advanceEventTime(1_000)
+            repeat(30) { moveBy(Offset(0f, -5f), delayMillis = 40) }
+            up()
+        }
+        compose.waitForIdle()
+        assertTrue("tuned up: $freq", freq > 145_500_000L)
+        assertEquals("", clip())
+        assertEquals(0, taps)
+    }
+
     @Test fun screenReaderOffersTheCopyAsLongPress() {
         compose.setContent { PocketSpectraTheme { FrequencyDisplay(446_006_250, onDelta = {}, onTap = {}) } }
 
