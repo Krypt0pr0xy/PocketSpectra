@@ -66,7 +66,6 @@ private:
     // player's thread
     TsDemux demux_;
     TsAudio audio_;
-    int audioCodec_ = 0;
     std::deque<Chunk> pcm_;
     int64_t aNext_ = -1;
     std::deque<Coded> soft_;                      // MPEG-1/2 units not decoded yet

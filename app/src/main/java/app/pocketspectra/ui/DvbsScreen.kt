@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,14 +75,14 @@ fun DvbsScreen() {
                 status = if (active) dvbsStatusText(st) else null,
             ) {
                 val rates = DvbsSettings.SYMBOL_RATES.let { if (s.symbolRate in it) it else it + s.symbolRate }
-                ChipRow(tr("Symbolrate"), rates + OTHER, s.symbolRate, { if (it == OTHER) tr("andere …") else if (it == 0) tr("Automatisch") else rateText(it) }) {
+                Choice(tr("Symbolrate"), rates + OTHER, s.symbolRate, { if (it == OTHER) tr("andere …") else if (it == 0) tr("Automatisch") else rateText(it) }) {
                     if (it == OTHER) ownRate = true else Radio.setDvbs(s.copy(symbolRate = it))
                 }
                 val los = DvbsSettings.LO.let { if (s.loHz in it) it else it + s.loHz }
-                ChipRow(tr("LNB-Oszillator"), los + OTHER.toLong(), s.loHz, { if (it == OTHER.toLong()) tr("andere …") else loText(it) }) {
+                Choice(tr("LNB-Oszillator"), los + OTHER.toLong(), s.loHz, { if (it == OTHER.toLong()) tr("andere …") else loText(it) }) {
                     if (it == OTHER.toLong()) ownLo = true else Radio.setDvbs(withLo(s, it))
                 }
-                ChipRow(tr("Suchbereich"), DvbsSettings.RANGES, s.rangeHz, { "± " + if (it >= 1_000_000) "${it / 1_000_000} MHz" else "${it / 1000} kHz" }) { Radio.setDvbs(s.copy(rangeHz = it)) }
+                Choice(tr("Suchbereich"), DvbsSettings.RANGES, s.rangeHz, { "± " + if (it >= 1_000_000) "${it / 1_000_000} MHz" else "${it / 1000} kHz" }) { Radio.setDvbs(s.copy(rangeHz = it)) }
                 val out = s.ifHz > Radio.dvbsMaxIf || s.ifHz < MIN_FREQ_HZ
                 Text(
                     when {
@@ -112,6 +113,17 @@ fun DvbsScreen() {
 }
 
 private const val OTHER = -1
+
+/** A choice with its label above it: beside the chips it would scroll away with them. */
+@Composable
+private fun <T> Choice(label: String, choices: List<T>, selected: T, name: (T) -> String, onPick: (T) -> Unit) {
+    Column {
+        Text(label, color = TextDim, fontSize = Type.Label)
+        ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            choices.forEach { c -> FilterChip(selected = c == selected, modifier = Modifier.keepVisible(c == selected), onClick = { onPick(c) }, label = { Text(name(c), maxLines = 1, softWrap = false) }) }
+        }
+    }
+}
 
 /** Another oscillator: the stick stays where it is, the frequency on the air follows. */
 internal fun withLo(s: DvbsSettings, lo: Long): DvbsSettings = s.copy(loHz = lo, freq = lo + s.ifHz)
