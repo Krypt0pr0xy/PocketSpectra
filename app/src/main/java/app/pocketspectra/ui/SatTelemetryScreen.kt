@@ -82,7 +82,7 @@ fun SatTelemetryScreen() {
             )
         }
         item {
-            if (!inFrame) FrequencyField(formatFreq(s.freq)) { keypad = true }
+            if (!inFrame) FrequencyField(formatFreq(s.freq), s.freq) { keypad = true }
             ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SAT_TLM_PRESETS.forEach { p ->
                     val on = s.freq == p.freq && s.baud == p.baud
