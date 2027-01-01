@@ -9490,5 +9490,25 @@
 [
 "Telegrafie-Bake (Morsezeichen)",
 "sat/Satellites.kt:34"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:101"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:102"
+],
+[
+"Langsam",
+"ui/Ft8Screen.kt:205"
+],
+[
+"Schnell",
+"ui/Ft8Screen.kt:207"
+],
+[
+"läuft noch",
+"ui/Ft8Screen.kt:228"
 ]
 ]
