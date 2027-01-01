@@ -161,6 +161,12 @@ void AnalogRx::setOffset(double hz) {
     if (demod_ == Demod::WFM && bandwidth_ <= 0) setWfmWidth(WfmMonitor::kWidths[0]);
 }
 
+void AnalogRx::followOffset(double hz) {
+    std::lock_guard<std::mutex> l(mtx_);
+    offsetHz_ = hz;
+    nco_.setFreq(-(hz + afcHz_.load()), inRate_);
+}
+
 void AnalogRx::resetDetector() {
     SignalDetector::Kind k = demod_ == Demod::NFM ? SignalDetector::kFm
         : (demod_ == Demod::AM || demod_ == Demod::SAM) ? SignalDetector::kAm : SignalDetector::kNone;

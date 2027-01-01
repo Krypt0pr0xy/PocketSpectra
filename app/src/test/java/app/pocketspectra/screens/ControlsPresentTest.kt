@@ -198,6 +198,7 @@ class ControlsPresentTest {
         see("D-06", "Gespräche")
         see("D-07", "D-STAR")
         see("D-08", "YSF")
+        see("D-16", "P25")
         see("D-09", "M17")
         see("D-12", "NXDN48")
         see("D-12", "NXDN96")
@@ -252,6 +253,31 @@ class ControlsPresentTest {
         set(Radio.voice, "_found", null)
         set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         set(Radio, "_voiceFreq", 438_000_000L)
+        done()
+    }
+
+    /** D-20: P25 phase 2 names the time slot of a call and the site its scrambling belongs to, or says why nothing can be read. */
+    @Test fun p25Phase2ShowsSlotAndSite() {
+        start(Function.DIGIVOICE, Demod.NFM, 1)
+        val now = System.currentTimeMillis()
+        val p = app.pocketspectra.sdr.VoiceMode.P25
+        set(Radio, "_voiceMode", p)
+        set(Radio.voice, "_calls", listOf(
+            app.pocketspectra.sdr.VoiceCall(p, now - 3_000, slot = 2, colorCode = 0x3A1, source = "2620001", target = "4711", freq = 855_000_000),
+        ))
+        set(Radio.voice, "_p25Phase2", app.pocketspectra.sdr.P25Phase2(true, 0xBEE00, 0x4A2, 0x3A1, now))
+        compose.waitForIdle()
+        see("D-20", "TG 4711")
+        see("D-20", "Zeitschlitz 2")
+        see("D-20", "P25 Phase 2")
+        see("D-20", "WACN BEE00")
+        see("D-20", "System 4A2")
+        set(Radio.voice, "_p25Phase2", app.pocketspectra.sdr.P25Phase2(false, 0, 0, 0, now))
+        compose.waitForIdle()
+        see("D-20", "Signal erkannt, noch nicht lesbar")
+        set(Radio.voice, "_calls", emptyList<app.pocketspectra.sdr.VoiceCall>())
+        set(Radio.voice, "_p25Phase2", null)
+        set(Radio, "_voiceMode", app.pocketspectra.sdr.VoiceMode.DMR)
         done()
     }
 
@@ -398,15 +424,21 @@ class ControlsPresentTest {
         decoder("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
         decoder("PSK31"); see("G-40", "20 m"); see("G-40", "PSK63"); see("G-40", "Pause", icon = true); see("G-40", "Mithören"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("Olivia"); see("G-43", "20 m"); see("G-43", "16/500"); see("G-43", "Contestia"); see("G-43", "Pause", icon = true); see("G-43", "Mithören")
+        decoder("Hellschreiber"); see("G-44", "20 m"); see("G-44", "Feld-Hell"); see("G-44", "Umkehren"); see("G-44", "Pause", icon = true); see("G-44", "Mithören")
+        decoder("MFSK"); see("G-47", "Shortwave Radiogram"); see("G-47", "20 m"); see("G-47", "MFSK32"); see("G-47", "Pause", icon = true); see("G-47", "Mithören"); see("G-47", "Empfangene Bilder")
+        decoder("DominoEX"); see("G-48", "20 m"); see("G-48", "Thor"); see("G-48", "DominoEX FEC"); see("G-48", "Tempo"); see("G-48", "16"); see("G-48", "Pause", icon = true); see("G-48", "Mithören")
+        decoder("MT63"); see("G-49", "20 m"); see("G-49", "2000 Hz"); see("G-49", "Kurz"); see("G-49", "Pause", icon = true); see("G-49", "Mithören"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("NAVTEX"); see("G-41", "518 kHz"); see("G-41", "490 kHz"); see("G-41", "Nachrichten"); see("G-41", "Kurzwelle (Seesicherheit)"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
+        decoder("Sat-Telemetrie"); see("G-45", "FUNcube-1 (AO-73)"); see("G-45", "9600 Bd"); see("G-45", "Empfang starten"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("AIS"); see("G-08", "Schiffe"); see("F-10", "Zum eigenen Standort", icon = true)
         decoder("ACARS"); see("G-09", "ACARS"); see("G-29", "fest")
         noFocusButton("ACARS")  // four channels at once: the whole band
         decoder("APRS"); see("G-10", "APRS"); see("G-19", "9600 Bd"); see("G-19", "432,500"); see("G-19", "27,235 (CB 24)"); see("G-20", "Pakete"); see("G-20", "Stationen"); see("F-10", "Zum eigenen Standort", icon = true)  // APRS starts with the spectrum (and its Fokus button) closed
         decoder("Sonden"); see("G-11", "Radiosonden"); see("G-14", "Suchen"); see("F-10", "Zum eigenen Standort", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("VDL2"); see("G-12", "VDL2"); see("E-13", "Ganzes Spektrum", icon = true)
-        decoder("FT8"); see("G-16", "FT8 / FT4"); see("G-17", "20 m"); see("G-18", "Stationen ("); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("FT8"); see("G-16", "FT8 / FT4"); see("G-50", "Q65"); see("G-51", "MSK144"); see("G-52", "FST4W"); see("G-17", "20 m"); see("G-18", "Stationen ("); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("DCF77"); see("G-24", "Zeitzeichen der PTB"); see("G-24", "Mithören")
         decoder("TETRA"); see("G-25", "TETRA-Netzanzeige"); see("G-25", "Suchen"); see("G-38", "Spektrum"); see("G-38", "Schrittweise"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Tetrapol"); see("G-26", "Tetrapol-Netzanzeige"); see("G-26", "Kanalraster"); see("G-26", "±1 MHz"); see("G-26", "Suchen"); see("G-28", "Spektrum erscheint"); see("E-13", "Ganzes Spektrum", icon = true)
@@ -417,6 +449,10 @@ class ControlsPresentTest {
         decoder("Iridium"); see("G-35", "Erkennt die Bursts der Iridium-Satelliten"); see("G-35", "Liest keine Nachrichten und keine Positionen"); see("G-29", "fest")
         decoder("LoRa"); for (t in listOf("868 MHz (Europa)", "433 MHz (Europa)", "Eigene Frequenz", "Nachrichten", "Geräte", "Karte", "Pakete")) see("G-42", t)
         click("Kanäle"); see("G-42", "Kanal hinzufügen"); see("G-42", "Kanalname oder Kanal-Link"); see("G-42", "Schlüssel"); see("G-42", "Immer dabei: der öffentliche Kanal")
+        decoder("DVB-S/S2"); see("G-55", "Breitbandtransponder von QO-100"); see("G-55", "Symbolrate"); see("G-55", "Automatisch"); see("G-55", "LNB-Oszillator"); see("G-55", "Suchbereich"); see("G-55", "Der Stick empfängt auf 741,500 MHz."); see("G-55", "Das Bild erscheint hier.")
+        decoder("DVB-T"); see("G-54", "Digitales Antennenfernsehen"); see("G-54", "Kanalbreite"); see("G-54", "UHF-Kanal"); see("G-54", "Kanäle über 2 MHz Breite"); see("G-54", "Das Bild erscheint hier.")
+        decoder("DVB-T2"); see("G-56", "Digitales Antennenfernsehen über DVB-T2"); see("G-56", "Kanalbreite"); see("G-56", "UHF-Kanal"); see("G-56", "Kanäle über 2 MHz Breite"); see("G-56", "Das Bild erscheint hier.")
+        decoder("Analog-TV"); see("G-53", "Amateurfunk-Fernsehen (ATV)"); see("G-53", "FM (ATV)"); see("G-53", "FM braucht 16 MHz Bandbreite"); see("G-53", "Das Bild erscheint hier.")
         // an RTL stick here: the entry says why DECT needs a HackRF and offers no start
         decoder("DECT-Belegung"); see("G-37", "Nur mit HackRF One oder rad1o"); see("G-29", "fest")
         done()
@@ -494,10 +530,10 @@ class ControlsPresentTest {
         done()
     }
 
-    /** D-STAR and System Fusion speak like the other modes: the squelch for the sound is offered, no note that the voice is not decoded. */
+    /** D-STAR, System Fusion and P25 speak like the other modes: the squelch for the sound is offered, no note that the voice is not decoded. */
     @Test fun dstarAndYsfOfferTheSquelch() {
         start(Function.DIGIVOICE, Demod.NFM, 1)
-        for ((c, m) in listOf(app.pocketspectra.sdr.VoiceChoice.DSTAR to app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceChoice.YSF to app.pocketspectra.sdr.VoiceMode.YSF)) {
+        for ((c, m) in listOf(app.pocketspectra.sdr.VoiceChoice.DSTAR to app.pocketspectra.sdr.VoiceMode.DSTAR, app.pocketspectra.sdr.VoiceChoice.YSF to app.pocketspectra.sdr.VoiceMode.YSF, app.pocketspectra.sdr.VoiceChoice.P25 to app.pocketspectra.sdr.VoiceMode.P25)) {
             set(Radio, "_voiceChoice", c)
             set(Radio, "_voiceMode", m)
             compose.waitForIdle()

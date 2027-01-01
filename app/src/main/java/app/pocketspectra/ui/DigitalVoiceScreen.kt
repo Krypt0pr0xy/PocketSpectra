@@ -53,6 +53,7 @@ import app.pocketspectra.data.formatMhz
 import app.pocketspectra.sdr.CapacityPlus
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.NxdnSite
+import app.pocketspectra.sdr.P25Phase2
 import app.pocketspectra.sdr.nxdnBaud
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.VoiceCall
@@ -67,8 +68,8 @@ import java.util.Locale
 
 /**
  * Digitale Sprache: every digital voice mode in one place. "Auto" (the default) detects the mode
- * of each transmission (DMR, dPMR, NXDN48/96, D-STAR, System Fusion, M17) and recognises TETRA,
- * Tetrapol and P25 by their type only; a standard picked in the drop-down runs only its decoder
+ * of each transmission (DMR, dPMR, NXDN48/96, D-STAR, System Fusion, M17, P25) and recognises
+ * TETRA, Tetrapol and a P25 control channel by their type only; a standard picked in the drop-down runs only its decoder
  * (NXDN with its rate detected). DMR, dPMR and NXDN: digital radio voice (amateur repeaters,
  * professional users, digital PMR446): who talks (talk group / target, radio ID, time slot, colour
  * code), call log, speech through the phone speaker. Encrypted calls stay silent. D-STAR and System
@@ -102,18 +103,20 @@ fun DigitalVoiceScreen() {
     val filterBw by Radio.voiceBw.collectAsState()
     val capacityPlus by Radio.voice.capacityPlus.collectAsState()
     val nxdnSite by Radio.voice.nxdnSite.collectAsState()
+    val p25Phase2 by Radio.voice.p25Phase2.collectAsState()
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         item {
             ScreenHeader(
                 icon = Icons.AutoMirrored.Filled.Message,
                 title = tr("Digitale Sprache"),
-                description = tr("Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF und M17; TETRA, Tetrapol und P25 nur als Netzart. Oder eine Betriebsart fest wählen.") +
+                description = tr("Auto erkennt bei jeder Sendung DMR, dPMR, NXDN, D-STAR, YSF, M17 und P25; TETRA, Tetrapol und P25-Steuerkanäle nur als Netzart. Oder eine Betriebsart fest wählen.") +
                     " " + tr("Ohne Digitalfunk spielt Auto den Kanal als analoges FM.") +
                     " " + tr("Digitaler Sprechfunk: DMR-Relais (meist 438–439 MHz) und dPMR446 (446,0–446,2 MHz). Verschlüsseltes bleibt stumm.") +
                     " " + tr("NXDN48 (6,25 kHz) und NXDN96 (12,5 kHz): wer mit wem spricht, RAN und Sprache.") +
                     " " + tr("D-STAR und YSF: Rufzeichen, Relais und Sprache.") +
-                    " " + tr("M17: Rufzeichen, Text, Position und Sprache."),
+                    " " + tr("M17: Rufzeichen, Text, Position und Sprache.") +
+                    " " + tr("P25 (Phase 1 und 2): Sprechgruppe, Kennungen und Sprache."),
                 running = active,
                 startLabel = tr("Empfang starten"),
                 onStart = { Radio.startDigitalVoice() },
@@ -178,6 +181,7 @@ fun DigitalVoiceScreen() {
         }
         capacityPlus?.let { c -> if (active && mode == VoiceMode.DMR) item { CapacityPlusCard(c) } }
         nxdnSite?.let { c -> if (active && mode.nxdnBaud > 0) item { NxdnSiteCard(c) } }
+        p25Phase2?.let { c -> if (active && mode == VoiceMode.P25) item { P25Phase2Card(c) } }
         val nowKeys = callKeys(now)
         itemsIndexed(now, key = { i, _ -> "now-${nowKeys[i]}" }) { _, c -> CallCard(c, highlight = true) }
         // Auto listens on the channel set; the channel search looks for one mode (Auto there comes later)
@@ -481,14 +485,16 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    (if ((c.mode == VoiceMode.DMR || c.mode.nxdnBaud > 0) && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
+                    (if ((c.mode == VoiceMode.DMR || c.mode == VoiceMode.P25 || c.mode.nxdnBaud > 0) && c.group) "TG " else tr("an ")) + c.target.ifEmpty { "?" },
                     fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(end = 8.dp),
                 )
                 // takes the free width; next to a badge on a narrow phone a long callsign wraps instead of pushing the badge out
                 Text(tr("von ") + c.source.ifEmpty { "?" }, fontFamily = FontFamily.Monospace, color = Accent, maxLines = 3, modifier = Modifier.weight(1f))
-                if (c.encrypted) Badge(tr("VERSCHLÜSSELT"), Warn)
+                if (c.encrypted && !c.running) Badge(tr("VERSCHLÜSSELT"), Warn)
                 if (c.running) Badge(tr("SPRICHT"), Good)
             }
+            // both badges side by side would leave a narrow phone no room for the caller
+            if (c.encrypted && c.running) Badge(tr("VERSCHLÜSSELT"), Warn)
             Text(
                 listOfNotNull(
                     c.alias.ifEmpty { null },
@@ -500,8 +506,8 @@ internal fun CallCard(c: VoiceCall, highlight: Boolean) {
                     c.mode.label,
                     c.info.ifEmpty { null },
                     if (!c.mode.speech || (c.mode == VoiceMode.YSF && c.info.startsWith("Data FR"))) tr("ohne Sprache") else null,
-                    if (c.mode == VoiceMode.DMR && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
-                    if (c.colorCode < 0) null else if (c.mode.nxdnBaud > 0) "RAN ${c.colorCode}" else tr("Farbcode {0}", c.colorCode),
+                    if ((c.mode == VoiceMode.DMR || c.mode == VoiceMode.P25) && c.slot > 0) tr("Zeitschlitz {0}", c.slot) else null,
+                    if (c.colorCode < 0) null else if (c.mode.nxdnBaud > 0) "RAN ${c.colorCode}" else if (c.mode == VoiceMode.P25) "NAC %03X".format(c.colorCode) else tr("Farbcode {0}", c.colorCode),
                 ).plus(m17Details(c)).joinToString(" · "),
                 color = TextDim, fontSize = Type.Hint,
             )
@@ -536,6 +542,26 @@ internal fun NxdnSiteCard(c: NxdnSite) {
                 tr("NXDN-Bündelfunk: Standort aus den Rundsendungen. Die App folgt den Sprechkanälen nicht."),
                 color = TextDim, fontSize = Type.Hint,
             )
+        }
+    }
+}
+
+/** P25 phase 2: the site values its scrambling was undone with, or that the signal is there but cannot be read, and why. */
+@Composable
+internal fun P25Phase2Card(c: P25Phase2) {
+    Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text("P25 Phase 2 · TDMA", fontWeight = FontWeight.SemiBold, fontSize = Type.Lead)
+            if (c.readable) {
+                Text("WACN %05X · ".format(c.wacn) + tr("System {0}", "%03X".format(c.system)) + " · NAC %03X".format(c.nac), fontSize = Type.Body)
+                Text(tr("Kennungen des Netzes, aus dem Signal selbst errechnet; mit ihnen ist es verwürfelt."), color = TextDim, fontSize = Type.Hint)
+            } else {
+                Text(tr("Signal erkannt, noch nicht lesbar"), color = Warn, fontSize = Type.Body)
+                Text(
+                    tr("Phase 2 ist mit WACN, System und NAC des Netzes verwürfelt. Die App errechnet sie aus dem Signal, sobald genug davon sauber ankommt; bei schwachem Empfang gelingt das nicht."),
+                    color = TextDim, fontSize = Type.Hint,
+                )
+            }
         }
     }
 }
