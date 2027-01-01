@@ -2,6 +2,7 @@
 package app.pocketspectra.sdr
 
 import app.pocketspectra.i18n.tr
+import app.pocketspectra.rtty.HfPacketDecoder
 
 import android.content.Context
 import kotlin.math.asin
@@ -10,6 +11,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -279,7 +281,8 @@ object AprsParser {
 /**
  * APRS and packet radio. 1200 Bd (AFSK): multimon-ng in APRS mode on the NFM discriminator tap,
  * like the pager; it reports UI frames without layer 3 only. 9600 Bd (G3RUH): the engine's own
- * decoder, which hands over every AX.25 frame. Keeps the stations heard in this session, newest
+ * decoder, which hands over every AX.25 frame. 300 Bd (shortwave, SSB): [HfPacketDecoder] on the
+ * audio tap, every frame too. Keeps the stations heard in this session, newest
  * first, with a short track per station, and the frames heard for the packet monitor.
  */
 class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
@@ -306,13 +309,31 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
 
     /**
      * 1200 Bd: starts multimon-ng on a fresh FIFO and returns the FIFO path for the PCM tap.
-     * 9600 Bd: switches the engine's decoder on and collects its frames; returns null.
+     * 9600 Bd: switches the engine's decoder on and collects its frames; returns null. 300 Bd:
+     * switches the audio tap on and decodes it here; returns null.
      */
     fun start(home: Pair<Double, Double>?, baud: Int = 1200): String? {
         stop()
         this.home = home
         this.baud = baud
         _error.value = null
+        if (baud == 300) {
+            Engine.setAudioTap(true)
+            job = scope.launch(Dispatchers.Default) {
+                val d = HfPacketDecoder(TextRunner.RATE.toDouble())
+                val buf = FloatArray(TextRunner.BLOCK)
+                while (isActive) {
+                    val got = Engine.readAudioTap(buf)
+                    if (got == 0) {
+                        delay(15)
+                        continue
+                    }
+                    d.process(buf, 0, got)
+                    d.takeFrames().forEach { f -> handleFrame(f.joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }, 300) }
+                }
+            }
+            return null
+        }
         if (baud == 9600) {
             Engine.setPacketDecoder(true)
             job = scope.launch {
@@ -343,7 +364,7 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
         if (job != null) {
             job?.cancel()
             job = null
-            Engine.setPacketDecoder(false)
+            if (baud == 300) Engine.setAudioTap(false) else Engine.setPacketDecoder(false)
         }
     }
 
@@ -353,10 +374,10 @@ class AprsRunner(ctx: Context, private val scope: CoroutineScope) {
     /** Empties the packet monitor. */
     fun clearFrames() { _frames.value = emptyList() }
 
-    /** One frame of the 9600 Bd decoder (hex digits): into the monitor, APRS frames to the stations. */
+    /** One frame of the 9600 or 300 Bd decoder (hex digits): into the monitor, APRS frames to the stations. */
     @Synchronized
-    internal fun handleFrame(hex: String) {
-        val f = Ax25Frame.parseHex(hex, 9600, System.currentTimeMillis(), ++frameId) ?: return
+    internal fun handleFrame(hex: String, speed: Int = 9600) {
+        val f = Ax25Frame.parseHex(hex, speed, System.currentTimeMillis(), ++frameId) ?: return
         log(f)
         f.tnc2()?.let { station("APRS: $it") }
     }
