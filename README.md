@@ -139,7 +139,7 @@ rtl_tcp-Server ──TCP──▶ TcpSdr (sdr_device.cpp) ┴─▶ Engine (C++)
                                                   ├─ AnalogRx 1,92 MS/s ─▶ 48 kHz ────▶ AAudio
                                                   │     ├─ RDS-Decoder
                                                   │     ├─ NFM-Abgriff ─FIFO─▶ multimon-ng (Pager), SSTV, APT
-                                                  │     └─ Ton-Abgriff 48 kHz ─▶ 12 kHz, Zeitschlitze ─▶ ft8_lib (FT8/FT4), eigener Decoder (WSPR), eigener Decoder (JS8), eigener Decoder (Q65), eigener Decoder (MSK144), eigener Decoder (FST4/FST4W)
+                                                  │     └─ Ton-Abgriff 48 kHz ─▶ 12 kHz, Zeitschlitze ─▶ ft8_lib (FT8/FT4), eigene Decoder (WSPR, JS8, Q65, MSK144, FST4/FST4W)
                                                   ├─ DabRx 2,048 MS/s ─▶ welle.io ────▶ AAudio
                                                   ├─ AisRx 288 kS/s (2 Kanäle)
                                                   ├─ AcarsRx 960 kS/s (4 Kanäle)
