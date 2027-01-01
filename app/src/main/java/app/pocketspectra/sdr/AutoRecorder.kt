@@ -39,7 +39,7 @@ import org.json.JSONObject
  * time. [sat] (a catalogue number) makes it a satellite reception; in a program that starts at a
  * pass of that satellite the step lasts until the satellite has set. [demod] is the modulation
  * of an analog or SSTV step, [mode] the kind of a digital voice step (a [VoiceChoice] name or a former [VoiceMode] name) or
- * FT8/FT4 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
+ * FT8/FT4/WSPR/JS8 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
  */
 data class RecStep(
     val fn: Function,
@@ -292,20 +292,20 @@ object AutoRecorder {
     val STEP_FUNCTIONS: List<Function> = listOf(
         Function.RADIO, Function.ADSB, Function.PAGER, Function.ISM, Function.DAB, Function.AIS, Function.ACARS,
         Function.VDL2, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA, Function.TETRAPOL,
-        Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK,
+        Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.OLIVIA,
         Function.NAVTEX, Function.LORA, Function.DCF77,
         Function.WXSAT,
     )
 
     /** Functions whose result is one running text. */
-    private val TEXT = setOf(Function.RTTY, Function.PSK, Function.NAVTEX)
+    private val TEXT = setOf(Function.RTTY, Function.PSK, Function.OLIVIA, Function.NAVTEX)
 
     /** Functions whose frequency the step sets (the others listen on fixed channels). */
     fun tunable(fn: Function): Boolean = fn in TUNABLE
     private val TUNABLE = setOf(
         Function.RADIO, Function.PAGER, Function.ISM, Function.APRS, Function.SONDE, Function.DIGIVOICE, Function.TETRA,
         Function.TETRAPOL, Function.P25, Function.MPT1327, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY,
-        Function.PSK, Function.NAVTEX,
+        Function.PSK, Function.OLIVIA, Function.NAVTEX,
     )
 
     /** A usual start frequency for a new step of [fn]. */
@@ -328,6 +328,7 @@ object AutoRecorder {
         Function.FAX -> Radio.faxFreq.value
         Function.RTTY -> Radio.rttySettings.value.freq
         Function.PSK -> Radio.pskSettings.value.freq
+        Function.OLIVIA -> Radio.oliviaSettings.value.freq
         Function.NAVTEX -> Radio.navtexFreq.value
         else -> null
     }?.takeIf { it > 0 }
@@ -348,6 +349,7 @@ object AutoRecorder {
         Function.FAX -> 3_855_000
         Function.RTTY -> 147_300
         Function.PSK -> 14_071_000
+        Function.OLIVIA -> 14_072_900
         Function.NAVTEX -> NavtexFreqs.INTERNATIONAL
         else -> null
     }
@@ -363,6 +365,8 @@ object AutoRecorder {
         Function.FAX -> tr("Fax")
         Function.RTTY -> "RTTY"
         Function.PSK -> "PSK31"
+        Function.OLIVIA -> "Olivia"
+        Function.HELL -> "Hellschreiber"
         Function.NAVTEX -> "NAVTEX"
         Function.DCF77 -> "DCF77"
         Function.WXSAT, Function.LRPT -> tr("Satellit")
@@ -761,10 +765,11 @@ object AutoRecorder {
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> { f?.let { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }; Radio.startRtty() }
             Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
+            Function.OLIVIA -> { f?.let { Radio.setOlivia(Radio.oliviaSettings.value.copy(freq = it)) }; Radio.startOlivia() }
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             Function.LORA -> Radio.startLora()
             Function.DCF77 -> Radio.startDcf77()
-            Function.WXSAT, Function.LRPT, Function.SATTLM, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.IDLE -> {}
+            Function.WXSAT, Function.LRPT, Function.SATTLM, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.DECT, Function.HELL, Function.IDLE -> {}
         }
         return s.fn
     }
@@ -798,7 +803,7 @@ object AutoRecorder {
             Function.TETRAPOL -> listOf(Src(Radio.tetrapol.seen, { (it as TetrapolSeen).let { t -> "${t.countryCode}/${t.network}/${t.bsId}/${t.tunedHz}" } }, { (it as TetrapolSeen).last }, { describe(it) }))
             Function.P25 -> listOf(Src(Radio.p25.seen, { (it as P25Seen).let { t -> "${t.nac}/${t.tunedHz}" } }, { (it as P25Seen).last }, { describe(it) }))
             Function.DIGIVOICE -> listOf(Src(Radio.voice.calls, { (it as VoiceCall).let { c -> "${c.mode}/${c.start}/${c.slot}/${c.freq}" } }, { (it as VoiceCall).start }, { describe(it) }))
-            Function.FT8 -> listOf(Src(Radio.ft8.messages, { it.toString() }, { (it as Ft8Message).time }, { describe(it) }))
+            Function.FT8 -> listOf(Src(Radio.ft8.messages, { (it as Ft8Message).id }, { (it as Ft8Message).time }, { describe(it) }))
             Function.SSTV -> listOf(Src(Radio.sstv.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { (it as SstvImage).let { i -> "SSTV " + i.mode + (if (i.freqHz > 0) " · " + app.pocketspectra.data.formatFreq(i.freqHz) else "") } }, { (it as SstvImage).file }))
             Function.FAX -> listOf(Src(Radio.fax.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { tr("Fax") + " " + (it as SstvImage).mode }, { (it as SstvImage).file }))
             Function.WXSAT, Function.LRPT -> listOf(Src(Radio.apt.images, { (it as WxImage).file.path }, { (it as WxImage).time }, { (it as WxImage).title }, { (it as WxImage).file }))
@@ -830,7 +835,7 @@ object AutoRecorder {
                     }
                 }
                 in TEXT -> {
-                    val t = (when (fn) { Function.PSK -> Radio.psk; Function.NAVTEX -> Radio.navtex; else -> Radio.rtty }).text.value
+                    val t = (when (fn) { Function.PSK -> Radio.psk; Function.OLIVIA -> Radio.olivia; Function.NAVTEX -> Radio.navtex; else -> Radio.rtty }).text.value
                     if (textLen < 0) textLen = t.length
                     else if (t.length != textLen) {
                         val add = if (t.length > textLen) t.substring(textLen) else t

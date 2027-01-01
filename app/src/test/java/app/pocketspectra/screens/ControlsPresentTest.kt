@@ -394,6 +394,8 @@ class ControlsPresentTest {
         decoder("RTTY"); see("G-22", "Polarität"); see("G-22", "Nach Leerzeichen Buchstaben"); see("G-22", "Pause", icon = true); see("E-13", "Ganzes Spektrum", icon = true)
         see("G-23", "Deutscher Wetterdienst"); see("G-23", "10100,8 kHz"); see("G-23", "20 m")
         decoder("PSK31"); see("G-40", "20 m"); see("G-40", "PSK63"); see("G-40", "Pause", icon = true); see("G-40", "Mithören"); see("E-13", "Ganzes Spektrum", icon = true)
+        decoder("Olivia"); see("G-43", "20 m"); see("G-43", "16/500"); see("G-43", "Contestia"); see("G-43", "Pause", icon = true); see("G-43", "Mithören")
+        decoder("Hellschreiber"); see("G-44", "20 m"); see("G-44", "Feld-Hell"); see("G-44", "Umkehren"); see("G-44", "Pause", icon = true); see("G-44", "Mithören")
         decoder("NAVTEX"); see("G-41", "518 kHz"); see("G-41", "490 kHz"); see("G-41", "Nachrichten"); see("G-41", "Kurzwelle (Seesicherheit)"); see("E-13", "Ganzes Spektrum", icon = true)
         decoder("Satelliten"); see("G-04", "Standort"); see("G-07", "Beim Überflug"); see("G-05", "NOAA"); see("G-06", "Meteor")
         decoder("Sat-Telemetrie"); see("G-45", "FUNcube-1 (AO-73)"); see("G-45", "9600 Bd"); see("G-45", "Empfang starten"); see("E-13", "Ganzes Spektrum", icon = true)
