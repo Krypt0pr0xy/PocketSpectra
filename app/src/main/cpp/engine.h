@@ -95,6 +95,9 @@ public:
 
     // analog: picks the stick centre frequency itself and returns it
     int64_t analogTune(int64_t hz);
+    // The station tuned before moved to [hz] (Doppler shift): its decoders go on. Tunes afresh, as
+    // analogTune() does, when the stick has to be retuned for it. Returns the stick centre.
+    int64_t analogFollow(int64_t hz);
     // Tunes the stick directly (all modes except Analog, which uses analogTune()).
     void setHwFrequency(int64_t hz);
     int64_t centerFrequency() const { return center_; }
