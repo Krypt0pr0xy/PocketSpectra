@@ -116,7 +116,7 @@ class FreeSearchTest {
             return freeCandidates(findSignals(m, x, binHz, p), centre, p, 430_000_000, 430_400_000, mode.filter).map { (it.first.freq + 5_000) / 10_000 * 10_000 }.sorted()
         }
         assertEquals(listOf(430_100_000L), found(VoiceMode.DPMR))
-        for (mode in listOf(VoiceMode.DMR, VoiceMode.YSF, VoiceMode.M17)) assertEquals(mode.label, listOf(430_300_000L), found(mode))
+        for (mode in listOf(VoiceMode.DMR, VoiceMode.YSF, VoiceMode.M17, VoiceMode.P25)) assertEquals(mode.label, listOf(430_300_000L), found(mode))
         for (mode in listOf(VoiceMode.DSTAR, VoiceMode.NXDN48, VoiceMode.NXDN96)) assertEquals(mode.label, listOf(430_100_000L, 430_300_000L), found(mode))
     }
 
@@ -128,7 +128,7 @@ class FreeSearchTest {
         assertEquals(-2_500, freeOffsetHz(-2_500f))
         assertEquals(0, freeOffsetHz(2_600f))
         assertEquals(0, freeOffsetHz(Float.NaN))
-        assertEquals(setOf(0, 1, 2, 3, 4, 5), VoiceMode.entries.map { voiceDecoder(it) }.toSet())
+        assertEquals(setOf(0, 1, 2, 3, 4, 5, 6), VoiceMode.entries.map { voiceDecoder(it) }.toSet())
     }
 
     // ---------------------------------------------------------------- the scan loop

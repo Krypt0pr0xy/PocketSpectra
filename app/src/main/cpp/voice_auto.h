@@ -8,6 +8,8 @@
 //   NXDN    a frame with a valid LICH and a SACCH/FACCH1/CAC CRC (NxdnDecoder::syncs), each rate
 //   D-STAR  a header with its CRC or a data sync confirmed by the next one (DstarDecoder::syncs), three
 //   YSF     a FICH through Golay and CRC (YsfDecoder::syncs)
+//   P25     a header or voice data unit with a valid NID (P25VoiceDecoder::syncs); a control channel
+//           has none and stays a recognised system
 //   M17     an LSF with its CRC or a stream frame that passed its checks (M17Decoder::syncs)
 // Then only the winner is fed (and its voice played); when it has counted nothing for kQuiet the
 // others listen again beside it, and after kHold it is let go: every transmission is detected
@@ -77,11 +79,12 @@ class M17Decoder;
 class TetraDecoder;
 class TetrapolDecoder;
 class P25Decoder;
+class P25VoiceDecoder;
 
 class VoiceAuto {
 public:
     // the order of VoiceMode in the app (sdr/DigitalVoice.kt)
-    enum Kind { Dmr, Dpmr, Nxdn48, Nxdn96, Dstar, Ysf, M17, kKinds };
+    enum Kind { Dmr, Dpmr, Nxdn48, Nxdn96, Dstar, Ysf, M17, P25Voice, kKinds };
     enum System { NoSystem = -1, Tetra, TetraDmo, Tetrapol, P25, kSystems };
     static constexpr unsigned kNetworks = 1u << kKinds;
     static constexpr unsigned kFm = 1u << (kKinds + 1);  // play analogue FM when no digital signal is there
@@ -97,6 +100,7 @@ public:
         TetraDecoder* tetra = nullptr;
         TetrapolDecoder* tetrapol = nullptr;
         P25Decoder* p25 = nullptr;
+        P25VoiceDecoder* p25Voice = nullptr;
     };
     // mask: bit k = Kind k is a candidate, kNetworks = recognise the network systems; 0 stops.
     // Only while nothing feeds: the decoders of the mask are reset (NXDN set to its rate) by the
@@ -123,7 +127,7 @@ public:
     bool fm() const { return fm_.load(); }
     // voice frames of kind k may go to speech now: the mode that won (always true when off)
     bool plays(int k) const { return mask_.load() == 0 || kind_.load() == k; }
-    // plays(k) for D-STAR and YSF, which share one speech synthesis (mbelib) outside AnalogRx: true
+    // plays(k) for D-STAR, YSF and P25, which share one speech synthesis (mbelib) outside AnalogRx: true
     // when a frame of kind k may go to speech now; sets first when the synthesis must start afresh
     // (the decoder's first frame of a call, or another kind spoke last, e.g. Auto found D-STAR in
     // the middle of a call). Called on the thread that feeds the decoders.

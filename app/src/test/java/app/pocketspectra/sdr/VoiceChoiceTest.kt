@@ -19,11 +19,12 @@ import org.junit.Test
  */
 class VoiceChoiceTest {
     @Test fun choicesAndTheirMasks() {
-        assertEquals(listOf("Auto", "DMR", "dPMR", "NXDN", "D-STAR", "YSF", "M17"), VoiceChoice.entries.map { it.label })
+        assertEquals(listOf("Auto", "DMR", "dPMR", "NXDN", "D-STAR", "YSF", "M17", "P25"), VoiceChoice.entries.map { it.label })
         assertEquals(VoiceMode.entries, VoiceChoice.AUTO.modes)
         // every mode, plus the recognition of TETRA, Tetrapol and P25, plus analogue FM (D-15: Auto only)
-        assertEquals(0x7F or VoiceChoice.NETWORKS or VoiceChoice.FM, VoiceChoice.AUTO.mask)
-        assertEquals(1 shl 8, VoiceChoice.FM)
+        assertEquals(0xFF or VoiceChoice.NETWORKS or VoiceChoice.FM, VoiceChoice.AUTO.mask)
+        assertEquals(1 shl 8, VoiceChoice.NETWORKS)
+        assertEquals(1 shl 9, VoiceChoice.FM)
         assertEquals(0, VoiceChoice.NXDN.mask and VoiceChoice.FM)
         assertEquals(1 shl VoiceMode.NXDN48.ordinal or (1 shl VoiceMode.NXDN96.ordinal), VoiceChoice.NXDN.mask)
         for (c in VoiceChoice.entries.filter { it != VoiceChoice.AUTO && it != VoiceChoice.NXDN }) {
@@ -33,7 +34,7 @@ class VoiceChoiceTest {
         }
         assertTrue(VoiceChoice.AUTO.detects && VoiceChoice.NXDN.detects)
         // the engine's order (voice_auto.h Kind) is the mode order
-        assertEquals(listOf("DMR", "DPMR", "NXDN48", "NXDN96", "DSTAR", "YSF", "M17"), VoiceMode.entries.map { it.name })
+        assertEquals(listOf("DMR", "DPMR", "NXDN48", "NXDN96", "DSTAR", "YSF", "M17", "P25"), VoiceMode.entries.map { it.name })
         assertNotNull(choiceHint(VoiceChoice.AUTO))
         assertNotNull(choiceHint(VoiceChoice.NXDN))
         assertNull(choiceHint(VoiceChoice.DMR))
@@ -61,6 +62,7 @@ class VoiceChoiceTest {
         assertEquals(VoiceFound(null, null), VoiceFound.parse(FloatArray(8)))
         assertEquals(VoiceFound(VoiceMode.DMR, null), VoiceFound.parse(floatArrayOf(1f, 0f, 0f, -1f)))
         assertEquals(VoiceFound(VoiceMode.M17, null), VoiceFound.parse(floatArrayOf(7f, 2f, 0f, -1f)))  // a mode wins over a system
+        assertEquals(VoiceFound(VoiceMode.P25, null), VoiceFound.parse(floatArrayOf(8f, 4f, 0f, -1f)))  // P25 voice, not only its network
         assertEquals(VoiceFound(null, VoiceSystem.TETRA), VoiceFound.parse(floatArrayOf(0f, 1f, 3f, 200f)))  // activity only for DMO
         assertEquals(VoiceFound(null, VoiceSystem.TETRA_DMO, 17.5f, 1200), VoiceFound.parse(floatArrayOf(0f, 2f, 17.5f, 1200f)))
         assertEquals(VoiceFound(null, VoiceSystem.P25), VoiceFound.parse(floatArrayOf(0f, 4f, 0f, -1f)))
