@@ -80,6 +80,24 @@ int main() {
         printf("   %s Hamming(15,11): %d code words, %d of %d single errors not put right\n", good ? "OK  " : "FAIL", words, wrong, words * 15);
         fails += !good;
     }
+    // Hamming(15,11) of IMBE 7200x4400: every single error of every code word is put right
+    {
+        int words = 0, wrong = 0;
+        for (int v = 0; v < 32768; v++) {
+            char w[15], o[15];
+            for (int k = 0; k < 15; k++) w[k] = (char)(v >> k & 1);
+            if (mbe_hamming1511(w, o) != 0) continue;
+            words++;
+            for (int p = 0; p < 15; p++) {
+                char e[15];
+                std::copy(w, w + 15, e);
+                e[p] ^= 1;
+                mbe_hamming1511(e, o);
+                if (!std::equal(w, w + 15, o)) wrong++;
+            }
+        }
+        if (words != 2048 || wrong) { printf("hamming1511: %d words, %d wrong\n", words, wrong); fails++; }
+    }
     printf(fails ? "MBELIB TEST FAILED (%d)\n" : "mbelib: all checks passed\n", fails);
     return fails ? 1 : 0;
 }
