@@ -211,6 +211,43 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * A CW beacon runs in the radio: CW with the Morse decoder on (the user's own switch stays as it
+     * was), and the Doppler steps after the first go through analogFollow, which lets the decoder go on.
+     */
+    @Test fun satelliteCwBeaconKeepsTheMorseDecoder() {
+        val before = Radio.prefs.cwDecode
+        val demod = Radio.analog.value
+        try {
+            Radio.setCwDecode(false)
+            val iss = app.pocketspectra.sat.SATELLITES.first { it.catalog == 25544 }
+            // near its largest value the shift stands still for a while: a place where it moves now
+            val sgp = app.pocketspectra.sat.Sgp4(Radio.satellites.tles.value.getValue(25544))
+            val now = System.currentTimeMillis()
+            fun at(lon: Double, ms: Long) = Radio.dopplerAt(sgp, app.pocketspectra.sat.Observer(47.5, lon), ms, 437_500_000)
+            val lon = (-170..170 step 20).map { it.toDouble() }.maxByOrNull { kotlin.math.abs(at(it, now + 10_000) - at(it, now)) }!!
+            Radio.setManualLocation(47.5, lon)
+            Radio.prefs.satDoppler = true
+            val link = app.pocketspectra.sat.SatLink(437_500_000, app.pocketspectra.sat.SatDecoder.CW)
+            assertEquals(Function.RADIO, Radio.startSatellite(iss, link))
+            idle()
+            assertEquals(app.pocketspectra.data.Demod.CW, Radio.analog.value.demod)
+            assertTrue("Morse decoder on", Radio.cw.value.on && fake.last("setCwDecoder") == true)
+            assertEquals("the user's switch stays", false, Radio.prefs.cwDecode)
+            waitFor(3_000) { Radio.satTrack.value != null }
+            val end = System.currentTimeMillis() + 20_000
+            while (fake.last("analogFollow") == null && System.currentTimeMillis() < end) pump(250)
+            val at = fake.last("analogFollow") as Long
+            assertTrue("followed to $at", kotlin.math.abs(at - 437_500_000L) < 12_000)
+        } finally {
+            Radio.stop()
+            Radio.prefs.obsManual = false
+            Radio.setCwDecode(before)
+            Radio.applyPreset(demod.freq, demod.demod, demod.step, demod.bandwidth)
+            Radio.stop()
+        }
+    }
+
     @Test fun aprsRetuneKeepsTheDecoder() {
         val before = Radio.aprsFreq.value to Radio.aprsBaud.value
         try {

@@ -85,6 +85,7 @@ object NativeSdr {
     external fun setVolume(v: Float)
 
     external fun analogTune(hz: Long): Long
+    external fun analogFollow(hz: Long): Long
     /** Analog mode at 240 kS/s for one narrow channel ([restart]: switch a running stream now). */
     external fun setAnalogNarrow(on: Boolean, restart: Boolean)
     /** NFM tone squelch: [mode] 0 noise, 1 CTCSS ([value] = tone index), 2 DCS ([value] = code, negative = inverted) */

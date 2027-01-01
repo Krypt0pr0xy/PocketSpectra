@@ -37,6 +37,8 @@ interface EngineApi {
     fun setMode(mode: Int)
     fun setVolume(v: Float)
     fun analogTune(hz: Long): Long
+    /** The tuned station moved to [hz] (Doppler shift): its decoders go on. */
+    fun analogFollow(hz: Long): Long
     fun setAnalogNarrow(on: Boolean, restart: Boolean)
     fun setToneSquelch(mode: Int, value: Int)
     fun toneHeard(): IntArray
@@ -186,6 +188,7 @@ object Engine : EngineApi {
     override fun setMode(mode: Int) = impl.setMode(mode)
     override fun setVolume(v: Float) = impl.setVolume(v)
     override fun analogTune(hz: Long): Long = impl.analogTune(hz)
+    override fun analogFollow(hz: Long): Long = impl.analogFollow(hz)
     override fun setAnalogNarrow(on: Boolean, restart: Boolean) = impl.setAnalogNarrow(on, restart)
     override fun setToneSquelch(mode: Int, value: Int) = impl.setToneSquelch(mode, value)
     override fun toneHeard(): IntArray = impl.toneHeard()
@@ -317,6 +320,7 @@ object Engine : EngineApi {
         override fun setMode(mode: Int) = NativeSdr.setMode(mode)
         override fun setVolume(v: Float) = NativeSdr.setVolume(v)
         override fun analogTune(hz: Long): Long = NativeSdr.analogTune(hz)
+        override fun analogFollow(hz: Long): Long = NativeSdr.analogFollow(hz)
         override fun setAnalogNarrow(on: Boolean, restart: Boolean) = NativeSdr.setAnalogNarrow(on, restart)
         override fun setToneSquelch(mode: Int, value: Int) = NativeSdr.setToneSquelch(mode, value)
         override fun toneHeard(): IntArray = NativeSdr.toneHeard()
