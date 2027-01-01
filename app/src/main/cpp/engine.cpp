@@ -489,8 +489,21 @@ void Engine::applyFrequency(int64_t hz) {
         if (dsActive_ > 0 && ds == 0) tfForce_ = true;
         dsActive_ = ds;
     }
-    if (usable()) timed(lost_, "set frequency", [&] { return dev_->setFrequency((uint32_t)hz); });
+    if (usable()) timed(lost_, "set frequency", [&] { return dev_->setFrequency((uint64_t)hz); });
     flushSettling(hz);
+}
+
+void Engine::setTv(bool fm) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    if (tvFm_ == fm) return;
+    tvFm_ = fm;
+    if (mode_.load() == Mode::Tv) setMode(Mode::Tv);
+}
+
+void Engine::setDvbs(int rate, int symbolRate, int offsetHz, int rangeHz) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    dvbsIn_ = rate; dvbsRate_ = symbolRate; dvbsOffset_ = offsetHz; dvbsRange_ = rangeHz;
+    if (mode_.load() == Mode::Dvbs) setMode(Mode::Dvbs);
 }
 
 bool Engine::calTune(int64_t hz) {
@@ -651,6 +664,9 @@ void Engine::setMode(Mode m) {
     if (m != Mode::Dab) dab.shutdown();
     if (m != Mode::Ism && m != Mode::Adsb) raw.fifo.close();
     if (m != Mode::Analog) analog.setPcmTap("");
+    tv.stopThread();
+    dvbs.reset();
+    ts.stop();
     switch (m) {
         case Mode::Analog: {
             // playback: the recording was made with the narrow input or without it, and that decides,
@@ -723,6 +739,30 @@ void Engine::setMode(Mode m) {
             lora.reset();
             audio.stop();
             break;
+        case Mode::Tv: {
+            // an RTL stick is too narrow for FM: AM whatever was asked for (the app offers no FM then)
+            const bool wide = dev_ && (dev_->fixedRate() ? dev_->fixedRate() == (uint32_t)AtvRx::kWideRate : !dev_->isNetwork() && dev_->wide());
+            rate_ = wide ? AtvRx::kWideRate : AtvRx::kNarrowRate;
+            bufLen_ = 16 * 4096;
+            tv.setup((int)rate_.load(), wide && tvFm_);
+            tv.onAudio = [this](const float* p, size_t n) { audio.write(p, n); };
+            tv.startThread();
+            sink = &tv;
+            audio.start(AtvRx::kAudioRate);
+            break;
+        }
+        case Mode::Dvbs: {
+            rate_ = dev_ && dev_->fixedRate() ? dev_->fixedRate() : (uint32_t)dvbsIn_;
+            bufLen_ = 16 * 4096;
+            ts.onAudio = [this](const float* p, size_t n, int rate) { audio.start(rate); audio.write(p, n); };
+            dvbs.onTs = [this](const uint8_t* p, size_t n) { ts.feed(p, n); };
+            dvbs.onNew = [this] { ts.restart(); };
+            dvbs.configure(rate_.load(), dvbsRate_, dvbsOffset_, dvbsRange_);
+            ts.start();
+            sink = &dvbs;
+            audio.stop();
+            break;
+        }
         case Mode::Dect:
             // no raw recording of the DECT band (see recordIq)
             iqRec.stop();
@@ -780,8 +820,8 @@ void Engine::startStream() {
     lastDataMs_.store(nowMs());
     streaming_.store(true);
 
-    // ~2 s of samples at the highest rate; the USB thread only copies into it
-    size_t want = 8u << 20;
+    // 1 s of samples or more; the USB thread only copies into it
+    size_t want = std::max<size_t>(8u << 20, 2 * (size_t)rate_.load());
     if (ring_.size() != want) ring_.assign(want, 0);
     rHead_.store(0);
     rTail_.store(0);
@@ -991,7 +1031,7 @@ void Engine::processLoop() {
         // rtl_433, AIS or ACARS (spectrum and detector above still see them). The analog receiver
         // removes the marked lines in its channel itself, automatic lines never.
         // not LoRa: a line does no harm there, and the time is better spent on the receiver
-        if (md != Mode::Analog && md != Mode::Idle && md != Mode::Cal && md != Mode::Lora && spurs.count() > 0) {
+        if (md != Mode::Analog && md != Mode::Idle && md != Mode::Cal && md != Mode::Lora && md != Mode::Tv && md != Mode::Dvbs && spurs.count() > 0) {
             wideSpur_.processCu8(tmp.data(), chunk, (float)rate_.load());
             wideActive_.store(wideSpur_.active());
             std::vector<double> f;

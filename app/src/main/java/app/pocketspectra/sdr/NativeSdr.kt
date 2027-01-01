@@ -28,6 +28,10 @@ object NativeSdr {
     const val MODE_DECT = 10
     /** LoRa receiver: 2.0 MS/s, the settings of loraConfig */
     const val MODE_LORA = 11
+    /** analogue television: 16 MS/s with a HackRF, 2.4 MS/s (AM only) with an RTL stick */
+    const val MODE_TV = 12
+    /** DVB-S/S2 television: input rate by symbol rate (DvbsSettings.inputRate) */
+    const val MODE_DVBS = 13
 
     const val SPECTRUM_BINS = 1024
     /** bins of the searches' spectrum ([searchSpectrumRead]) */
@@ -168,6 +172,31 @@ object NativeSdr {
     external fun wmbusPoll(): ByteArray
     /** Iridium recogniser counts (MODE_IRIDIUM), fields separated by 0x1F (see jni.cpp iridiumPoll). */
     external fun iridiumPoll(): ByteArray
+    /** Television (MODE_TV): FM or AM, FM with de-emphasis; a running receiver starts anew. */
+    external fun tvConfig(fm: Boolean, deemphasis: Boolean)
+    /** State of the television receiver, ten numbers (see jni.cpp tvStatus and TvStats). */
+    external fun tvStatus(): IntArray
+    /** The last picture into [px] (720 x 576 ARGB) if newer than [seq]: number * 1000 + height, else 0. */
+    external fun tvPicture(px: IntArray, seq: Long): Long
+    /** DVB-S/S2 (MODE_DVBS): input rate, symbol rate (0: automatic), the signal's place from the stick's centre, how far around it to look. A running receiver starts anew. */
+    external fun dvbsConfig(rate: Int, symbolRate: Int, offsetHz: Int, rangeHz: Int)
+    /** State of the DVB-S/S2 receiver, fields separated by 0x1F (dvbs_rx.h, DvbsStats). */
+    external fun dvbsPoll(): ByteArray
+    /** Some symbols after the carrier recovery: x, y, x, y … */
+    external fun dvbsPoints(): FloatArray
+    /** State of the transport stream player (ts_player.h, TsInfo), UTF-8. */
+    external fun tsPoll(): ByteArray
+    /** Programme to play, 0: the first one with a picture. */
+    external fun tsSelect(service: Int)
+    /**
+     * The next H.264 or H.265 access unit into the direct buffer; [info]: stream type, time stamp in
+     * 90 kHz, 1 with parameter sets (2: first after a gap), width, height. Its size, 0: none, -size: too large.
+     */
+    external fun tsVideoUnit(buf: java.nio.ByteBuffer, info: LongArray): Int
+    /** System.nanoTime() of the time stamp 0. */
+    external fun tsClock(): Long
+    /** The MPEG-1/2 picture due now (ARGB), null: no new one; [info]: width, height, pixel aspect w, h. */
+    external fun tsPicture(info: IntArray): IntArray?
     /** What the LoRa receiver (MODE_LORA) listens to: "hz,bandwidth,SF;…". */
     external fun loraConfig(settings: String)
     /** LoRa counts and the packets since the last call, records separated by 0x1E, fields by 0x1F (see lora.h). */
@@ -175,10 +204,21 @@ object NativeSdr {
     /** DECT band occupancy counters (MODE_DECT), see jni.cpp dectPoll and DectRunner.handle. */
     external fun dectPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
-    /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
-    external fun setPacketDecoder(on: Boolean)
-    /** AX.25 frames since the last call, one per line as hex digits (without the CRC). */
+    /**
+     * Packet radio on the NFM receiver: 9600 Bd (G3RUH) every frame, 1200 Bd (AFSK) those with FX.25
+     * or IL2P; 300 those with FX.25 or IL2P among the bits given to [packetBits]; 0 off.
+     */
+    external fun setPacketDecoder(baud: Int)
+    /** The next bits (0 or 1) of one receiver of HfPacketDecoder, receiver 0 first. */
+    external fun packetBits(branch: Int, bits: ByteArray)
+    /** AX.25 frames since the last call, one per line, see [Ax25Frame.parseLine]. */
     external fun packetPoll(): String
+    /** BPSK telemetry of satellites on the channel samples (AM filter): 1200, 2400, 4800 or 9600 Bd, 0 off. */
+    external fun setBpskDecoder(baud: Int)
+    /** Frames since the last call, one per line: "F errors hex" (AO-40 FEC) or "A 0 hex" (AX.25). */
+    external fun bpskPoll(): String
+    /** quality 0..1, offset in the channel in Hz */
+    external fun bpskState(): FloatArray
     external fun sondePoll(): String
     /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */
     external fun sondeSyncs(): Long
@@ -258,8 +298,11 @@ object NativeSdr {
     external fun setAudioTapRaw(on: Boolean)
     external fun readAudioTap(out: FloatArray): Int
 
-    /** FT8 (or FT4) slot collector on the audio tap: starts with an empty slot. */
-    external fun ft8Start(ft4: Boolean)
+    /**
+     * Slot collector of FT8 and its relatives on the audio tap: starts with an empty slot. [mode] is Ft8Mode.id, for Q65 with
+     * submode and slot length (Q65Setup.id); [periodS]: slot of FST4 and FST4W.
+     */
+    external fun ft8Start(mode: Int, periodS: Int)
     /** Files the audio received since the last call into the time slot of [utcMs] (now). True: a slot is ready for [ft8Decode]. */
     external fun ft8Pump(utcMs: Long): Boolean
     /** Decodes the ready slot, off the pump's thread. "" if none; else the slot start (UTC ms) and one line "snr|dt|freq|text" per message. */
