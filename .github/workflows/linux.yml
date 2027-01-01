@@ -170,9 +170,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           ls -l *.deb *.pkg.tar.zst
+          # Own file beside the APK's SHA256SUMS, which is uploaded by hand (docs/RELEASE.md)
+          sha256sum *.deb *.pkg.tar.zst > SHA256SUMS-linux
+          sha256sum -c SHA256SUMS-linux
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$TAG" --notes "Pocket Spectra $TAG"
-          gh release upload "$TAG" *.deb *.pkg.tar.zst -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" *.deb *.pkg.tar.zst SHA256SUMS-linux -R "$GITHUB_REPOSITORY" --clobber
       # The package sources (docs/LINUX.md, "Updates"): one release per source (repo-x86_64,
       # repo-aarch64 for pacman, repo-apt for apt), marked as pre-release so "latest" stays the
       # version. Each holds only the newest packages: new files first, then the index, then the

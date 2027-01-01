@@ -17,6 +17,8 @@ sudo apt install ./pocketspectra_<version>_amd64.deb
 
 Danach findet sich Pocket Spectra im Startmenü (je nach Oberfläche unter *Multimedia* oder *Amateurfunk*). Im Terminal startet es mit `pocketspectra`.
 
+Die Prüfsummen der Pakete stehen im selben Release in `SHA256SUMS-linux`. Liegen Paket und Datei im selben Ordner, prüft `sha256sum -c --ignore-missing SHA256SUMS-linux` das heruntergeladene Paket.
+
 Voraussetzung ist Debian 12, Raspberry Pi OS (Bookworm), Ubuntu 24.04 oder neuer. Java muss nicht installiert sein, das Paket bringt seine eigene Laufzeit mit.
 
 **Arch Linux, CachyOS, EndeavourOS, Manjaro:** Paket `pocketspectra-<version>-1-x86_64.pkg.tar.zst` (Raspberry Pi mit Arch: `aarch64`) aus den Releases:

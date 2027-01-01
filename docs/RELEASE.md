@@ -102,8 +102,8 @@ Branch `apk` lag.
    `release` neu starten (Actions → Linux → Lauf des Tags → Job `release` → „Re-run this job“):
    Er findet dann das richtige Release und hängt die Pakete daran.
 
-   `SHA256SUMS` nennt danach nur die APK im Release, nicht die Linux-Pakete; deren Prüfsummen
-   stehen nirgends.
+   `SHA256SUMS` nennt nur die APK. Die Prüfsummen der Linux-Pakete legt der Workflow als eigene
+   Datei `SHA256SUMS-linux` dazu, damit er die von Hand hochgeladene `SHA256SUMS` nie überschreibt.
 
 5. Danach, wenn gewünscht: Testkanal mit `scripts/publish-apk.sh` (Ausgabe mit Updater).
 6. Google Play: dieselbe Version als App Bundle der Store-Ausgabe (`./gradlew bundleStoreRelease`).
