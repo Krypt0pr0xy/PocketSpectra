@@ -93,6 +93,7 @@ object NativeSdr {
     external fun setVolume(v: Float)
 
     external fun analogTune(hz: Long): Long
+    external fun analogFollow(hz: Long): Long
     /** Analog mode at 240 kS/s for one narrow channel ([restart]: switch a running stream now). */
     external fun setAnalogNarrow(on: Boolean, restart: Boolean)
     /** NFM tone squelch: [mode] 0 noise, 1 CTCSS ([value] = tone index), 2 DCS ([value] = code, negative = inverted) */
@@ -215,10 +216,21 @@ object NativeSdr {
     /** DECT band occupancy counters (MODE_DECT), see jni.cpp dectPoll and DectRunner.handle. */
     external fun dectPoll(): ByteArray
     /** Sonde frames of all types, one per line: type|serial|frame|lat|lon|alt|vE|vN|vU|sats|battery|hasPos (sats, battery empty = not sent) */
-    /** 9600 Bd packet radio decoder (G3RUH) on the NFM receiver (25 kHz filter). */
-    external fun setPacketDecoder(on: Boolean)
-    /** AX.25 frames since the last call, one per line as hex digits (without the CRC). */
+    /**
+     * Packet radio on the NFM receiver: 9600 Bd (G3RUH) every frame, 1200 Bd (AFSK) those with FX.25
+     * or IL2P; 300 those with FX.25 or IL2P among the bits given to [packetBits]; 0 off.
+     */
+    external fun setPacketDecoder(baud: Int)
+    /** The next bits (0 or 1) of one receiver of HfPacketDecoder, receiver 0 first. */
+    external fun packetBits(branch: Int, bits: ByteArray)
+    /** AX.25 frames since the last call, one per line, see [Ax25Frame.parseLine]. */
     external fun packetPoll(): String
+    /** BPSK telemetry of satellites on the channel samples (AM filter): 1200, 2400, 4800 or 9600 Bd, 0 off. */
+    external fun setBpskDecoder(baud: Int)
+    /** Frames since the last call, one per line: "F errors hex" (AO-40 FEC) or "A 0 hex" (AX.25). */
+    external fun bpskPoll(): String
+    /** quality 0..1, offset in the channel in Hz */
+    external fun bpskState(): FloatArray
     external fun sondePoll(): String
     /** Frame starts of sondes found so far, all sonde decoders together (frequency search) */
     external fun sondeSyncs(): Long
@@ -298,8 +310,11 @@ object NativeSdr {
     external fun setAudioTapRaw(on: Boolean)
     external fun readAudioTap(out: FloatArray): Int
 
-    /** FT8 (or FT4) slot collector on the audio tap: starts with an empty slot. */
-    external fun ft8Start(ft4: Boolean)
+    /**
+     * Slot collector of FT8 and its relatives on the audio tap: starts with an empty slot. [mode] is Ft8Mode.id, for Q65 with
+     * submode and slot length (Q65Setup.id); [periodS]: slot of FST4 and FST4W.
+     */
+    external fun ft8Start(mode: Int, periodS: Int)
     /** Files the audio received since the last call into the time slot of [utcMs] (now). True: a slot is ready for [ft8Decode]. */
     external fun ft8Pump(utcMs: Long): Boolean
     /** Decodes the ready slot, off the pump's thread. "" if none; else the slot start (UTC ms) and one line "snr|dt|freq|text" per message. */
