@@ -77,14 +77,20 @@ import org.osmdroid.views.overlay.Overlay
  * amsat.org/live-digipeater-satellites: "ISS 145.825 MHz (1k2 AFSK/APRS)"); 432.500 MHz is the
  * APRS frequency on 70 cm in IARU Region 1 (IARU R1 UHF band plan 2020, read in the copy at
  * irts.ie/dnloads/IARU-R1-Bandplan-UHF-2020.pdf: "432.500 New APRS frequency"). CB channels 24 and
- * 25 (27.235/27.245 MHz) carry packet radio (1200 Bd AFSK) in Germany and Switzerland. Any other
+ * 25 (27.235/27.245 MHz) carry packet radio (1200 Bd AFSK) in Germany and Switzerland. Shortwave
+ * (300 Bd, SSB; the middle between the tones): APRS on 30 m, "10.1476 MHz USB" with tones around
+ * 1700 Hz, and Network 105 on 20 m, "14.105 MHz LSB" with 1600/1800 Hz (qsl.net/ww2bsa). Any other
  * frequency: the digital frame's frequency field.
  */
 private val APRS_FREQS get() = listOf(
     144_800_000L to tr("144,800 (Europa)"), 144_390_000L to localDecimal("144,390 (USA)"),
     145_825_000L to tr("145,825 (ISS, Satelliten)"), 432_500_000L to tr("432,500 (70 cm)"),
     27_235_000L to localDecimal("27,235 (CB 24)"), 27_245_000L to localDecimal("27,245 (CB 25)"),
+    10_149_300L to localDecimal("10,1493 (APRS 30 m)"), 14_103_300L to localDecimal("14,1033 (Network 105)"),
 )
+
+/** Speed for a usual frequency: 300 Bd below 24 MHz, elsewhere the one in use, 1200 Bd in place of 300. */
+internal fun aprsBaudFor(hz: Long, baud: Int): Int = if (hz < app.pocketspectra.data.HF_BELOW_HZ) 300 else if (baud == 300) 1200 else baud
 
 /**
  * APRS: amateur radio positions (cars, hikers, weather stations, digipeaters) on 144.800 MHz,
@@ -143,10 +149,10 @@ fun AprsScreen() {
             // ISS, 9600 Bd FSK G3RUH on 70 cm and satellites)
             if (!sheetUp) ScrollRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 APRS_FREQS.forEach { (hz, label) ->
-                    FilterChip(selected = freq == hz, modifier = Modifier.keepVisible(freq == hz), onClick = { Radio.setAprsFreq(hz) }, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
+                FilterChip(selected = freq == hz, modifier = Modifier.keepVisible(freq == hz), onClick = { Radio.setAprsChannel(hz, aprsBaudFor(hz, baud)) }, label = { Text(label, fontSize = Type.Caption, maxLines = 1, softWrap = false) })
                 }
                 Text("·", color = TextDim)
-                listOf(1200, 9600).forEach { b ->
+            listOf(300, 1200, 9600).forEach { b ->
                     FilterChip(selected = baud == b, onClick = { Radio.setAprsBaud(b) }, label = { Text("$b Bd", fontSize = Type.Caption, maxLines = 1, softWrap = false) })
                 }
             }

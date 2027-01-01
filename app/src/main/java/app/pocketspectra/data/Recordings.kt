@@ -109,7 +109,7 @@ private fun functionName(f: Function?): String = when (f) {
     Function.SONDE -> tr("Radiosonde")
     Function.VDL2 -> "VDL2"
     Function.DIGIVOICE -> tr("Digitale Sprache")
-    Function.FT8 -> "FT8 / FT4"
+    Function.FT8 -> "FT8 / FT4 / WSPR / JS8"
     else -> tr("Rohsignal")
 }
 

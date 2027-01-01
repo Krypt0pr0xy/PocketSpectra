@@ -39,7 +39,7 @@ import org.json.JSONObject
  * time. [sat] (a catalogue number) makes it a satellite reception; in a program that starts at a
  * pass of that satellite the step lasts until the satellite has set. [demod] is the modulation
  * of an analog or SSTV step, [mode] the kind of a digital voice step (a [VoiceChoice] name or a former [VoiceMode] name) or
- * FT8/FT4 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
+ * FT8/FT4/WSPR/JS8 (a [Ft8Mode] name); a step without one runs with what is set when it starts.
  */
 data class RecStep(
     val fn: Function,
@@ -800,7 +800,7 @@ object AutoRecorder {
             Function.TETRAPOL -> listOf(Src(Radio.tetrapol.seen, { (it as TetrapolSeen).let { t -> "${t.countryCode}/${t.network}/${t.bsId}/${t.tunedHz}" } }, { (it as TetrapolSeen).last }, { describe(it) }))
             Function.P25 -> listOf(Src(Radio.p25.seen, { (it as P25Seen).let { t -> "${t.nac}/${t.tunedHz}" } }, { (it as P25Seen).last }, { describe(it) }))
             Function.DIGIVOICE -> listOf(Src(Radio.voice.calls, { (it as VoiceCall).let { c -> "${c.mode}/${c.start}/${c.slot}/${c.freq}" } }, { (it as VoiceCall).start }, { describe(it) }))
-            Function.FT8 -> listOf(Src(Radio.ft8.messages, { it.toString() }, { (it as Ft8Message).time }, { describe(it) }))
+            Function.FT8 -> listOf(Src(Radio.ft8.messages, { (it as Ft8Message).id }, { (it as Ft8Message).time }, { describe(it) }))
             Function.SSTV -> listOf(Src(Radio.sstv.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { (it as SstvImage).let { i -> "SSTV " + i.mode + (if (i.freqHz > 0) " · " + app.pocketspectra.data.formatFreq(i.freqHz) else "") } }, { (it as SstvImage).file }))
             Function.FAX -> listOf(Src(Radio.fax.images, { (it as SstvImage).file.path }, { (it as SstvImage).time }, { tr("Fax") + " " + (it as SstvImage).mode }, { (it as SstvImage).file }))
             Function.WXSAT, Function.LRPT -> listOf(Src(Radio.apt.images, { (it as WxImage).file.path }, { (it as WxImage).time }, { (it as WxImage).title }, { (it as WxImage).file }))

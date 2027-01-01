@@ -50,9 +50,9 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | Satelliten | Überflüge, Meteor-Bilder (LRPT). | Standort setzen; Empfang startet zum Überflug. | NOAA seit 08/2025 aus. |
 | AIS | Schiffe auf der Karte. | Start. | – |
 | ACARS / VDL2 | Flugzeug-Datenfunk, 4 Kanäle. | Start; Suche, Filter je Flugzeug. | – |
-| APRS | Positionen auf Karte, Stationen, Paketmonitor. | 1200 oder 9600 Bd. | – |
+| APRS | Positionen auf Karte, Stationen, Paketmonitor. | 300 (Kurzwelle), 1200 oder 9600 Bd. | – |
 | Sonden | RS41, DFM, M10, M20: Position, Höhe, Landeplatz. | „Suchen“ 400–406 MHz. | – |
-| FT8 / FT4 | Dekodiert je Zeitschlitz, Entfernung zur Station. | Band wählen. | Handy-Uhr muss stimmen; Kurzwelle. |
+| FT8 / FT4 / WSPR / JS8 | Dekodiert je Zeitschlitz, Entfernung zur Station. | Band wählen. | Handy-Uhr muss stimmen; Kurzwelle. |
 | DCF77 | Uhrzeit und Datum vom Zeitzeichen. | Start; Mithören. | Kurzwelle-fähiger Stick. |
 | TETRA / Tetrapol / P25 | Netzanzeige ohne Sprache. | „Suchen“; ins Spektrum tippen oder ziehen. | Keine Sprache, kein Entschlüsseln. |
 
