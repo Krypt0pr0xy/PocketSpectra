@@ -9488,8 +9488,312 @@
 "Widgets.kt:208"
 ],
 [
+"Telegrafie-Bake (Morsezeichen)",
+"sat/Satellites.kt:34"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:101"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:102"
+],
+[
+"Langsam",
+"ui/Ft8Screen.kt:205"
+],
+[
+"Schnell",
+"ui/Ft8Screen.kt:207"
+],
+[
+"läuft noch",
+"ui/Ft8Screen.kt:228"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure, langsam, aber noch lesbar, wenn das Signal im Rauschen kaum zu hören ist. Auch Contestia.",
+"ui/OliviaScreen.kt:58"
+],
+[
+"Töne/Hz",
+"ui/OliviaScreen.kt:101"
+],
+[
+"Zahl der Töne und Breite müssen stimmen, sonst kommt kein Text. Üblich sind 8/250, 16/500 und 32/1000: Schau im Spektrum, wie breit das Signal ist. Der erste Text braucht je nach Art 2 bis 30 Sekunden.",
+"ui/OliviaScreen.kt:105"
+],
+[
+"Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.",
+"ui/OliviaScreen.kt:133"
+],
+[
+"Fernschreiben als Bild: Die Buchstaben kommen als Punkte an und werden gedruckt, lesen tust du sie selbst. Funkamateure auf Kurzwelle.",
+"ui/HellScreen.kt:84"
+],
+[
+"Umkehren",
+"ui/HellScreen.kt:127"
+],
+[
+"Schwarz und Weiß tauschen",
+"ui/HellScreen.kt:127"
+],
+[
+"Rauschsperre",
+"ui/HellScreen.kt:128"
+],
+[
+"Nur drucken, wenn ein Signal da ist",
+"ui/HellScreen.kt:128"
+],
+[
+"Jede Zeile wird zweimal übereinander gedruckt, eine davon ist immer ganz. Üblich ist Feld-Hell. Läuft die Schrift bei FSK-Hell weiß auf schwarz, schalte „Umkehren“ um. Der Streifen bleibt bis zum Schließen der App.",
+"ui/HellScreen.kt:132"
+],
+[
+"Signal {0} Hz neben der Mitte",
+"ui/HellScreen.kt:162"
+],
+[
+"Tippe auf die Mitte des Signals, bei Feld-Hell auf die Spitze.",
+"ui/HellScreen.kt:163"
+],
+[
+"Es wird gedruckt",
+"ui/HellScreen.kt:171"
+],
+[
+"Papierstreifen",
+"ui/HellScreen.kt:179"
+],
+[
+"Warte auf ein Signal …",
+"ui/HellScreen.kt:193"
+],
+[
+"Starte den Empfang, um den Streifen zu sehen.",
+"ui/HellScreen.kt:193"
+],
+[
+"Angehalten: Es wird weiter empfangen, der Rest erscheint, sobald du ▶ antippst.",
+"ui/HellScreen.kt:207"
+],
+[
+"Papierstreifen teilen",
+"ui/HellScreen.kt:236"
+],
+[
+"Sat-Telemetrie",
+"data/Recordings.kt:110"
+],
+[
+"Telemetrie (BPSK, 1200 Bd: FUNcube und AX.25)",
+"sat/Satellites.kt:35"
+],
+[
+"Telemetrie (BPSK, 9600 Bd: AX.25)",
+"sat/Satellites.kt:36"
+],
+[
+"FUNcube-Satellit {0}",
+"sdr/SatTelemetry.kt:62"
+],
+[
+"Umlaufdaten {0}/12",
+"sdr/SatTelemetry.kt:67"
+],
+[
+"Messreihe",
+"sdr/SatTelemetry.kt:68"
+],
+[
+"Rahmen {0}",
+"sdr/SatTelemetry.kt:70"
+],
+[
+"Zähler",
+"sdr/SatTelemetry.kt:78"
+],
+[
+"Solarspannung",
+"sdr/SatTelemetry.kt:104"
+],
+[
+"Solarstrom",
+"sdr/SatTelemetry.kt:105"
+],
+[
+"Verbrauch",
+"sdr/SatTelemetry.kt:106"
+],
+[
+"Neustarts",
+"sdr/SatTelemetry.kt:112"
+],
+[
+"Außenflächen",
+"sdr/SatTelemetry.kt:138"
+],
+[
+"Sendertemperatur",
+"sdr/SatTelemetry.kt:143"
+],
+[
+"Sendeleistung",
+"sdr/SatTelemetry.kt:148"
+],
+[
+"Rücklauf {0}",
+"sdr/SatTelemetry.kt:148"
+],
+[
+"im Erdschatten",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"in der Sonne",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"Sicherheitsmodus",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"Messwerte und Nachrichten von Amateurfunk-Satelliten in BPSK, nur während eines Überflugs. Unter Satelliten gestartet, folgt die Frequenz dem Doppler.",
+"ui/SatTelemetryScreen.kt:72"
+],
+[
+"Signal · {0} % · {1} Hz",
+"ui/SatTelemetryScreen.kt:79"
+],
+[
+"Kein BPSK-Signal",
+"ui/SatTelemetryScreen.kt:80"
+],
+[
+"Warte auf Pakete … FUNcube-Satelliten senden alle fünf Sekunden eines.",
+"ui/SatTelemetryScreen.kt:110"
+],
+[
+"Die Messwerte dieses Satelliten sind nicht veröffentlicht; Nachrichten und Pakete stehen unten.",
+"ui/SatTelemetryScreen.kt:139"
+],
+[
+"{0} berichtigt",
+"ui/SatTelemetryScreen.kt:159"
+],
+[
+"1200 Bd zeigt nur APRS-Pakete (UI) und alles mit FX.25 oder IL2P; 9600 Bd alle Rahmenarten.",
+"ui/AprsScreen.kt:249"
+],
+[
+"{0} Byte korrigiert",
+"ui/AprsScreen.kt:265"
+],
+[
+"{0} Bytes korrigiert",
+"ui/AprsScreen.kt:265"
+],
+[
+"Texte und Bilder auf Kurzwelle: die Sendung „Shortwave Radiogram“ der Rundfunksender WINB und WRMI, dazu geschriebene Gespräche der Funkamateure (MFSK8 bis MFSK64).",
+"ui/MfskScreen.kt:72"
+],
+[
+"Bild",
+"ui/MfskScreen.kt:102"
+],
+[
+"Der Knopf stellt die Mitte der Töne ein, 1,5 kHz über der Sendefrequenz. Sendezeiten: swradiogram.net.",
+"ui/MfskScreen.kt:130"
+],
+[
+"„Auto“ erkennt MFSK16, MFSK32 und MFSK64, auch wenn sie sich in einer Sendung abwechseln. MFSK8 stellst du von Hand ein.",
+"ui/MfskScreen.kt:152"
+],
+[
+"Bild teilen",
+"ui/MfskScreen.kt:172"
+],
+[
+"Tippe auf die Mitte des Signals; bis etwa 60 Hz daneben findet die App es selbst.",
+"ui/MfskScreen.kt:188"
+],
+[
+"Bild: Zeile {0} von {1}",
+"ui/MfskScreen.kt:196"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure mit 18 Tönen, unempfindlich gegen Echos und ungenaues Abstimmen. Thor ist dasselbe mit Fehlerkorrektur.",
+"ui/DominoScreen.kt:59"
+],
+[
+"Nebentext der Station: {0}",
+"ui/DominoScreen.kt:86"
+],
+[
+"Art und Tempo müssen stimmen, sonst kommt kein Text. Üblich sind DominoEX 8, 11 und 16 sowie Thor 11, 16 und 22. „DominoEX FEC“ ist die Fehlerkorrektur aus MultiPSK. Bei langsamem Thor kommt der Text bis zu einer halben Minute verspätet.",
+"ui/DominoScreen.kt:109"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure auf 64 Trägern zugleich: Knackser und Störungen auf einzelnen Frequenzen schaden dem Text kaum.",
+"ui/Mt63Screen.kt:58"
+],
+[
+"Mitte des Signals. Empfang in USB auf {0} (1,5 kHz darunter).",
+"ui/Mt63Screen.kt:74"
+],
+[
+"Verschachtelung",
+"ui/Mt63Screen.kt:101"
+],
+[
+"Lang",
+"ui/Mt63Screen.kt:101"
+],
+[
+"Kurz",
+"ui/Mt63Screen.kt:101"
+],
+[
+"Bandbreite und Verschachtelung müssen stimmen, sonst kommt kein Text. Die Breite zeigt das Spektrum; üblich sind 1000 Hz und „Lang“. Der erste Text braucht je nach Bandbreite 2 bis 15 Sekunden.",
+"ui/Mt63Screen.kt:105"
+],
+[
+"Q65-Code (WSJT-X)",
+"ui/About.kt:63"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Q65: schwache Signale ab 6 m, Streuausbreitung und Mondecho. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:104"
+],
+[
+"Tonabstand (Submodus)",
+"ui/Ft8Screen.kt:133"
+],
+[
+"{0}× gemittelt",
+"ui/Ft8Screen.kt:247"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Q65: schwache Signale ab 6 m, Streuausbreitung und Mondecho. MSK144: Meteorscatter ab 6 m. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:104"
+],
+[
+"Noch nichts dekodiert. Eine Meldung erscheint, sobald eine Meteorspur sie herüberträgt; das kann Minuten dauern.",
+"ui/Ft8Screen.kt:164"
+],
+[
+"Ping bei {0} s",
+"ui/Ft8Screen.kt:248"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Q65: schwache Signale ab 6 m, Streuausbreitung und Mondecho. MSK144: Meteorscatter ab 6 m. FST4 und FST4W (Baken): Lang- und Mittelwelle. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:105"
+],
+[
 "Analog-TV",
-"sdr/AutoRecorder.kt:385"
+"sdr/AutoRecorder.kt:399"
 ],
 [
 "Bild und Ton von analogem Fernsehen: Amateurfunk-Fernsehen (ATV) in FM und Fernsehsender in AM. Zeilenzahl, PAL oder NTSC, Polarität und Tonträger erkennt die App selbst.",
@@ -9686,10 +9990,6 @@
 [
 "Anbieter",
 "ui/TsPlayerView.kt:106"
-],
-[
-"Bild",
-"ui/TsPlayerView.kt:108"
 ],
 [
 "keins",

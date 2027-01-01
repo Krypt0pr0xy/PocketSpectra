@@ -118,6 +118,13 @@ target_compile_definitions(ft8 PRIVATE "LOG_PRINTF(...)=((void)0)"
     kiss_fft_cleanup=ft8_kiss_fft_cleanup kiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size)
 target_compile_options(ft8 PRIVATE -w)
 
+# ---------------------------------------------------------------- code of Q65 (from WSJT-X, GPL-3)
+# q65.c includes fadengauss.c and fadenlorentz.c.
+add_library(q65code STATIC
+    ${TP}/q65/q65.c ${TP}/q65/qracodes.c ${TP}/q65/pdmath.c ${TP}/q65/npfwht.c ${TP}/q65/qra15_65_64_irr_e23.c)
+target_include_directories(q65code PUBLIC ${TP})
+target_compile_options(q65code PRIVATE -w)
+
 # ---------------------------------------------------------------- libmpeg2 (MPEG-1/2 video, GPL-2.0-or-later)
 set(MP2V ${TP}/libmpeg2)
 add_library(mpeg2 STATIC
@@ -161,7 +168,8 @@ add_library(pocketspectra SHARED
     dfm.cpp
     m10.cpp
     m20.cpp
-    packet.cpp
+    packet.cpp bpsk.cpp
+    packet_fec.cpp
     vdl2.cpp
     tetra.cpp
     tetrapol.cpp
@@ -177,6 +185,11 @@ add_library(pocketspectra SHARED
     ysf.cpp
     dmr_voice.cpp
     ft8_rx.cpp
+    wspr.cpp
+    js8.cpp
+    q65.cpp
+    msk144.cpp
+    fst4.cpp
     m17.cpp
     m17_voice.cpp
     rds.cpp
@@ -202,7 +215,7 @@ add_library(pocketspectra SHARED
     spur_filter.cpp
     spur_cal.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 codec2 mpeg2 aaudio log android)
+target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 q65code codec2 mpeg2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
 # LDPC tables; and the headers of the decoders inside welle (ts_decode.cpp uses them directly)
 target_include_directories(pocketspectra PRIVATE ${TP}/xdsopl-ldpc ${W}/libs/mpg123/include ${W}/libs/faad2/include)
