@@ -43,6 +43,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.pocketspectra.rtty.AudioBaseband
@@ -100,13 +104,19 @@ internal fun <T> ChipRow(label: String, choices: List<T>, selected: T, name: (T)
  */
 @Composable
 internal fun AudioSpectrum(spectrum: FloatArray, key: Any?, onTap: (Double) -> Unit, span: Double = AudioBaseband.SPEC_SPAN, marks: DrawScope.((Double) -> Float) -> Unit) {
+    val strongest = strongestAudioSignal(spectrum, span)
     Canvas(
         Modifier
             .fillMaxWidth()
             .height(72.dp)
             .clip(RoundedCornerShape(Corner.M))
             .background(CanvasBg)
-            .pointerInput(key) { detectTapGestures { p -> onTap((p.x / size.width - 0.5) * span) } },
+            .pointerInput(key) { detectTapGestures { p -> onTap((p.x / size.width - 0.5) * span) } }
+            // for a screen reader: where the strongest signal is, and the tap on it as an action
+            .semantics {
+                contentDescription = audioSpectrumDescription(strongest)
+                if (strongest != null) customActions = listOf(CustomAccessibilityAction(tr("Stärkstes Signal in die Mitte holen")) { onTap(strongest); true })
+            },
     ) {
         val w = size.width
         val h = size.height
@@ -121,6 +131,24 @@ internal fun AudioSpectrum(spectrum: FloatArray, key: Any?, onTap: (Double) -> U
         marks { hz -> ((hz / span + 0.5) * w).toFloat() }
     }
 }
+
+/**
+ * Hz off the middle of the strongest bin of an audio spectrum (dB over its median), if it stands
+ * at least 6 dB over the median as the PSK tap needs (PskBands.snap); null = no signal.
+ * [span]: Hz shown.
+ */
+internal fun strongestAudioSignal(spectrum: FloatArray, span: Double = AudioBaseband.SPEC_SPAN): Double? {
+    if (spectrum.isEmpty()) return null
+    val best = spectrum.indices.maxBy { spectrum[it] }
+    if (spectrum[best] < 6f) return null
+    val bin = span / spectrum.size
+    return (best + 0.5) * bin - span / 2
+}
+
+/** What the audio spectrum shows, for a screen reader: the strongest signal, [hz] off the middle (null: none). */
+internal fun audioSpectrumDescription(hz: Double?): String =
+    if (hz == null) tr("Tonspektrum, kein Signal")
+    else tr("Tonspektrum, stärkstes Signal {0} Hz neben der Mitte", String.format(app.pocketspectra.i18n.I18n.locale, "%+d", Math.round(hz / 10) * 10))
 
 internal fun copyText(ctx: Context, name: String, text: String) {
     ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(name, text))

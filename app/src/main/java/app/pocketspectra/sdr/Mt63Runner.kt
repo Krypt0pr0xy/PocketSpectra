@@ -15,11 +15,14 @@ data class Mt63Band(val band: String, val freq: Long)
 object Mt63Bands {
     val BANDWIDTHS = listOf(500, 1000, 2000)
 
-    /** Where MT63 is met: 1 kHz above the usual dial frequencies, the middle of a signal 1000 Hz wide. */
+    /**
+     * Where MT63 is met: 1 kHz above the usual dial frequencies, the middle of a signal 1000 Hz wide. On 30 m the
+     * middle of the stretch in www.qsl.net/ew2ww/infoham/digi_en.html, as FT8 fills the older frequency.
+     */
     val HAM = listOf(
         Mt63Band("80 m", 3_591_000),
         Mt63Band("40 m", 7_038_000),
-        Mt63Band("30 m", 10_138_000),
+        Mt63Band("30 m", 10_143_500),
         Mt63Band("20 m", 14_110_000),
     )
 
