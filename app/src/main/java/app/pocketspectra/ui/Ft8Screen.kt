@@ -52,6 +52,8 @@ import app.pocketspectra.sdr.Ft8Message
 import app.pocketspectra.sdr.Ft8Mode
 import app.pocketspectra.sdr.Ft8Station
 import app.pocketspectra.sdr.Function
+import app.pocketspectra.sdr.Js8Speed
+import app.pocketspectra.sdr.Q65Setup
 import app.pocketspectra.sdr.Radio
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -67,7 +69,7 @@ private fun distance(km: Double?, bearing: Int?): String? =
     km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
 
 /**
- * FT8 / FT4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * FT8 / FT4 / WSPR / JS8 / Q65 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
  * with the running time slot, the decoded messages per slot and the stations heard.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -77,6 +79,7 @@ fun Ft8Screen() {
     val fn by Radio.function.collectAsState()
     val freq by Radio.ft8Freq.collectAsState()
     val mode by Radio.ft8Mode.collectAsState()
+    val q65 by Radio.q65.collectAsState()
     val listen by Radio.ft8Listen.collectAsState()
     val msgs by Radio.ft8.messages.collectAsState()
     val stations by Radio.ft8.stations.collectAsState()
@@ -84,7 +87,7 @@ fun Ft8Screen() {
     val active = fn == Function.FT8
     var keypad by rememberSaveable { mutableStateOf(false) }
     var showStations by rememberSaveable { mutableStateOf(false) }
-    val keys = uniqueKeys(msgs) { "${it.time}-${it.freq}-${it.text}" }
+    val keys = uniqueKeys(msgs) { if (it.speed == null) "${it.time}-${it.freq}-${it.text}" else it.id }
 
     // the position only gives distance and bearing; reception works without it
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Radio.startFt8() }
@@ -97,8 +100,8 @@ fun Ft8Screen() {
         item {
             ScreenHeader(
                 icon = Icons.Default.Public,
-                title = "FT8 / FT4",
-                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau."),
+                title = "FT8 / FT4 / WSPR / JS8 / Q65",
+                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Q65: schwache Signale ab 6 m, Streuausbreitung und Mondecho. Geräteuhr auf ±1 s genau."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },
@@ -107,16 +110,32 @@ fun Ft8Screen() {
                 trailing = { ListenSwitch(listen) { Radio.setFt8Listen(it) } },
             ) {
                 FrequencyField(formatFreq(freq), freq) { keypad = true }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ft8Mode.entries.forEach { m ->
                         FilterChip(
                             selected = mode == m,
+                            modifier = Modifier.keepVisible(mode == m),
                             // a band stays selected: its working frequency differs between the modes
                             onClick = { Radio.setFt8(FT8_BANDS.firstOrNull { it.freq(mode) == freq }?.freq(m) ?: freq, m) },
                             label = { Text(m.label, maxLines = 1, softWrap = false) },
                         )
                     }
-                    Text("USB", color = TextDim, fontSize = Type.Label)
+                    Text("USB", color = TextDim, fontSize = Type.Label, modifier = Modifier.align(Alignment.CenterVertically))
+                }
+                if (mode == Ft8Mode.Q65) {
+                    // as the other station sends: neither can be told from the signal
+                    Text(tr("Zeitschlitz"), color = TextDim, fontSize = Type.Caption)
+                    ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Q65Setup.PERIODS.forEach { p ->
+                            FilterChip(selected = q65.period == p, onClick = { Radio.setQ65(Q65Setup.of(p, q65.submode)) }, label = { Text("$p s", maxLines = 1, softWrap = false) })
+                        }
+                    }
+                    Text(tr("Tonabstand (Submodus)"), color = TextDim, fontSize = Type.Caption)
+                    ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Q65Setup.submodes(q65.period).forEach { s ->
+                            FilterChip(selected = q65.submode == s, onClick = { Radio.setQ65(Q65Setup(q65.period, s)) }, label = { Text("$s", maxLines = 1, softWrap = false) })
+                        }
+                    }
                 }
                 ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FT8_BANDS.forEach { b ->
@@ -129,7 +148,7 @@ fun Ft8Screen() {
                 }
             }
         }
-        if (active) item { SlotClock(mode) }
+        if (active) item { SlotClock(if (mode == Ft8Mode.Q65) q65.slotMs else mode.slotMs, if (mode == Ft8Mode.Q65) "Q65-${q65.label}" else mode.label) }
         item {
             // wraps on narrow phones and with large fonts
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -175,7 +194,7 @@ fun Ft8Screen() {
 
 /** UTC clock and how far the running slot is: decoding happens when the bar is full. */
 @Composable
-private fun SlotClock(mode: Ft8Mode) {
+private fun SlotClock(slotMs: Long, label: String) {
     var now by remember { mutableLongStateOf(Radio.ft8.clock()) }
     val paused by Radio.ft8.paused.collectAsState()
     LaunchedEffect(Unit) {
@@ -187,16 +206,24 @@ private fun SlotClock(mode: Ft8Mode) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("${utc(now)} UTC", fontFamily = FontFamily.Monospace, fontSize = Type.Label, maxLines = 1, softWrap = false)
         LinearProgressIndicator(
-            progress = { mode.slotProgress(now) },
+            progress = { Ft8Mode.progress(now, slotMs) },
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(6.dp),
             color = Accent,
             trackColor = Surface2,
             drawStopIndicator = {},
             gapSize = 0.dp,
         )
-        Text(if (paused) tr("angehalten") else mode.label, color = if (paused) Warn else TextDim, fontSize = Type.Caption, maxLines = 1)
+        Text(if (paused) tr("angehalten") else label, color = if (paused) Warn else TextDim, fontSize = Type.Caption, maxLines = 1)
     }
 }
+
+/** The speed of a JS8 station with the length of its time slots. */
+private fun speedName(s: Js8Speed): String = when (s) {
+    Js8Speed.SLOW -> tr("Langsam")
+    Js8Speed.NORMAL -> tr("Normal")
+    Js8Speed.FAST -> tr("Schnell")
+    Js8Speed.TURBO -> "Turbo"
+} + " ${s.slotMs / 1000} s"
 
 /** One message: SNR (dB), audio frequency (Hz), text; below it distance and bearing when it carries a locator. */
 @Composable
@@ -211,10 +238,15 @@ private fun MessageRow(m: Ft8Message) {
                 Text(
                     m.text,
                     color = if (m.cq) Good else TextMain, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = Type.Label,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp),
+                    // a message of JS8 runs over many time slots
+                    maxLines = if (m.speed == null) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 10.dp),
                 )
             }
-            distance(m.distanceKm, m.bearing)?.let { Text(it, color = TextDim, fontSize = Type.Hint, maxLines = 1) }
+            val more = listOfNotNull(
+                distance(m.distanceKm, m.bearing), m.speed?.let { speedName(it) }, if (m.done) null else tr("läuft noch"),
+                if (m.slots > 1) tr("{0}× gemittelt", m.slots) else null,
+            )
+            if (more.isNotEmpty()) Text(more.joinToString(" · "), color = TextDim, fontSize = Type.Hint, maxLines = 1)
         }
     }
 }
