@@ -99,11 +99,12 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Schiffe und APRS
 
 - **AIS** auf beiden Kanälen, Schiffe auf der Karte.
-- **APRS** mit 1200 und 9600 Baud, alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
-- **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text; Frequenzen u. a. für die ISS.
+- **APRS** mit 1200 und 9600 Baud, auf Kurzwelle mit 300 Baud (30 m, Network 105 auf 20 m), alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
+- **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text, auch mit Fehlerkorrektur gesendete (FX.25, IL2P); Frequenzen u. a. für die ISS.
 
 ## Satelliten und Wetter
 
+- **Sat-Telemetrie** in BPSK (1200 bis 9600 Baud): Akku, Solarstrom, Temperaturen und Nachrichten der FUNcube-Satelliten (FUNcube-1, JY1SAT) und AX.25-Pakete von TEVEL2, ITASAT-1 und anderen, mit Doppler-Nachführung.
 - **Überflugvorhersage** (SGP4) für den eigenen Standort, Bahndaten eingebaut; Abgleich mit CelesTrak beim Öffnen der Satellitenseite und durch den Auto-Recorder bei Satelliten-Programmen (höchstens alle 12 Stunden) und über „Abgleichen“.
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
@@ -124,9 +125,21 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **Wetterfax** (Kurzwelle, DWD und Northwood) mit automatischem Start und Stopp, Galerie.
 - **RTTY**: 45,45/50/75 Baud, alle üblichen Shifts, Abstimmhilfe, Sender des DWD.
 - **PSK31** (auch PSK63 und PSK125): geschriebene Funkgespräche auf Kurzwelle, Spitze antippen und mitlesen.
+- **Olivia** und Contestia: langsame Fernschreibgespräche, lesbar auch tief im Rauschen.
+- **Hellschreiber**: Fernschreiben als Bild auf einem Papierstreifen (Feld-Hell, FSK-Hell und Verwandte).
+- **MFSK** (MFSK8 bis MFSK64): Texte und Bilder der Kurzwellensendung „Shortwave Radiogram“ und Gespräche der Funkamateure; Art wird erkannt, Bilder werden gespeichert.
+- **DominoEX** und **Thor**: Fernschreibgespräche mit 18 Tönen, unempfindlich gegen Echos und ungenaues Abstimmen, Thor mit Fehlerkorrektur; auch der Nebentext mit Rufzeichen und Locator.
+- **MT63** (500, 1000 und 2000 Hz): Fernschreibgespräche auf 64 Trägern zugleich, unempfindlich gegen Knackser und Störträger.
 - **NAVTEX** (518, 490 und 4209,5 kHz, SITOR-B): Warnungen und Wetterberichte der Küstenstationen als einzelne Nachrichten mit Art und Station; Wiederholungen werden zusammengefasst.
 - **LoRa** (868 und 433 MHz in Europa, 906,875 und 910,525 MHz in den USA, eigene Frequenzen von 62,5 bis 500 kHz Bandbreite und SF7 bis SF12): Meshtastic, MeshCore und LoRa-APRS gleichzeitig, das Netz wird je Paket erkannt. Nachrichten der öffentlichen Kanäle und der Kanäle, deren Schlüssel man einträgt (auch per Link), Geräte mit Position, Akku und Messwerten in Liste und Karte, alle Pakete mit Signalstärke und Zahl der Zwischenstationen. LoRaWAN wird nur erkannt.
-- **FT8 und FT4**: Dekodierung jedes Zeitschlitzes, Rufzeichen und Locator mit Entfernung und Richtung, Liste gehörter Stationen; Arbeitsfrequenzen 160 m bis 2 m.
+- **Analog-TV**: Amateurfunk-Fernsehen (ATV) in FM mit HackRF One oder rad1o bis 6 GHz und Fernsehsender in AM, Bild in Farbe (PAL, NTSC) mit Ton; 625 und 525 Zeilen, Polarität und Tonträger erkennt die App selbst. Vollbild, Standbild speichern und teilen. Ein RTL-Stick ist für FM zu schmal; AM zeigt er ohne Farbe und Ton.
+- **DVB-S/S2**: digitales Amateurfunk-Fernsehen vom Breitbandtransponder auf QO-100 und von Relais, mit RTL-Stick bis 2 MS/s, mit HackRF One oder rad1o darüber. Findet Signal und Symbolrate selbst, zeigt Coderate, MER und Reserve, spielt Bild und Ton (H.264, H.265, MPEG-2; AAC, MPEG-Audio) mit Programmwahl und Vollbild.
+- **DVB-T**: digitales Antennenfernsehen in 8, 7, 6 und 5 MHz breiten Kanälen mit HackRF One oder rad1o, schmale Amateurfunk-Aussendungen (2 MHz bis 150 kHz) auch mit RTL-Stick. Erkennt 2K/8K, Schutzabstand, Modulation und Coderate, verträgt Echos, spielt Bild und Ton wie DVB-S/S2.
+- **FT8, FT4 und WSPR**: Dekodierung jedes Zeitschlitzes, Rufzeichen und Locator mit Entfernung und Richtung, Liste gehörter Stationen; Arbeitsfrequenzen 160 m bis 2 m (WSPR auch 630 m und 60 m).
+- **JS8** (JS8Call): Unterhaltungen, Baken und CQ-Rufe im Klartext, alle vier Geschwindigkeiten gleichzeitig; die Teile einer Nachricht werden zusammengesetzt.
+- **Q65**: schwache Signale über Streuausbreitung und Mond auf 6 m und höher, Zeitschlitze von 15 bis 120 s mit allen üblichen Submodi, Mittelung über mehrere Durchgänge.
+- **MSK144**: Meteorscatter auf 6 m, 4 m, 2 m und 70 cm; Meldungen erscheinen gleich nach dem Ping, auch die Kurzmeldungen (Sh) bekannter Stationen.
+- **FST4 und FST4W**: die langsamen Betriebsarten von WSJT-X für Lang- und Mittelwelle (2200, 630 und 160 m), Zeitschlitze von 15 s bis 30 min, bis etwa −44 dB in 2500 Hz; FST4W-Baken mit Rufzeichen, Locator, Leistung, Entfernung und Richtung wie bei WSPR.
 - **DCF77-Zeitzeichen** auf 77,5 kHz: Uhrzeit, Datum, MEZ/MESZ, Ankündigungen.
 
 ## Netzanzeige Behörden- und Betriebsfunk
