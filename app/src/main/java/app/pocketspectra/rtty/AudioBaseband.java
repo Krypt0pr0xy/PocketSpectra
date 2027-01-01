@@ -2,7 +2,7 @@
 package app.pocketspectra.rtty;
 
 /**
- * Common front end of the text decoders (RTTY, NAVTEX, PSK31, MT63): SSB audio at any sample rate, the
+ * Common front end of the text decoders (RTTY, NAVTEX, PSK31, Olivia, Hell, MFSK, DominoEX, MT63): SSB audio at any sample rate, the
  * signal around [#center()] Hz. Mixes the centre to 0 Hz, lowpass, decimates to about 6 kHz (MT63 8 kHz) and hands
  * each baseband sample to [#sample]. A smoothed spectrum, which stays put while the mixer follows the
  * signal, serves the frequency search ([#searched]) and the tuning display.

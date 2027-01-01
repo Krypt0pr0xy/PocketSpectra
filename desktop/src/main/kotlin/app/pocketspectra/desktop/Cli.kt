@@ -75,9 +75,9 @@ Beispiele:
 
     /** Functions start() can run from the stick. */
     private val LIVE = setOf(
-        Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.DAB, Function.ISM, Function.ADSB, Function.PAGER, Function.APRS, Function.SATTLM, Function.SONDE,
         Function.VDL2, Function.TETRA, Function.TETRAPOL, Function.P25, Function.DIGIVOICE, Function.AIS,
-        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.MT63, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
+        Function.ACARS, Function.FT8, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.OLIVIA, Function.MFSK, Function.DOMINO, Function.MT63, Function.NAVTEX, Function.HDLC4800, Function.WMBUS, Function.IRIDIUM, Function.LORA,
         Function.MPT1327,
     )
 
@@ -406,6 +406,7 @@ Beispiele:
             Function.ADSB -> Radio.startAdsb()
             Function.PAGER -> { f?.let { Radio.setPagerFreq(it) }; Radio.startPager() }
             Function.APRS -> { f?.let { Radio.setAprsFreq(it) }; Radio.startAprs() }
+            Function.SATTLM -> { f?.let { Radio.setSatTlm(Radio.satTlmSettings.value.copy(freq = it)) }; Radio.startSatTlm() }
             Function.SONDE -> { f?.let { Radio.setSondeFreq(it) }; Radio.startSonde() }
             Function.VDL2 -> { f?.let { Radio.setVdl2Freq(it) }; Radio.startVdl2() }
             Function.TETRA -> { f?.let { Radio.setTetraFreq(it) }; Radio.startTetra() }
@@ -424,6 +425,9 @@ Beispiele:
             Function.FAX -> { f?.let { Radio.setFax(it) }; Radio.startFax() }
             Function.RTTY -> Radio.startRtty()
             Function.PSK -> { f?.let { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }; Radio.startPsk() }
+            Function.OLIVIA -> { f?.let { Radio.setOlivia(Radio.oliviaSettings.value.copy(freq = it)) }; Radio.startOlivia() }
+            Function.MFSK -> { f?.let { Radio.setMfsk(Radio.mfskSettings.value.copy(freq = it)) }; Radio.startMfsk() }
+            Function.DOMINO -> { f?.let { Radio.setDomino(Radio.dominoSettings.value.copy(freq = it)) }; Radio.startDomino() }
             Function.MT63 -> { f?.let { Radio.setMt63(Radio.mt63Settings.value.copy(freq = it)) }; Radio.startMt63() }
             Function.NAVTEX -> { f?.let { Radio.setNavtex(it) }; Radio.startNavtex() }
             else -> fail("${o.fn.name.lowercase()} gibt es in der Kommandozeile noch nicht")
@@ -516,6 +520,7 @@ Beispiele:
             Function.ADSB -> listOf(src("aircraft", Radio.adsb.aircraft) { (it as app.pocketspectra.sdr.Aircraft).hex })
             Function.PAGER -> listOf(src("pager", Radio.pager.messages))
             Function.APRS -> listOf(src("aprs", Radio.aprs.frames))
+            Function.SATTLM -> listOf(src("telemetry", Radio.satTlm.frames) { (it as app.pocketspectra.sdr.SatTlmFrame).id.toString() })
             Function.SONDE -> listOf(src("sonde", Radio.sonde.sondes))
             Function.VDL2 -> listOf(src("vdl2", Radio.vdl2.messages))
             Function.ACARS -> listOf(src("acars", Radio.acars.messages))
@@ -529,6 +534,7 @@ Beispiele:
             Function.FT8 -> listOf(src("ft8", Radio.ft8.messages))
             Function.SSTV -> listOf(src("image", Radio.sstv.images))
             Function.FAX -> listOf(src("image", Radio.fax.images))
+            Function.MFSK -> listOf(src("image", Radio.mfsk.images))
             else -> emptyList()
         }
     }
