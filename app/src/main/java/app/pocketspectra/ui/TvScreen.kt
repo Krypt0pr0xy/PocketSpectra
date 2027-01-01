@@ -40,8 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.MAX_FREQ_HZ
 import app.pocketspectra.sdr.Radio
@@ -98,7 +96,7 @@ fun TvScreen() {
         }
         if (active) item { SignalCard(st) }
     }
-    if (full) Dialog(onDismissRequest = { full = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    if (full) FullScreenDialog({ full = false }) {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             TvPictureBox(active, Modifier) { full = false }
             IconButton(onClick = { full = false }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Icon(Icons.Default.Close, tr("Schließen"), tint = Color.White) }
