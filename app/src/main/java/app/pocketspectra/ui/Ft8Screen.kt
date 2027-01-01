@@ -67,7 +67,7 @@ private fun distance(km: Double?, bearing: Int?): String? =
     km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
 
 /**
- * FT8 / FT4 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * FT8 / FT4 / WSPR sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
  * with the running time slot, the decoded messages per slot and the stations heard.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -97,8 +97,8 @@ fun Ft8Screen() {
         item {
             ScreenHeader(
                 icon = Icons.Default.Public,
-                title = "FT8 / FT4",
-                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau."),
+                title = "FT8 / FT4 / WSPR",
+                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. Geräteuhr auf ±1 s genau."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },

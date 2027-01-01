@@ -32,8 +32,8 @@
 | 🌡️ **Funksensoren** | Über 250 Sensortypen auf 433 / 868 / 315 / 915 MHz (rtl_433), dazu Signalanalyse mit Rohsignal |
 | 🎙️ **Digitaler Sprechfunk** | DMR, dPMR, NXDN, D-STAR, System Fusion und M17 mit Sprache |
 | 🛰️ **Satelliten & Wetter** | Überflugvorhersage, Meteor-LRPT, Amateurfunk-Satelliten mit Doppler-Nachführung, automatischer Empfang am Überflug; Radiosonden (RS41, DFM, M10/M20) mit Flugbahn und Landeschätzung |
-| 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 1200/9600 Bd mit Karte und Paket-Monitor |
-| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), FT8/FT4, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Erkennung von HDLC-Datenfunk mit 4800 bit/s, Erkennung von Funk-Zählern (Wireless M-Bus), Erkennung der Iridium-Satelliten, DECT-Belegung (mit HackRF/rad1o), Morse-Decoder |
+| 🚢 **Schiffe & APRS** | AIS auf beiden Kanälen, APRS 300/1200/9600 Bd mit Karte und Paket-Monitor |
+| 📟 **Digitale Betriebsarten** | Pager (POCSAG, FLEX), SSTV, Wetterfax, RTTY, PSK31, NAVTEX, LoRa (Meshtastic, MeshCore, LoRa-APRS), FT8/FT4, WSPR, DCF77-Zeitzeichen, Netzanzeige für TETRA, Tetrapol und P25, MPT1327-Kanalanzeige, Erkennung von HDLC-Datenfunk mit 4800 bit/s, Erkennung von Funk-Zählern (Wireless M-Bus), Erkennung der Iridium-Satelliten, DECT-Belegung (mit HackRF/rad1o), Morse-Decoder |
 | 📶 **SNR-Anzeige** | Signal-Rausch-Abstand der laufenden Funktion oben in der App und in der Benachrichtigung |
 | 🎚️ **Eigene Gain-Regelung** | Ein Profil je Signalart (UKW, Analog, DAB+, ADS-B, Pakete, Digital, Satellit), auf echten Sticks eingemessen; wahlweise die Tuner-AGC |
 | 🔌 **Stabil am USB** | Verbindet nach Wackelkontakt selbst neu; ein hängender Stick wird zurückgesetzt wie Ab- und Anstecken |
@@ -139,7 +139,7 @@ rtl_tcp-Server ──TCP──▶ TcpSdr (sdr_device.cpp) ┴─▶ Engine (C++)
                                                   ├─ AnalogRx 1,92 MS/s ─▶ 48 kHz ────▶ AAudio
                                                   │     ├─ RDS-Decoder
                                                   │     ├─ NFM-Abgriff ─FIFO─▶ multimon-ng (Pager), SSTV, APT
-                                                  │     └─ Ton-Abgriff 48 kHz ─▶ 12 kHz, Zeitschlitze ─▶ ft8_lib (FT8/FT4)
+                                                  │     └─ Ton-Abgriff 48 kHz ─▶ 12 kHz, Zeitschlitze ─▶ ft8_lib (FT8/FT4), eigener Decoder (WSPR)
                                                   ├─ DabRx 2,048 MS/s ─▶ welle.io ────▶ AAudio
                                                   ├─ AisRx 288 kS/s (2 Kanäle)
                                                   ├─ AcarsRx 960 kS/s (4 Kanäle)

@@ -889,9 +889,9 @@ JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
     return (jint)n;
 }
 
-// ---- FT8 / FT4 on the audio tap
+// ---- FT8 / FT4 / WSPR on the audio tap
 static Ft8Rx g_ft8;  // fed from the audio tap of the analog receiver; the engine does not know it
-JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jboolean ft4) { g_ft8.start(ft4); }
+JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jint mode) { g_ft8.start(mode); }
 /** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */
 JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
     // Usually one caller, the pump loop; but a restarted pump may overlap the old one for a moment

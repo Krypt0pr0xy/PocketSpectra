@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// FT8 / FT4: time slot collector and decoding with ft8_lib, see ft8_rx.h.
+// FT8 / FT4 / WSPR: time slot collector and decoding with ft8_lib, see ft8_rx.h.
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -104,10 +104,11 @@ int snrDb(const ftx_waterfall_t& wf, const ftx_candidate_t& c, const uint8_t* to
 }
 }  // namespace
 
-void Ft8Rx::start(bool ft4) {
+void Ft8Rx::start(int mode) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     std::lock_guard<std::mutex> l(mtx_);
-    ft4_ = ft4;
+    mode_ = mode;
+    wsprCalls_.clear();
     dec_.init(4, 95, 4500.f, 48000.f);  // 48 -> 12 kHz, flat to 3.3 kHz, down at 9 kHz where aliases start
     buf_.assign((size_t)(slotMs() * kRate / 1000), 0.f);
     pos_ = -1;
@@ -163,15 +164,20 @@ int64_t Ft8Rx::decode(std::vector<Message>& out) {
     out.clear();
     std::vector<float> s;
     int64_t start;
-    bool ft4;
+    int mode;
     {
         std::lock_guard<std::mutex> l(mtx_);
         if (!hasReady_) return -1;
         s.swap(ready_);
         start = readyStart_;
         hasReady_ = false;
-        ft4 = ft4_;
+        mode = mode_;
     }
+    if (mode == WSPR) {
+        for (const wspr::Decode& d : wspr::decode(s.data(), s.size(), wsprCalls_)) out.push_back({(int)std::lround(d.snr), d.dt, d.freq, d.text});
+        return start;
+    }
+    const bool ft4 = mode == FT4;
     monitor_config_t cfg = {};
     cfg.f_min = 200;
     cfg.f_max = 3000;

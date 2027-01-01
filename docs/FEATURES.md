@@ -99,7 +99,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Schiffe und APRS
 
 - **AIS** auf beiden Kanälen, Schiffe auf der Karte.
-- **APRS** mit 1200 und 9600 Baud, alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
+- **APRS** mit 1200 und 9600 Baud, auf Kurzwelle mit 300 Baud (30 m, Network 105 auf 20 m), alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
 - **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text; Frequenzen u. a. für die ISS.
 
 ## Satelliten und Wetter
@@ -126,7 +126,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **PSK31** (auch PSK63 und PSK125): geschriebene Funkgespräche auf Kurzwelle, Spitze antippen und mitlesen.
 - **NAVTEX** (518, 490 und 4209,5 kHz, SITOR-B): Warnungen und Wetterberichte der Küstenstationen als einzelne Nachrichten mit Art und Station; Wiederholungen werden zusammengefasst.
 - **LoRa** (868 und 433 MHz in Europa, 906,875 und 910,525 MHz in den USA, eigene Frequenzen von 62,5 bis 500 kHz Bandbreite und SF7 bis SF12): Meshtastic, MeshCore und LoRa-APRS gleichzeitig, das Netz wird je Paket erkannt. Nachrichten der öffentlichen Kanäle und der Kanäle, deren Schlüssel man einträgt (auch per Link), Geräte mit Position, Akku und Messwerten in Liste und Karte, alle Pakete mit Signalstärke und Zahl der Zwischenstationen. LoRaWAN wird nur erkannt.
-- **FT8 und FT4**: Dekodierung jedes Zeitschlitzes, Rufzeichen und Locator mit Entfernung und Richtung, Liste gehörter Stationen; Arbeitsfrequenzen 160 m bis 2 m.
+- **FT8, FT4 und WSPR**: Dekodierung jedes Zeitschlitzes, Rufzeichen und Locator mit Entfernung und Richtung, Liste gehörter Stationen; Arbeitsfrequenzen 160 m bis 2 m (WSPR auch 630 m und 60 m).
 - **DCF77-Zeitzeichen** auf 77,5 kHz: Uhrzeit, Datum, MEZ/MESZ, Ankündigungen.
 
 ## Netzanzeige Behörden- und Betriebsfunk
