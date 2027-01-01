@@ -152,6 +152,7 @@ private:
     int p1Off_ = 0;                     // where the P1 is seen, against frameAt_ (the middle of the echoes)
     int l_ = 0, back_ = 0, missed_ = 0, preBad_ = 0, sincePre_ = 0;
     bool fine_ = false, settled_ = false, fresh_ = true;
+    bool young_ = true;                // the first frame after the search
     uint64_t number_ = 0;
     double centre_ = 0, spread_ = 0;    // delays seen in the window, samples
     float noise_ = 1e-6f;

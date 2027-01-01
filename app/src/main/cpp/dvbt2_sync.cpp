@@ -544,7 +544,7 @@ bool Sync::step() {
             in_.setClock(eps);
             missed_ = preBad_ = 0;
             sincePre_ = 1000;
-            fine_ = false; fresh_ = true;
+            fine_ = false; fresh_ = young_ = true;
             Mode m;
             m.log2n = log2n_; m.gi = gi_; m.pp = 1; m.lf = lf;
             known_ = false;
@@ -793,8 +793,11 @@ void Sync::track(Symbol& s, int l) {
         phi = std::arg(lo * std::polar(1.0, turn / 2) + hi * std::polar(1.0, -turn / 2));
         // clock: the signal is `late` samples behind the frame's first symbol
         const double late = -turn * map_->n / (M_PI * map_->kTot);
-        in_.setClock(in_.clock() + 0.06 * late / map_->ts);
-        in_.slip(0.35 * late);
+        // In the first frame the clock is known from two P1 only, some samples in a frame: faster there, or a
+        // pattern that repeats after 16 symbols (PP8) loses the frame. Needs the many pilots of the long symbols.
+        const double quick = young_ && map_->mode.log2n >= 13 ? std::max(0.0, 1 - (l - 1) / 12.0) : 0;
+        in_.setClock(in_.clock() + (0.06 + 0.25 * quick) * late / map_->ts);
+        in_.slip((0.35 + 0.45 * quick) * late);
         double d = phi - lastPhi_;
         d -= 2 * M_PI * std::round(d / (2 * M_PI));
         in_.setHz(in_.hz() + 0.12 * d / (2 * M_PI * map_->ts) * in_.elementary());
@@ -935,6 +938,7 @@ bool Sync::symbol() {
 bool Sync::check() {
     const int64_t due = expected_ + p1Off_;
     if (!ensure(due + 64 + map_->g + kP1 + 16)) return false;
+    young_ = false;
     Timer t(seconds[1]);
     P1 p;
     // another echo may be the strongest now

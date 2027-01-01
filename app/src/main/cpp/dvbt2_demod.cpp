@@ -584,7 +584,8 @@ void Demod::openFrame(int st) {
         t.total = (int64_t)p.blocks * n;
         t.ti.clear();
         const bool il = p.ilLength > 0;
-        const int parts = il && !p.ilType ? p.ilLength : 1;
+        // without time interleaving the blocks come one after the other: in small groups, a frame may hold hundreds
+        const int parts = il ? (p.ilType ? 1 : p.ilLength) : (p.blocks + 31) / 32;
         for (int s = 0; s < parts; s++) {
             const int nb = p.blocks / parts + (s >= parts - p.blocks % parts ? 1 : 0);
             if (!nb) continue;

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Host test of the DVB-T2 receiver with its own transmitter (dvbt2_tx.h).
+// Host test of the DVB-T2 receiver with its own transmitter (dvbt2_tx.h) and signals of GNU Radio's.
 //   dvbt2_test            the test run (every third of the frame shapes)
 //   dvbt2_test all        with every shape; or one part: tables shapes [3: every third] special lite offsets echoes nothing threads
+//   dvbt2_test vectors DIR   signals of GNU Radio's transmitter (gr-dtv), made with grdtv_tx.py
+//   dvbt2_test iq FILE bandwidth(1..5) C/N Hz ppm rate bytes   the same from a file of grdtv_tx.py
 //   dvbt2_test sens       block errors over C/N for some usual settings
 //   dvbt2_test load [n]   processor time per stage with n FEC threads
 #include "dvbt2_frame.h"
@@ -266,6 +268,12 @@ static void special() {
     fill(c);
     o.frames = 5;
     one("no time interleaving", c, at(22), o);
+    Config many = config(12, 1, 5, false, 500, plp(0, R4_5, true, true));  // more than an interleaver may hold
+    many.plps[0].ilLength = 0;
+    fill(many);
+    o.frames = 3;
+    one("no time interleaving, 200 blocks", many, at(12), o, 1000);
+    o.frames = 5;
     p.ilLength = 3;
     c.plps[0] = p;
     fill(c);
@@ -461,7 +469,119 @@ static void load(int n) {
     }
 }
 
+// ---- signals of GNU Radio's transmitter (grdtv_tx.py) ---------------------------------------------
+
+static std::array<uint8_t, 188> grPacket(uint32_t k) {
+    std::array<uint8_t, 188> p{};
+    p[0] = 0x47; p[1] = 1; p[3] = (uint8_t)(0x10 | (k & 15));
+    for (int i = 0; i < 4; i++) p[(size_t)(4 + i)] = (uint8_t)(k >> (24 - 8 * i));
+    uint32_t x = k * 2654435761u + 12345u;
+    for (size_t i = 8; i < 188; i++) { x = x * 1664525u + 1013904223u; p[i] = (uint8_t)(x >> 24); }
+    return p;
+}
+
+// Elementary samples through the channel into the receiver, the packets against what was sent.
+static Result received(const std::vector<cf>& e, Channel ch, const Options& o) {
+    ch.fe = DvbT2Rx::elementaryRate(o.bw);
+    Air air(ch);
+    DvbT2Rx rx;
+    rx.setOffset(o.hz);
+    rx.setup(ch.fs, o.autoBw ? DvbT2Rx::kAuto : o.bw, o.profile);
+    rx.setMaxIterations(o.iterations);
+    Result r;
+    int64_t last = -1;
+    rx.onTs = [&](const uint8_t* p, size_t n) {
+        for (; n; n--, p += 188) {
+            const uint32_t k = (uint32_t)p[4] << 24 | (uint32_t)p[5] << 16 | (uint32_t)p[6] << 8 | p[7];
+            if (memcmp(grPacket(k).data(), p, 188)) { r.wrong++; continue; }
+            if (last >= 0 && k != last + 1) r.holes++;
+            if (r.first < 0) r.first = k;
+            last = k;
+            r.good++;
+        }
+    };
+    double power = 0;
+    for (cf z : e) power += std::norm(z);
+    const float a = (float)(1 / std::sqrt(power / (double)std::max<size_t>(e.size(), 1)));
+    std::vector<cf> x((size_t)(o.lead * ch.fe), cf(0)), y;
+    std::vector<uint8_t> b;
+    for (size_t i = 0; i < e.size() || !x.empty(); ) {
+        y.clear(); b.clear();
+        air.run(x, y);
+        if (o.bytes) { air.bytes(y, b); rx.onSamples(b.data(), b.size()); }
+        else rx.process(y.data(), y.size());
+        x.clear();
+        for (; i < e.size() && x.size() < 40000; i++) x.push_back(e[i] * a);
+    }
+    r.st = rx.status();
+    return r;
+}
+
+// iq FILE bandwidth(1..5) C/N Hz ppm rate bytes: one line, exit 0 when every packet was right
+static int iq(char** v) {
+    std::vector<cf> e;
+    FILE* f = fopen(v[0], "rb");
+    if (!f) return 2;
+    fseek(f, 0, SEEK_END);
+    e.resize((size_t)ftell(f) / sizeof(cf));
+    rewind(f);
+    const bool ok = fread(e.data(), sizeof(cf), e.size(), f) == e.size();
+    fclose(f);
+    if (!ok) return 2;
+    Options o;
+    o.bw = atoi(v[1]);
+    o.bytes = atoi(v[6]);
+    Channel c = at(atof(v[2]), atof(v[5]));
+    c.hz = atof(v[3]); c.ppm = atof(v[4]);
+    const Result r = received(e, c, o);
+    show("", r);
+    for (auto& p : r.st.plps) printf("PLP %d type %d %s rate %d short %d rot %d hem %d blocks %d ti %d/%d; miso %d unsupported %d lite %d first %lld\n", p.id, p.type, dvb::t2::modName(p.mod), p.rate,
+        p.shortFrame, p.rotated, p.hem, p.blocks, p.tiBlocks, p.tiFrames, r.st.miso, r.st.unsupported, r.st.lite, (long long)r.first);
+    if (r.st.miso) printf("MISO\n");
+    return clean(r, 1) ? 0 : 1;
+}
+
+// two short ones kept here, four bits each of I and Q
+static void vectors(const std::string& dir) {
+    struct V { const char* file; int log2n, gi, pp, mod; bool ext, rotated, hem; double cn, hz, ppm; };
+    static const V v[] = {{"grdtv_1k_16qam.nib", 10, dvb::t2::G1_16, 5, 1, false, false, false, 15, 0, 0},
+                          {"grdtv_8k_64qam.nib", 13, dvb::t2::G1_32, 7, 2, true, true, true, 100, 9000, 12}};
+    for (const V& x : v) {
+        std::vector<cf> e;
+        FILE* f = fopen((dir + "/" + x.file).c_str(), "rb");
+        check(f != nullptr, x.file);
+        if (!f) continue;
+        for (int c; (c = fgetc(f)) != EOF;) e.push_back(cf((float)(c >> 4) - 7.5f, (float)(c & 15) - 7.5f));
+        fclose(f);
+        Channel c = at(x.cn);
+        c.hz = x.hz; c.ppm = x.ppm;
+        const Result r = received(e, c, Options());
+        show(x.file, r);
+        const bool shape = r.st.plps.size() == 1 && r.st.fft == 1 << x.log2n && r.st.gi == x.gi && r.st.pp == x.pp && r.st.extended == x.ext &&
+                           r.st.plps[0].mod == x.mod && r.st.plps[0].rotated == x.rotated && r.st.plps[0].hem == x.hem;
+        check(shape && clean(r, 15), "GNU Radio's transmitter");
+    }
+}
+
+// plan log2n gi pp ext tr miso bits of the L1 modulation: cells of P2, data and closing symbol (all, used), of L1
+static int plan(char** v) {
+    dvb::t2::Mode m;
+    m.log2n = atoi(v[0]); m.gi = atoi(v[1]); m.pp = atoi(v[2]); m.ext = atoi(v[3]); m.tr = atoi(v[4]); m.miso = atoi(v[5]);
+    m.lf = 40;
+    const dvb::t2::FrameMap f(m);
+    const int bits = atoi(v[6]);
+    printf("%d %d %d %d %d %d %d\n", f.np2, f.cP2, f.cData, f.closing, f.nFc, f.cFc, dvb::t2::kL1PreCells + dvb::t2::l1PostSize(420, bits, f.np2).post / bits + 200);
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 3 && !strcmp(argv[1], "vectors")) {
+        vectors(argv[2]);
+        printf("%d checks, %d failed\n", done, bad);
+        return bad != 0;
+    }
+    if (argc == 9 && !strcmp(argv[1], "iq")) return iq(argv + 2);
+    if (argc == 9 && !strcmp(argv[1], "plan")) return plan(argv + 2);
     const std::string mode = argc > 1 ? argv[1] : "";
     const auto is = [&](const char* s) { return mode.empty() || mode == s || mode == "all"; };
     if (mode == "sens") { sensitivity(); return 0; }

@@ -103,7 +103,8 @@
 #          to 80 % of the guard interval, change of the sender, C/N against the standard's values, noise alone
 #   dvbt2  own DVB-T2 transmitter (dvbt2_tx.h) -> DvbT2Rx: cells per symbol against the standard's tables; every packet
 #          compared for FFT 1K to 32K, guard intervals, PP1 to PP8, QPSK to 256-QAM, T2-Lite, several PLPs, FEF;
-#          clocks 100 ppm off, echoes, noise and a carrier alone (dvbt2_test sens, load, all: longer)
+#          clocks 100 ppm off, echoes, noise and a carrier alone (dvbt2_test sens, load, all: longer);
+#          two short signals of GNU Radio's transmitter (vectors/, made by grdtv_tx.py)
 #   dmr    own DMR repeater transmitter (two slots, LC header/terminator, voice superframes with EMB and
 #          embedded LC) -> DmrDecoder, also at 240 kS/s; late entry, encrypted calls, 20 s calls with clock
 #          offset and noise; speech output (voice_out.h): gaps, clicks, images against the former output
@@ -689,6 +690,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       for f in dvb_fec dvbt2_frame dvbt2_sync dvbt2_demod dvbt2_rx; do g++ -O3 -ffast-math -fno-finite-math-only -std=c++17 $INC -c -o $D/$f.o $D/$f.cpp & done; wait
       echo '#include "common.h"' > $D/lut.cpp; echo 'const U8Lut kU8;' >> $D/lut.cpp
       g++ -O2 -std=c++17 $INC -o $D/t $D/dvbt2_test.cpp $D/lut.cpp $D/*.o -pthread
+      $D/t vectors $T/dvbt2/vectors
       printf '%s\n' tables "shapes 3" special lite offsets echoes nothing threads | xargs -P 3 -I{} sh -c "$D/t {}" ;;
     packet)
       host_tools
