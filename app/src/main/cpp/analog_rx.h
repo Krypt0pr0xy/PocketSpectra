@@ -53,6 +53,9 @@ public:
     void onSamples(const uint8_t* cu8, size_t nBytes) override;
 
     void setOffset(double hz);           // tuned frequency minus stick centre frequency
+    // The same station a little further on (Doppler shift of a satellite): only the NCO moves; the
+    // fine tuning, the Morse decoder's tone and speed and all the rest go on, unlike in setOffset().
+    void followOffset(double hz);
     // Half the width (Hz) around the tuned frequency that the demodulator and its decoders use,
     // including how far the AFC may pull (the tuner filter must let it through). Any thread.
     //   WFM: the multiplex up to RDS and the outer FM sidebands (+-100 kHz), no AFC
