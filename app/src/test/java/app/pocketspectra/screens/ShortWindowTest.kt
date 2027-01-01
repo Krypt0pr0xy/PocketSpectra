@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.toSize
@@ -104,10 +105,47 @@ class ShortWindowTest {
         assertTrue("decoder row ${row.height} of $window high", row.height <= window * 0.12f)
     }
 
-    /** A tablet has the height: all the decoders at once, as wrapping chips (no row to scroll). */
+    /** A tablet held sideways: one row too, the decoder's own list gets the height; a tap shows all. */
     @Test
     @Config(qualifiers = "w1280dp-h800dp")
-    fun tabletKeepsAllDecodersInView() {
+    fun tabletSidewaysDecodersInOneRow() {
+        showApp()
+        val window = compose.onRoot().fetchSemanticsNode().laidOut.height
+        val row = compose.onNodeWithTag(DECODER_ROW_TAG).fetchSemanticsNode().laidOut
+        assertTrue("decoder row ends at ${row.bottom} of $window", row.bottom <= window * 0.25f)
+        compose.onNode(hasContentDescription("Alle nach Frequenz anzeigen")).performClick()
+        compose.waitForIdle()
+        app.pocketspectra.ui.DIGITAL_MODES.forEach { d -> assertTrue(d.title, compose.onAllNodesWithText(d.title, substring = true).fetchSemanticsNodes().isNotEmpty()) }
+    }
+
+    /** The handle beside the spectrum: dragged, the spectrum gets narrower and stays so; a tap resets it. */
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp")
+    fun spectrumWidthByTheHandle() {
+        Radio.prefs.setSpectrumHeight("quer-digital", 0)
+        showApp()
+        val handle = compose.onNodeWithTag(app.pocketspectra.ui.PANE_HANDLE_TAG)
+        fun left() = handle.fetchSemanticsNode().laidOut.left
+        val before = left()
+        handle.performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(-20f, 0f)) }; up() }
+        compose.waitForIdle()
+        assertTrue("$before -> ${left()}", left() < before - 100)
+        assertTrue(Radio.prefs.spectrumHeight("quer-digital")!! > 0)
+        handle.performClick()
+        compose.waitForIdle()
+        assertEquals(before, left(), 1f)
+        assertEquals(0, Radio.prefs.spectrumHeight("quer-digital"))
+    }
+
+    @Test fun bothPanesKeepTheirWidth() {
+        assertEquals(240f, app.pocketspectra.ui.paneWidth(10f, 1000f)); assertEquals(760f, app.pocketspectra.ui.paneWidth(990f, 1000f))
+        assertEquals(500f, app.pocketspectra.ui.paneWidth(500f, 1000f)); assertEquals(200f, app.pocketspectra.ui.paneWidth(300f, 400f))
+    }
+
+    /** A large monitor has the height: all the decoders at once, as wrapping chips (no row to scroll). */
+    @Test
+    @Config(qualifiers = "w1920dp-h1080dp")
+    fun monitorKeepsAllDecodersInView() {
         showApp()
         assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasTestTag(DECODER_ROW_TAG)).fetchSemanticsNodes().size)
         app.pocketspectra.ui.DIGITAL_MODES.forEach { d -> assertTrue(d.title, compose.onAllNodesWithText(d.title, substring = true).fetchSemanticsNodes().isNotEmpty()) }

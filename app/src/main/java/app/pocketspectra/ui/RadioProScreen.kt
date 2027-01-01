@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -73,9 +71,10 @@ internal fun RadioProScreen(ui: RadioUi) {
     val stored = memories.firstOrNull { it.freq == a.freq }
     val band = bandAt(a.freq)
 
-    Row(Modifier.fillMaxSize()) {
+    // the controls: 292 dp on phones, wider on tablets, until the handle is dragged
+    TwoPanes("quer-analog", { (it * 0.28f).coerceIn(292f, 380f) }, {
         // ---------------------------------------------------------------- spectrum
-        Box(Modifier.weight(1f).fillMaxHeight().padding(start = 4.dp, top = 4.dp, bottom = 4.dp)) {
+        Box(Modifier.fillMaxSize().padding(start = 4.dp, top = 4.dp, bottom = 4.dp)) {
             val markerW = if (a.bandwidth <= 0 && active && sig.wfmWidth > 0) sig.wfmWidth else app.pocketspectra.data.channelWidth(a.bandwidth)
             val shownZoom = if (focus) focusZoom(a.sampleRate, markerW) else ui.zoom
             androidx.compose.runtime.SideEffect { Radio.spectrumZoom = shownZoom }  // scan source "Spektrum"
@@ -138,11 +137,10 @@ internal fun RadioProScreen(ui: RadioUi) {
                 }
             }
         }
-
+    }) {
         // ---------------------------------------------------------------- controls
         Column(
-            // control column: 292 dp on phones, wider on tablets
-            Modifier.width((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.27f).coerceIn(292f, 380f).dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(end = 8.dp, top = 4.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
@@ -182,7 +180,8 @@ internal fun RadioProScreen(ui: RadioUi) {
             }
             if (scan.running) ScanBar()
             PpmSuggestionCard()
-            BandGroupsCompact(presetGroups())
+            if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= WRAP_DECODERS_DP) BandGroupsCompact(presetGroups())
+            else BandRow(presetGroups(), RadioBand.of(a.freq), { BandNav.analog.value = true })
             Text(tr("Modulation"), color = TextDim, fontSize = Type.Caption)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Demod.entries.forEach { d ->
