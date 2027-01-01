@@ -79,8 +79,12 @@ interface EngineApi {
     fun loraPoll(): ByteArray
     fun loraConfig(settings: String)
     fun dectPoll(): ByteArray
-    fun setPacketDecoder(on: Boolean)
+    fun setPacketDecoder(baud: Int)
+    fun packetBits(branch: Int, bits: ByteArray)
     fun packetPoll(): String
+    fun setBpskDecoder(baud: Int)
+    fun bpskPoll(): String
+    fun bpskState(): FloatArray
     fun sondePoll(): String
     fun sondeSyncs(): Long
     fun sondeSyncCounts(): LongArray
@@ -125,7 +129,7 @@ interface EngineApi {
     fun setAudioTap(on: Boolean)
     fun setAudioTapRaw(on: Boolean)
     fun readAudioTap(out: FloatArray): Int
-    fun ft8Start(ft4: Boolean)
+    fun ft8Start(mode: Int)
     fun ft8Pump(utcMs: Long): Boolean
     fun ft8Decode(): String
     fun dabTune(hz: Long, scan: Boolean)
@@ -229,8 +233,12 @@ object Engine : EngineApi {
     override fun loraPoll(): ByteArray = impl.loraPoll()
     override fun loraConfig(settings: String) = impl.loraConfig(settings)
     override fun dectPoll(): ByteArray = impl.dectPoll()
-    override fun setPacketDecoder(on: Boolean) = impl.setPacketDecoder(on)
+    override fun setPacketDecoder(baud: Int) = impl.setPacketDecoder(baud)
+    override fun packetBits(branch: Int, bits: ByteArray) = impl.packetBits(branch, bits)
     override fun packetPoll(): String = impl.packetPoll()
+    override fun setBpskDecoder(baud: Int) = impl.setBpskDecoder(baud)
+    override fun bpskPoll(): String = impl.bpskPoll()
+    override fun bpskState(): FloatArray = impl.bpskState()
     override fun sondePoll(): String = impl.sondePoll()
     override fun sondeSyncs(): Long = impl.sondeSyncs()
     override fun sondeSyncCounts(): LongArray = impl.sondeSyncCounts()
@@ -274,7 +282,7 @@ object Engine : EngineApi {
     override fun setAudioTap(on: Boolean) = impl.setAudioTap(on)
     override fun setAudioTapRaw(on: Boolean) = impl.setAudioTapRaw(on)
     override fun readAudioTap(out: FloatArray): Int = impl.readAudioTap(out)
-    override fun ft8Start(ft4: Boolean) = impl.ft8Start(ft4)
+    override fun ft8Start(mode: Int) = impl.ft8Start(mode)
     override fun ft8Pump(utcMs: Long): Boolean = impl.ft8Pump(utcMs)
     override fun ft8Decode(): String = impl.ft8Decode()
     override fun dabTune(hz: Long, scan: Boolean) = impl.dabTune(hz, scan)
@@ -361,8 +369,12 @@ object Engine : EngineApi {
         override fun loraPoll(): ByteArray = NativeSdr.loraPoll()
         override fun loraConfig(settings: String) = NativeSdr.loraConfig(settings)
         override fun dectPoll(): ByteArray = NativeSdr.dectPoll()
-        override fun setPacketDecoder(on: Boolean) = NativeSdr.setPacketDecoder(on)
+        override fun setPacketDecoder(baud: Int) = NativeSdr.setPacketDecoder(baud)
+        override fun packetBits(branch: Int, bits: ByteArray) = NativeSdr.packetBits(branch, bits)
         override fun packetPoll(): String = NativeSdr.packetPoll()
+        override fun setBpskDecoder(baud: Int) = NativeSdr.setBpskDecoder(baud)
+        override fun bpskPoll(): String = NativeSdr.bpskPoll()
+        override fun bpskState(): FloatArray = NativeSdr.bpskState()
         override fun sondePoll(): String = NativeSdr.sondePoll()
         override fun sondeSyncs(): Long = NativeSdr.sondeSyncs()
         override fun sondeSyncCounts(): LongArray = NativeSdr.sondeSyncCounts()
@@ -406,7 +418,7 @@ object Engine : EngineApi {
         override fun setAudioTap(on: Boolean) = NativeSdr.setAudioTap(on)
         override fun setAudioTapRaw(on: Boolean) = NativeSdr.setAudioTapRaw(on)
         override fun readAudioTap(out: FloatArray): Int = NativeSdr.readAudioTap(out)
-        override fun ft8Start(ft4: Boolean) = NativeSdr.ft8Start(ft4)
+        override fun ft8Start(mode: Int) = NativeSdr.ft8Start(mode)
         override fun ft8Pump(utcMs: Long): Boolean = NativeSdr.ft8Pump(utcMs)
         override fun ft8Decode(): String = NativeSdr.ft8Decode()
         override fun dabTune(hz: Long, scan: Boolean) = NativeSdr.dabTune(hz, scan)
