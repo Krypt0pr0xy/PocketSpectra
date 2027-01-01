@@ -108,7 +108,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
-- **Amateurfunk-Satelliten** aus der SatNOGS-Datenbank (nur kürzlich gehörte Sender): wählen, je Sender Decoder (SSTV, Pakete 1200/9600 Bd, FM) mit eigener Wahl, Überflug mit dem Auto-Recorder planen.
+- **Amateurfunk-Satelliten** aus der SatNOGS-Datenbank (nur kürzlich gehörte Sender): wählen, je Sender Decoder (SSTV, Pakete 1200/9600 Bd, FM, Morse-Baken in CW) mit eigener Wahl, Überflug mit dem Auto-Recorder planen.
 - **Doppler-Nachführung**: Der Empfänger folgt dem Satelliten jede Sekunde (SGP4), Anzeige der Verschiebung über dem Decoder.
 
 ## Radiosonden

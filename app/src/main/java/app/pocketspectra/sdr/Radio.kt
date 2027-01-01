@@ -5496,7 +5496,7 @@ object Radio : UsbConnector.Listener {
         SatDecoder.LRPT -> Function.LRPT
         SatDecoder.SSTV -> Function.SSTV
         SatDecoder.PACKET_1200, SatDecoder.PACKET_9600 -> Function.APRS
-        SatDecoder.FM -> Function.RADIO
+        SatDecoder.FM, SatDecoder.CW -> Function.RADIO
     }
 
     /**
@@ -5522,6 +5522,13 @@ object Radio : UsbConnector.Listener {
                 startAprs()
             }
             SatDecoder.FM -> applyPreset(f, Demod.NFM, 5_000, 12_500)
+            SatDecoder.CW -> {
+                // the Morse decoder runs for the beacon; not stored: the user's own switch stays
+                _cw.update { it.copy(on = true, wpm = 0) }
+                if (_function.value == Function.RADIO) Engine.setCwDecoder(true)
+                // the widest filter: the beacons sit up to a few hundred Hz beside their published frequency
+                applyPreset(f, Demod.CW, 50, 1_000)
+            }
         }
         val fn = satFunction(decoder)
         if (_function.value != fn) return _function.value  // no stick: nothing to follow
@@ -5538,6 +5545,7 @@ object Radio : UsbConnector.Listener {
             var used: app.pocketspectra.sat.Tle = tle
             var sgp = Sgp4(tle)
             val obs = Observer(loc.first, loc.second)
+            val cw = decoder == SatDecoder.CW
             satTrackJob = scope.launch {
                 var applied = Long.MIN_VALUE
                 while (isActive) {
@@ -5549,13 +5557,16 @@ object Radio : UsbConnector.Listener {
                     val ok = withContext(Dispatchers.Main) {
                         if (_function.value != fn) return@withContext false
                         // the receiver only, not the decoder's stored frequency: retuned by the NCO,
-                        // a step under 50 Hz is left out
-                        if (kotlin.math.abs(shift - applied) >= DOPPLER_STEP_HZ) { Engine.analogTune(f + shift); applied = shift }
+                        // a step under 50 Hz is left out. CW in finer steps, and the Morse decoder goes on over them
+                        if (kotlin.math.abs(shift - applied) >= (if (cw) DOPPLER_STEP_CW_HZ else DOPPLER_STEP_HZ)) {
+                            if (cw && applied != Long.MIN_VALUE) Engine.analogFollow(f + shift) else Engine.analogTune(f + shift)
+                            applied = shift
+                        }
                         _satTrack.value = SatTrack(sat.name, sat.catalog, f, decoder, shift.toInt(), until)
                         true
                     }
                     if (!ok) break
-                    delay(DOPPLER_PERIOD_MS)
+                    delay(if (cw) DOPPLER_PERIOD_CW_MS else DOPPLER_PERIOD_MS)
                 }
                 withContext(Dispatchers.Main) { _satTrack.value = null }
             }
@@ -5646,6 +5657,8 @@ object Radio : UsbConnector.Listener {
 
     private const val DOPPLER_STEP_HZ = 50L         // a satellite's shift is applied in steps of this at least
     private const val DOPPLER_PERIOD_MS = 1000L     // and looked at this often (at 437 MHz it moves up to about 100 Hz/s)
+    private const val DOPPLER_STEP_CW_HZ = 10L      // for CW: a tone, and its decoder follows it within 100 Hz
+    private const val DOPPLER_PERIOD_CW_MS = 250L
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
     private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)
