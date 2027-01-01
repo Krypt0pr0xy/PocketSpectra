@@ -43,6 +43,9 @@ public:
         reset();
     }
 
+    // Codecs that hand over more than 60 ms at once (FreeDV: up to 160 ms) need a longer buffer.
+    void setPrebuffer(int ms) { prebuffer_ = (size_t)(kRate * ms / 1000); maxQueue_ = prebuffer_ * 10 / 3; }
+
     void reset() {
         q_.clear();
         hist_.assign(2 * kHalf, 0.f);
@@ -79,8 +82,8 @@ public:
         if (emptied_ && quiet_ < kEndQuiet) underruns_++;  // the speech went on: that was a gap
         emptied_ = false;
         quiet_ = 0;
-        if (q_.size() > kMaxQueue) q_.erase(q_.begin(), q_.begin() + (long)(q_.size() - kPrebuffer));  // too much delay
-        if (!playing_ && q_.size() >= kPrebuffer) playing_ = true;
+        if (q_.size() > maxQueue_) q_.erase(q_.begin(), q_.begin() + (long)(q_.size() - prebuffer_));  // too much delay
+        if (!playing_ && q_.size() >= prebuffer_) playing_ = true;
     }
 
     // n samples of output (zeros while buffering or silent). Returns true while speech plays.
@@ -109,6 +112,7 @@ public:
 private:
     std::vector<float> taps_, hist_, peaks_;
     std::deque<float> q_;
+    size_t prebuffer_ = kPrebuffer, maxQueue_ = kMaxQueue;
     int peakIdx_ = 0;
     float gain_ = 0;
     bool playing_ = false, emptied_ = false;

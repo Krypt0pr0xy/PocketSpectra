@@ -62,6 +62,8 @@ internal fun RadioProScreen(ui: RadioUi) {
     val sig by Radio.signal.collectAsState()
     val toneHeard by Radio.toneHeard.collectAsState()
     val cw by Radio.cw.collectAsState()
+    val freedv by Radio.freedv.collectAsState()
+    val ssb = a.demod == Demod.USB || a.demod == Demod.LSB
     val toneSystems by Radio.toneSystems.collectAsState()
     val rec by Radio.rec.collectAsState()
     val rds by Radio.rds.collectAsState()
@@ -123,6 +125,7 @@ internal fun RadioProScreen(ui: RadioUi) {
                 }
             }
             if (a.demod == Demod.CW && cw.on) CwPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
+            if (ssb && freedv.on) FreedvPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             if (active && a.demod == Demod.NFM && toneSystems.isNotEmpty()) ToneSignalsPanel(Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 28.dp), overlay = true)
             // top-right: zoom
             Row(Modifier.align(Alignment.TopEnd).padding(end = 4.dp, top = 26.dp + layersBelow()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -216,6 +219,11 @@ internal fun RadioProScreen(ui: RadioUi) {
                     selected = cw.on,
                     onClick = { Radio.setCwDecode(!cw.on) },
                     label = { Text(tr("Morse-Decoder"), fontSize = Type.Caption, maxLines = 1, softWrap = false) },
+                )
+                if (ssb) FilterChip(
+                    selected = freedv.on,
+                    onClick = { Radio.setFreedv(!freedv.on) },
+                    label = { Text("FreeDV", fontSize = Type.Caption, maxLines = 1, softWrap = false) },
                 )
                 // one button cycling through the levels: the column is narrow
                 FilterChip(

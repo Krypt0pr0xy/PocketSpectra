@@ -190,6 +190,14 @@ public:
     // mtx_. While a sink is set the output plays what voicePcm() is given, as for DMR/dPMR: M17 hands
     // over its Codec 2 speech, D-STAR and System Fusion theirs from mbelib.
     void setSignallingSink(std::function<void(const float*, size_t)> f) { std::lock_guard<std::mutex> l(mtx_); sigSink_ = std::move(f); }
+    // Digital voice inside an SSB channel (FreeDV): f gets the USB/LSB audio (48 kHz, before the AGC)
+    // under mtx_, hands its speech to voicePcm() and returns whether that speech replaces the audio.
+    void setSsbVoice(std::function<bool(const float*, size_t)> f) {
+        std::lock_guard<std::mutex> l(mtx_);
+        ssbVoice_ = std::move(f);
+        voiceOut_.setPrebuffer(ssbVoice_ ? 240 : 120);
+        voiceOut_.reset();
+    }
     // Audio tap for decoders running in Kotlin/Java (SSTV): demodulated 48 kHz mono audio,
     // taken before squelch and mute. Read with readAudioTap() from one consumer thread.
     void setAudioTap(bool on);
@@ -351,6 +359,8 @@ private:
     std::vector<float> sondeBuf_;
     std::function<void(const float*, size_t)> discSink_;
     std::function<void(const float*, size_t)> sigSink_;
+    std::function<bool(const float*, size_t)> ssbVoice_;
+    std::vector<float> ssbBuf_;
     std::function<void(int64_t)> retuneSink_;
     VoiceBlockSink autoSink_;
     std::function<bool(int)> autoPlays_;
