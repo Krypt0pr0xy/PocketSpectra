@@ -63,7 +63,7 @@ Für `pass` braucht die App den Standort (Satelliten-Bildschirm).
 | Feld | Pflicht | Werte |
 |---|---|---|
 | `satellite` | ja | Name oder Katalognummer, statt `function` |
-| `decoder` | nein | `APT` `LRPT` `SSTV` `PACKET_1200` `PACKET_9600` `FM`; sonst der übliche des Satelliten |
+| `decoder` | nein | `APT` `LRPT` `SSTV` `PACKET_1200` `PACKET_9600` `FM` `CW`; sonst der übliche des Satelliten |
 | `mhz` | nein | eine Sendefrequenz dieses Satelliten |
 | `minutes` | ja, ausser beim Satelliten des Überflugs | 1 bis 1440; beim Satelliten des Überflugs zählt der ganze Überflug |
 

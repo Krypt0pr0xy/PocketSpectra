@@ -99,7 +99,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 ## Schiffe und APRS
 
 - **AIS** auf beiden Kanälen, Schiffe auf der Karte.
-- **APRS** mit 1200 und 9600 Baud, alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
+- **APRS** mit 1200 und 9600 Baud, auf Kurzwelle mit 300 Baud (30 m, Network 105 auf 20 m), alle Formate (auch Mic-E), Karte mit Spur; Packet-Radio auch auf CB-Kanal 24/25 (27,235/27,245 MHz) und jeder anderen Frequenz über das Frequenzfeld.
 - **Packet-Radio**-Monitor: jeder AX.25-Rahmen mit Rufzeichen, Weg und Text; Frequenzen u. a. für die ISS.
 
 ## Satelliten und Wetter
@@ -108,7 +108,7 @@ Bedienung Schritt für Schritt: [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md)
 - **NOAA-Wetterbilder (APT)** aus WAV-Aufnahmen; die NOAA-Satelliten selbst sind seit August 2025 abgeschaltet.
 - **Meteor-Wetterbilder (LRPT)**.
 - **Automatischer Empfang am Überflug** (Meteor): startet rechtzeitig und stoppt selbst.
-- **Amateurfunk-Satelliten** aus der SatNOGS-Datenbank (nur kürzlich gehörte Sender): wählen, je Sender Decoder (SSTV, Pakete 1200/9600 Bd, FM) mit eigener Wahl, Überflug mit dem Auto-Recorder planen.
+- **Amateurfunk-Satelliten** aus der SatNOGS-Datenbank (nur kürzlich gehörte Sender): wählen, je Sender Decoder (SSTV, Pakete 1200/9600 Bd, FM, Morse-Baken in CW) mit eigener Wahl, Überflug mit dem Auto-Recorder planen.
 - **Doppler-Nachführung**: Der Empfänger folgt dem Satelliten jede Sekunde (SGP4), Anzeige der Verschiebung über dem Decoder.
 
 ## Radiosonden
