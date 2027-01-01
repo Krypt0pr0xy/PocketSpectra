@@ -38,8 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pocketspectra.sdr.Radio
 import app.pocketspectra.sdr.TsInfo
 import app.pocketspectra.sdr.TsService
@@ -57,7 +55,7 @@ fun TsPlayerView(active: Boolean, waiting: String, modifier: Modifier = Modifier
         onDispose { ScreenAwake.apply?.invoke(false) }
     }
     TsPicture(active, info, waiting, modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.M)), drawn = !full) { full = true }
-    if (full) Dialog(onDismissRequest = { full = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    if (full) FullScreenDialog({ full = false }) {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             TsPicture(active, info, waiting, Modifier, drawn = true) { full = false }
             IconButton(onClick = { full = false }, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Icon(Icons.Default.Close, tr("Schließen"), tint = Color.White) }
