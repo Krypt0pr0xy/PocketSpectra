@@ -9488,6 +9488,202 @@
 "Widgets.kt:208"
 ],
 [
+"Telegrafie-Bake (Morsezeichen)",
+"sat/Satellites.kt:34"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:101"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:102"
+],
+[
+"Langsam",
+"ui/Ft8Screen.kt:205"
+],
+[
+"Schnell",
+"ui/Ft8Screen.kt:207"
+],
+[
+"läuft noch",
+"ui/Ft8Screen.kt:228"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure, langsam, aber noch lesbar, wenn das Signal im Rauschen kaum zu hören ist. Auch Contestia.",
+"ui/OliviaScreen.kt:58"
+],
+[
+"Töne/Hz",
+"ui/OliviaScreen.kt:101"
+],
+[
+"Zahl der Töne und Breite müssen stimmen, sonst kommt kein Text. Üblich sind 8/250, 16/500 und 32/1000: Schau im Spektrum, wie breit das Signal ist. Der erste Text braucht je nach Art 2 bis 30 Sekunden.",
+"ui/OliviaScreen.kt:105"
+],
+[
+"Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.",
+"ui/OliviaScreen.kt:133"
+],
+[
+"Fernschreiben als Bild: Die Buchstaben kommen als Punkte an und werden gedruckt, lesen tust du sie selbst. Funkamateure auf Kurzwelle.",
+"ui/HellScreen.kt:84"
+],
+[
+"Umkehren",
+"ui/HellScreen.kt:127"
+],
+[
+"Schwarz und Weiß tauschen",
+"ui/HellScreen.kt:127"
+],
+[
+"Rauschsperre",
+"ui/HellScreen.kt:128"
+],
+[
+"Nur drucken, wenn ein Signal da ist",
+"ui/HellScreen.kt:128"
+],
+[
+"Jede Zeile wird zweimal übereinander gedruckt, eine davon ist immer ganz. Üblich ist Feld-Hell. Läuft die Schrift bei FSK-Hell weiß auf schwarz, schalte „Umkehren“ um. Der Streifen bleibt bis zum Schließen der App.",
+"ui/HellScreen.kt:132"
+],
+[
+"Signal {0} Hz neben der Mitte",
+"ui/HellScreen.kt:162"
+],
+[
+"Tippe auf die Mitte des Signals, bei Feld-Hell auf die Spitze.",
+"ui/HellScreen.kt:163"
+],
+[
+"Es wird gedruckt",
+"ui/HellScreen.kt:171"
+],
+[
+"Papierstreifen",
+"ui/HellScreen.kt:179"
+],
+[
+"Warte auf ein Signal …",
+"ui/HellScreen.kt:193"
+],
+[
+"Starte den Empfang, um den Streifen zu sehen.",
+"ui/HellScreen.kt:193"
+],
+[
+"Angehalten: Es wird weiter empfangen, der Rest erscheint, sobald du ▶ antippst.",
+"ui/HellScreen.kt:207"
+],
+[
+"Papierstreifen teilen",
+"ui/HellScreen.kt:236"
+],
+[
+"Sat-Telemetrie",
+"data/Recordings.kt:110"
+],
+[
+"Telemetrie (BPSK, 1200 Bd: FUNcube und AX.25)",
+"sat/Satellites.kt:35"
+],
+[
+"Telemetrie (BPSK, 9600 Bd: AX.25)",
+"sat/Satellites.kt:36"
+],
+[
+"FUNcube-Satellit {0}",
+"sdr/SatTelemetry.kt:62"
+],
+[
+"Umlaufdaten {0}/12",
+"sdr/SatTelemetry.kt:67"
+],
+[
+"Messreihe",
+"sdr/SatTelemetry.kt:68"
+],
+[
+"Rahmen {0}",
+"sdr/SatTelemetry.kt:70"
+],
+[
+"Zähler",
+"sdr/SatTelemetry.kt:78"
+],
+[
+"Solarspannung",
+"sdr/SatTelemetry.kt:104"
+],
+[
+"Solarstrom",
+"sdr/SatTelemetry.kt:105"
+],
+[
+"Verbrauch",
+"sdr/SatTelemetry.kt:106"
+],
+[
+"Neustarts",
+"sdr/SatTelemetry.kt:112"
+],
+[
+"Außenflächen",
+"sdr/SatTelemetry.kt:138"
+],
+[
+"Sendertemperatur",
+"sdr/SatTelemetry.kt:143"
+],
+[
+"Sendeleistung",
+"sdr/SatTelemetry.kt:148"
+],
+[
+"Rücklauf {0}",
+"sdr/SatTelemetry.kt:148"
+],
+[
+"im Erdschatten",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"in der Sonne",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"Sicherheitsmodus",
+"sdr/SatTelemetry.kt:157"
+],
+[
+"Messwerte und Nachrichten von Amateurfunk-Satelliten in BPSK, nur während eines Überflugs. Unter Satelliten gestartet, folgt die Frequenz dem Doppler.",
+"ui/SatTelemetryScreen.kt:72"
+],
+[
+"Signal · {0} % · {1} Hz",
+"ui/SatTelemetryScreen.kt:79"
+],
+[
+"Kein BPSK-Signal",
+"ui/SatTelemetryScreen.kt:80"
+],
+[
+"Warte auf Pakete … FUNcube-Satelliten senden alle fünf Sekunden eines.",
+"ui/SatTelemetryScreen.kt:110"
+],
+[
+"Die Messwerte dieses Satelliten sind nicht veröffentlicht; Nachrichten und Pakete stehen unten.",
+"ui/SatTelemetryScreen.kt:139"
+],
+[
+"{0} berichtigt",
+"ui/SatTelemetryScreen.kt:159"
+],
+[
 "1200 Bd zeigt nur APRS-Pakete (UI) und alles mit FX.25 oder IL2P; 9600 Bd alle Rahmenarten.",
 "ui/AprsScreen.kt:249"
 ],

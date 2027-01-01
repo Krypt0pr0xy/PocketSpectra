@@ -15,6 +15,7 @@
 #include "engine.h"
 #include "ft8_rx.h"
 #include "packet.h"
+#include "bpsk.h"
 #include "dstar.h"
 #include "dmr_voice.h"
 #include "ysf.h"
@@ -260,6 +261,34 @@ JNIEXPORT jstring JNICALL FN(packetPoll)(JNIEnv* env, jobject) {
     put(packetAfsk.poll());
     put(packetHf.poll());
     return javaString(env, s);
+}
+// BPSK telemetry of satellites: decoder kept here, fed with the complex channel samples (AM filter)
+static BpskDecoder bpskRx;
+JNIEXPORT void JNICALL FN(setBpskDecoder)(JNIEnv*, jobject, jint baud) {  // 1200, 2400, 4800, 9600; 0 off
+    E().analog.setIqSink(nullptr);  // waits for a feed() in progress
+    if (baud <= 0) return;
+    bpskRx.setBaud(baud);
+    E().analog.setIqSink([](const std::complex<float>* x, size_t n) { bpskRx.feed(x, n); });
+}
+/** Frames since the last call, one per line: "F errors hex" (AO-40 FEC, 256 bytes) or "A 0 hex" (AX.25 without the CRC). */
+JNIEXPORT jstring JNICALL FN(bpskPoll)(JNIEnv* env, jobject) {
+    std::string s;
+    for (auto& f : bpskRx.poll()) {
+        s += (f.fec ? "F " : "A ") + std::to_string(f.errors) + " ";
+        for (uint8_t b : f.data) {
+            s += "0123456789ABCDEF"[b >> 4];
+            s += "0123456789ABCDEF"[b & 15];
+        }
+        s += '\n';
+    }
+    return javaString(env, s);
+}
+/** quality 0..1, offset in the channel in Hz */
+JNIEXPORT jfloatArray JNICALL FN(bpskState)(JNIEnv* env, jobject) {
+    const jfloat v[2] = {bpskRx.quality(), bpskRx.offsetHz()};
+    jfloatArray a = env->NewFloatArray(2);
+    if (a) env->SetFloatArrayRegion(a, 0, 2, v);
+    return a;
 }
 JNIEXPORT void JNICALL FN(setVdl2Decoder)(JNIEnv*, jobject, jboolean on) { E().analog.setVdl2Decoder(on); }
 /** VDL2 messages, records separated by 0x1E, fields by 0x1F:
@@ -713,6 +742,7 @@ JNIEXPORT jintArray JNICALL FN(toneHeard)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setAnalogNarrow)(JNIEnv*, jobject, jboolean on, jboolean restart) { E().setAnalogNarrow(on, restart); }
 JNIEXPORT jlong JNICALL FN(analogTune)(JNIEnv*, jobject, jlong hz) { return E().analogTune(hz); }
+JNIEXPORT jlong JNICALL FN(analogFollow)(JNIEnv*, jobject, jlong hz) { return E().analogFollow(hz); }
 JNIEXPORT void JNICALL FN(setHwFrequency)(JNIEnv*, jobject, jlong hz) { E().setHwFrequency(hz); }
 JNIEXPORT jlong JNICALL FN(centerFrequency)(JNIEnv*, jobject) { return E().centerFrequency(); }
 JNIEXPORT jint JNICALL FN(sampleRate)(JNIEnv*, jobject) { return (jint)E().sampleRate(); }
@@ -907,9 +937,9 @@ JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
     return (jint)n;
 }
 
-// ---- FT8 / FT4 on the audio tap
+// ---- FT8 / FT4 / WSPR / JS8 on the audio tap
 static Ft8Rx g_ft8;  // fed from the audio tap of the analog receiver; the engine does not know it
-JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jboolean ft4) { g_ft8.start(ft4); }
+JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jint mode) { g_ft8.start(mode); }
 /** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */
 JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
     // Usually one caller, the pump loop; but a restarted pump may overlap the old one for a moment
@@ -925,7 +955,7 @@ JNIEXPORT jboolean JNICALL FN(ft8Pump)(JNIEnv*, jobject, jlong utcMs) {
     }
     return n > 0 && g_ft8.feed(buf.data(), n, utcMs);
 }
-/** Decodes the finished slot (takes a while: worker thread). "slotStartMs" or "" when none waits, then one line per message: snr|dt|freq|text */
+/** Decodes the finished slot (takes a while: worker thread). "slotStartMs" or "" when none waits, then one line per message: snr|dt|freq|text (JS8: snr|dt|freq|speed|slotStartMs|bits|frame) */
 JNIEXPORT jstring JNICALL FN(ft8Decode)(JNIEnv* env, jobject) {
     std::vector<Ft8Rx::Message> msgs;
     const int64_t start = g_ft8.decode(msgs);

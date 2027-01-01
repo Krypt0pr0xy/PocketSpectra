@@ -91,6 +91,13 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - PSK31
       - Bänder · PSK31/63/125
       - Abstimmhilfe
+    - Olivia
+      - Bänder · Olivia/Contestia · Töne/Hz
+      - Abstimmhilfe
+    - Hellschreiber
+      - Bänder · Art · Umkehren · Rauschsperre
+      - Abstimmhilfe
+      - Papierstreifen
     - NAVTEX
       - 518 / 490 kHz · Kurzwelle
       - Nachrichten
@@ -112,6 +119,8 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
       - Zum eigenen Standort
     - ACARS
       - 4 Kanäle · Suche · Filter
+    - Sat-Telemetrie
+      - Satelliten · 1200/2400/4800/9600 Bd · letzte Messwerte · Pakete
     - APRS
       - Karte
         - Zum eigenen Standort
@@ -125,7 +134,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - VDL2
       - Nur ACARS
     - FT8
-      - FT8 / FT4
+      - FT8 / FT4 / WSPR / JS8
       - Bänder
       - Stationen
     - DCF77
