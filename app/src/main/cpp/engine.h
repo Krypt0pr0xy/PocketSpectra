@@ -13,6 +13,7 @@
 #include "dect.h"
 #include "fifo_writer.h"
 #include "iridium.h"
+#include "atv_rx.h"
 #include "recorder.h"
 #include "sdr_device.h"
 #include "search_spectrum.h"
@@ -33,7 +34,8 @@
 // Iridium: the Iridium burst recogniser (iridium.h), 2.4 MS/s around 1625.5 MHz
 // Lora: LoRa packets on several radio settings at once (lora.h), 2.0 MS/s
 // Dect: the DECT band occupancy (dect.h), 3.456 MS/s, energy only, HackRF/rad1o only; no raw recording
-enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10, Lora = 11 };
+// Tv: analogue television (atv_rx.h), 16 MS/s with a HackRF, 2.4 MS/s (AM only) with an RTL stick
+enum class Mode : int { Idle = 0, Analog = 1, Dab = 2, Ism = 3, Adsb = 4, Ais = 5, Acars = 6, Cal = 7, Wmbus = 8, Iridium = 9, Dect = 10, Lora = 11, Tv = 12 };
 
 // Singleton. Public methods are thread-safe: they lock mtx_ or only read atomics.
 class Engine {
@@ -134,6 +136,9 @@ public:
     IridiumRx iridium;
     DectRx dect;
     LoraRx lora;
+    AtvRx tv;
+    // Television: FM or AM, before setMode(Mode::Tv) and while it runs (it starts anew then).
+    void setTv(bool fm);
     RawFifoSink raw;  // rtl_433 (Ism) and dump1090 (Adsb)
     Spectrum spectrum;
     // the signal searches' spectrum: computed only during a dwell a search asked for
@@ -165,6 +170,7 @@ private:
     void flushSettling(int64_t hz);
     // samples (not bytes) to skip after a change of frequency or filter width
     size_t settlingSkip();
+    bool tvFm_ = true;
     bool tfOn_ = true;
     bool whole_ = false;      // scanner or search running
     int tfUsedHalf_ = -1;     // the receiver's used half width when the width was last set

@@ -783,6 +783,18 @@ static void hackRfTest(Engine& e) {
     CHECK(ds.c[2].frames >= 30 && std::fabs(spf - 1) < 0.1 && ds.c[3].slots == 0,
           "DECT through the engine: carrier 2 %.2f slots per frame over %llu frames, carrier 3 %llu slots", spf,
           (unsigned long long)ds.c[2].frames, (unsigned long long)ds.c[3].slots);
+    // television: the HackRF's samples as they are, tuned beyond 4.29 GHz, and samples arrive
+    fakehrf::realtime = false;
+    e.setTv(true);
+    e.setMode(Mode::Tv);
+    e.setHwFrequency(5760000000LL);
+    std::this_thread::sleep_for(milliseconds(300));
+    CHECK(fakehrf::rate == 16e6 && e.sampleRate() == 16000000 && fakehrf::filterHz == 15000000u && fakehrf::freq == 5760000000ULL && e.tv.fm(),
+          "HackRF television: %.0f S/s, filter %u Hz, %.0f MHz", fakehrf::rate.load(), fakehrf::filterHz.load(), (double)fakehrf::freq / 1e6);
+    const int msTv = e.msSinceData();
+    CHECK(msTv >= 0 && msTv < 300 && !e.tv.video.status().fields, "television: samples arrive (%d ms), no picture from noise", msTv);
+    e.setTv(false);
+    CHECK(!e.tv.fm() && e.mode() == Mode::Tv, "television: AM");
     e.setMode(Mode::Idle);
     unlink("/tmp/engine_test_dect.cu8");
     e.close();

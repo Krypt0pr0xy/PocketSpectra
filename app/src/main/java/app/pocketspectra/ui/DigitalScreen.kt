@@ -28,6 +28,11 @@ import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Anchor
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Textsms
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Newspaper
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.FlightTakeoff
@@ -42,6 +47,7 @@ import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Satellite
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.SatelliteAlt
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Speed
@@ -127,8 +133,14 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("FAX", { tr("Fax") }, Icons.Default.Map, setOf(Function.FAX), channelHz = 3_000, zoom = 8f, tune = { Radio.setFax(it) }, focusable = true) { FaxScreen() },
     DigitalMode("RTTY", { "RTTY" }, Icons.Default.Keyboard, setOf(Function.RTTY), channelHz = 3_000, zoom = 8f, tune = { Radio.setRtty(Radio.rttySettings.value.copy(freq = it)) }, focusable = true) { RttyScreen() },
     DigitalMode("PSK", { "PSK31" }, Icons.Default.Forum, setOf(Function.PSK), channelHz = 3_000, zoom = 8f, tune = { Radio.setPsk(Radio.pskSettings.value.copy(freq = it)) }, focusable = true) { PskScreen() },
+    DigitalMode("OLIVIA", { "Olivia" }, Icons.Default.Textsms, setOf(Function.OLIVIA), channelHz = 3_000, zoom = 8f, tune = { Radio.setOlivia(Radio.oliviaSettings.value.copy(freq = it)) }, focusable = true) { OliviaScreen() },
+    DigitalMode("HELL", { "Hellschreiber" }, Icons.Default.Print, setOf(Function.HELL), channelHz = 3_000, zoom = 8f, tune = { Radio.setHell(Radio.hellSettings.value.copy(freq = it)) }, focusable = true) { HellScreen() },
+    DigitalMode("MFSK", { "MFSK" }, Icons.Default.Newspaper, setOf(Function.MFSK), channelHz = 3_000, zoom = 8f, tune = { Radio.setMfsk(Radio.mfskSettings.value.copy(freq = it)) }, focusable = true) { MfskScreen() },
+    DigitalMode("DOMINO", { "DominoEX" }, Icons.Default.Casino, setOf(Function.DOMINO), channelHz = 3_000, zoom = 8f, tune = { Radio.setDomino(Radio.dominoSettings.value.copy(freq = it)) }, focusable = true) { DominoScreen() },
+    DigitalMode("MT63", { "MT63" }, Icons.Default.GridOn, setOf(Function.MT63), channelHz = 3_000, zoom = 8f, tune = { Radio.setMt63(Radio.mt63Settings.value.copy(freq = it)) }, focusable = true) { Mt63Screen() },
     DigitalMode("NAVTEX", { "NAVTEX" }, Icons.Default.Anchor, setOf(Function.NAVTEX), channelHz = 3_000, zoom = 8f, tune = { Radio.setNavtex(it) }, focusable = true) { NavtexScreen() },
     DigitalMode("SAT", { tr("Satelliten") }, Icons.Default.Satellite, setOf(Function.WXSAT, Function.LRPT), channelHz = 40_000, zoom = 2f) { SatelliteScreen() },
+    DigitalMode("SATTLM", { tr("Sat-Telemetrie") }, Icons.Default.Sensors, setOf(Function.SATTLM), channelHz = 12_500, zoom = 8f, tune = { Radio.setSatTlm(Radio.satTlmSettings.value.copy(freq = it)) }, focusable = true) { SatTelemetryScreen() },
     DigitalMode("AIS", { "AIS" }, Icons.Default.DirectionsBoat, setOf(Function.AIS)) { AisScreen() },
     DigitalMode("ACARS", { "ACARS" }, Icons.Default.FlightTakeoff, setOf(Function.ACARS)) { AcarsScreen() },
     // any frequency (packet radio on CB channels 24/25, 10 m …), the usual ones are chips on the screen
@@ -163,6 +175,11 @@ val DIGITAL_MODES: List<DigitalMode> = listOf(
     DigitalMode("WMBUS", { "Wireless M-Bus" }, Icons.Default.Speed, setOf(Function.WMBUS), channelHz = 200_000, zoom = 2f) { WmbusScreen() },
     DigitalMode("LORA", { "LoRa" }, Icons.Default.Hub, setOf(Function.LORA), channelHz = 250_000, zoom = 2f) { LoraScreen() },
     DigitalMode("IRIDIUM", { "Iridium" }, Icons.Default.SatelliteAlt, setOf(Function.IRIDIUM), channelHz = 41_667) { IridiumScreen() },
+    // FM (ATV) needs a HackRF, AM runs on every stick; its frequencies go up to the HackRF's 6 GHz
+    DigitalMode(
+        "TV", { tr("Analog-TV") }, Icons.Default.Tv, setOf(Function.TV), tune = { hz -> Radio.setTv(Radio.tvSettings.value.copy(freq = hz)) },
+        range = 40_000_000L..app.pocketspectra.sdr.TvRunner.HACKRF_MAX_HZ, spectrum = { TvSpectrum() },
+    ) { TvScreen() },
     // only with a HackRF One or rad1o (the screen says so otherwise); the ten carriers in place of a spectrum
     DigitalMode("DECT", { tr("DECT-Belegung") }, Icons.Default.Phone, setOf(Function.DECT), spectrum = { DectBandBars() }) { DectScreen() },
 )
