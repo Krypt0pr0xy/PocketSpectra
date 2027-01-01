@@ -44,14 +44,22 @@ Was jede Funktion kann, kurz. Details und Testbezug: [FUNKTIONSLISTE.md](FUNKTIO
 | Fax | Wetterfax 120 Zeilen/min. | DWD oder Northwood; Start/Stopp automatisch oder von Hand. | Kurzwelle. |
 | RTTY | 45–75 Baud, Shift 85–850 Hz. | Sender wählen; Abstimmhilfe antippen. | Kurzwelle, USB. |
 | PSK31 | BPSK 31/63/125 Baud. | Band wählen; Spitze in der Abstimmhilfe antippen. | Kurzwelle, USB. |
+| Olivia | Olivia und Contestia, 4–64 Töne, 125–1000 Hz. | Band wählen; Mitte des Signals antippen, Töne/Hz einstellen. | Kurzwelle, USB. |
+| Hellschreiber | Feld-Hell, Slow-Hell, X5, FSK-Hell, Hell 80 als gedruckter Streifen. | Band wählen; Signal antippen. | Kurzwelle, USB. |
+| MFSK | Texte und Bilder in MFSK8/16/32/64, u. a. „Shortwave Radiogram“. | Sender oder Band wählen; Art wird erkannt (MFSK8 von Hand). | Kurzwelle, USB; Sendeplan auf swradiogram.net. |
+| DominoEX | DominoEX (auch mit FEC) und Thor, alle Tempi. | Band wählen; Mitte des Signals antippen, Art und Tempo einstellen. | Kurzwelle, USB. |
+| MT63 | 64 Träger in 500, 1000 oder 2000 Hz, kurze und lange Verschachtelung. | Band wählen; Mitte des Signals antippen, Bandbreite und Verschachtelung einstellen. | Kurzwelle, USB. |
 | NAVTEX | Warnungen und Wetter für die Schifffahrt (SITOR-B). | Frequenz wählen und laufen lassen. | 518 / 490 kHz; Sendezeiten alle 4 h. |
 | LoRa | Meshtastic, MeshCore und LoRa-APRS zugleich, Netz wird erkannt. | Band wählen und starten; eigene Kanäle unter „Kanäle“. | 868 / 433 MHz; nur öffentliche Kanäle und solche mit eingegebenem Schlüssel. |
 | Satelliten | Überflüge, Meteor-Bilder (LRPT). | Standort setzen; Empfang startet zum Überflug. | NOAA seit 08/2025 aus. |
 | AIS | Schiffe auf der Karte. | Start. | – |
 | ACARS / VDL2 | Flugzeug-Datenfunk, 4 Kanäle. | Start; Suche, Filter je Flugzeug. | – |
-| APRS | Positionen auf Karte, Stationen, Paketmonitor. | 1200 oder 9600 Bd. | – |
+| Sat-Telemetrie | BPSK 1200–9600 Baud: FUNcube-Messwerte und Nachrichten, AX.25-Pakete. | Satellit antippen oder Überflug unter Satelliten. | Nur während eines Überflugs. |
+| APRS | Positionen auf Karte, Stationen, Paketmonitor. | 300 (Kurzwelle), 1200 oder 9600 Bd; dazu FX.25 und IL2P. | – |
 | Sonden | RS41, DFM, M10, M20: Position, Höhe, Landeplatz. | „Suchen“ 400–406 MHz. | – |
-| FT8 / FT4 | Dekodiert je Zeitschlitz, Entfernung zur Station. | Band wählen. | Handy-Uhr muss stimmen; Kurzwelle. |
+| FT8 / FT4 / WSPR / JS8 | Dekodiert je Zeitschlitz, Entfernung zur Station. | Band wählen. | Handy-Uhr muss stimmen; Kurzwelle. |
+| Q65 | Schwache Signale ab 6 m (Streuung, Mondecho), Mittelung über mehrere Durchgänge. | Zeitschlitz und Tonabstand wie die Gegenstation. | Im Bereich FT8; Handy-Uhr muss stimmen. |
+| MSK144 | Meteorscatter: Meldungen gleich nach dem Ping, je Zeitschlitz ein Eintrag. | FT8 → MSK144, Band wählen. | Richtantenne; Geduld, bis ein Meteor passt. |
 | DCF77 | Uhrzeit und Datum vom Zeitzeichen. | Start; Mithören. | Kurzwelle-fähiger Stick. |
 | TETRA / Tetrapol / P25 | Netzanzeige ohne Sprache. | „Suchen“; ins Spektrum tippen oder ziehen. | Keine Sprache, kein Entschlüsseln. |
 
