@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// FT8 / FT4: time slot collector and decoding with ft8_lib, see ft8_rx.h.
+// FT8 / FT4 / WSPR / JS8: time slot collector and decoding with ft8_lib, see ft8_rx.h.
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -104,10 +104,14 @@ int snrDb(const ftx_waterfall_t& wf, const ftx_candidate_t& c, const uint8_t* to
 }
 }  // namespace
 
-void Ft8Rx::start(bool ft4) {
+void Ft8Rx::start(int mode) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     std::lock_guard<std::mutex> l(mtx_);
-    ft4_ = ft4;
+    mode_ = mode;
+    wsprCalls_.clear();
+    ring_.assign(mode == JS8 ? (size_t)(30 * kRate) : 0, 0.f);
+    at_ = -1;
+    js8Ready_.clear();
     dec_.init(4, 95, 4500.f, 48000.f);  // 48 -> 12 kHz, flat to 3.3 kHz, down at 9 kHz where aliases start
     buf_.assign((size_t)(slotMs() * kRate / 1000), 0.f);
     pos_ = -1;
@@ -120,6 +124,7 @@ bool Ft8Rx::feed(const float* audio48k, size_t n, int64_t utcMs) {
     if (buf_.empty() || n == 0) return false;
     if (tmp_.size() < n / 4 + 1) tmp_.resize(n / 4 + 1);
     const long m = (long)dec_.process(audio48k, n, tmp_.data());
+    if (mode_ == JS8) return feedJs8(tmp_.data(), m, utcMs - m * 1000 / kRate);
     const long len = (long)buf_.size();
     const int64_t slot = slotMs();
     bool ready = false;
@@ -158,20 +163,73 @@ bool Ft8Rx::feed(const float* audio48k, size_t n, int64_t utcMs) {
     return ready;
 }
 
+bool Ft8Rx::feedJs8(const float* x, long n, int64_t firstMs) {
+    const int64_t len = (int64_t)ring_.size(), perMs = kRate / 1000, want = firstMs * perMs;
+    if (at_ < 0 || want < at_ - kRate / 5 || want > at_ + len) {
+        at_ = since_ = want;
+    } else if (want > at_ + kRate / 5) {
+        // a gap: silence, what lies around it may still decode
+        for (; at_ < want; at_++) ring_[(size_t)(at_ % len)] = 0;
+    }
+    bool ready = false;
+    for (long i = 0; i < n;) {
+        // up to the next end of a slot of any speed
+        int64_t next = at_ + n - i;
+        for (const js8::Speed& s : js8::kSpeed) {
+            const int64_t slot = s.slotMs * perMs, end = ((at_ + js8::kLeadMs * perMs) / slot + 1) * slot - js8::kLeadMs * perMs;
+            next = std::min(next, end);
+        }
+        for (; at_ < next; at_++, i++) ring_[(size_t)(at_ % len)] = x[i];
+        for (const js8::Speed& s : js8::kSpeed) {
+            const int64_t slot = s.slotMs * perMs, from = at_ - slot;
+            if ((at_ + js8::kLeadMs * perMs) % slot != 0) continue;
+            // too little of the slot for a whole transmission
+            if (since_ > at_ - (int64_t)js8::kSymbols * s.symbol) continue;
+            Js8Slot r{&s, from / perMs + js8::kLeadMs, std::vector<float>((size_t)slot)};
+            for (int64_t k = std::max(from, since_); k < at_; k++) r.audio[(size_t)(k - from)] = ring_[(size_t)(k % len)];
+            if (js8Ready_.size() >= 8) js8Ready_.erase(js8Ready_.begin());  // the phone does not keep up
+            js8Ready_.push_back(std::move(r));
+            ready = true;
+        }
+    }
+    return ready;
+}
+
+int64_t Ft8Rx::decodeJs8(std::vector<Message>& out) {
+    std::vector<Js8Slot> slots;
+    {
+        std::lock_guard<std::mutex> l(mtx_);
+        slots.swap(js8Ready_);
+    }
+    int64_t start = -1;
+    for (const Js8Slot& s : slots) {
+        start = s.start;
+        for (const js8::Decode& d : js8::decode(*s.speed, s.audio.data(), s.audio.size()))
+            out.push_back({(int)std::lround(d.snr), d.dt, d.freq, std::to_string(s.speed->id) + "|" + std::to_string(s.start) + "|" + std::to_string(d.bits) + "|" + d.frame});
+    }
+    return start;
+}
+
 int64_t Ft8Rx::decode(std::vector<Message>& out) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     out.clear();
     std::vector<float> s;
     int64_t start;
-    bool ft4;
+    int mode;
     {
         std::lock_guard<std::mutex> l(mtx_);
-        if (!hasReady_) return -1;
+        if (mode_ != JS8 && !hasReady_) return -1;
         s.swap(ready_);
         start = readyStart_;
         hasReady_ = false;
-        ft4 = ft4_;
+        mode = mode_;
     }
+    if (mode == WSPR) {
+        for (const wspr::Decode& d : wspr::decode(s.data(), s.size(), wsprCalls_)) out.push_back({(int)std::lround(d.snr), d.dt, d.freq, d.text});
+        return start;
+    }
+    if (mode == JS8) return decodeJs8(out);
+    const bool ft4 = mode == FT4;
     monitor_config_t cfg = {};
     cfg.f_min = 200;
     cfg.f_max = 3000;
