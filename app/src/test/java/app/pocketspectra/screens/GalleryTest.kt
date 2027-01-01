@@ -335,6 +335,20 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
         shot("g12d_psk31") { app.pocketspectra.ui.PskScreen() }
     }
 
+    // Olivia 8/250: eight tones, read although hardly above the noise
+    @Test fun olivia() {
+        demo(Function.OLIVIA)
+        val n = app.pocketspectra.rtty.AudioBaseband.SPEC_BINS
+        val spec = FloatArray(n) { i ->
+            val hz = (i + 0.5) * app.pocketspectra.rtty.AudioBaseband.SPEC_SPAN / n - 900
+            (3 + 1.5 * kotlin.math.sin(i * 2.1) + if (kotlin.math.abs(hz - 16) < 125) 9 + 3 * kotlin.math.cos((hz - 16) / 31.25 * 6.283) else 0.0).toFloat()
+        }
+        setFlow(Radio, "_olivia", app.pocketspectra.sdr.OliviaSettings())
+        setFlow(Radio.olivia, "_tuning", app.pocketspectra.sdr.OliviaTuning(spec, 15.6, 0.61f, true))
+        setFlow(Radio.olivia, "_text", "CQ CQ de DL0XYZ DL0XYZ pse k\nHB9XYZ de DL0XYZ = Guten Tag! QTH Musterstadt (JN47)\n")
+        shot("g12s_olivia") { app.pocketspectra.ui.OliviaScreen() }
+    }
+
     // NAVTEX: a warning received whole, a forecast with two unreadable characters and no end
     @Test fun navtex() {
         demo(Function.NAVTEX)
@@ -582,6 +596,29 @@ abstract class GalleryBase(private val dir: String, private val fontScale: Float
     }
     @Test fun vdl2() { demo(Function.VDL2); shot("g15d_vdl2") { app.pocketspectra.ui.Vdl2Screen() } }
     @Test fun ft8() { demo(Function.FT8); shot("g15h_ft8") { app.pocketspectra.ui.Ft8Screen() } }
+    @Test fun js8() {
+        demo()  // nothing runs yet: another mode would start the receiver
+        val old = Radio.ft8Freq.value
+        Radio.setFt8(14_078_000, app.pocketspectra.sdr.Ft8Mode.JS8)
+        demo(Function.FT8)
+        Radio.ft8.clear()
+        Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.JS8
+        // the frames of tests/js8/vectors.txt: a CQ, a heartbeat, a message that is still going on, a report
+        val now = System.currentTimeMillis()
+        val t = now - now % 30_000 - 60_000
+        val frames = listOf(
+            "-8|0.1|1012|0|$t|3|28oNoLcavU9e", "-17|0.3|640|4|$t|3|28oNoLcauU9e", "-11|0.1|1480|0|$t|1|QtdONEf2YxO0",
+            "-12|0.1|1480|0|${t + 15_000}|0|tYuNFwY6zAqF", "-12|0.1|1481|0|${t + 30_000}|0|sk1wD8PiA6eV", "-3|0.0|1890|2|${t + 36_000}|3|RgGekhUTXTaJ",
+        )
+        Radio.ft8.handle("$t\n" + frames.joinToString("\n"))
+        try {
+            shot("g12u_js8") { app.pocketspectra.ui.Ft8Screen() }
+        } finally {
+            demo()
+            Radio.setFt8(old, app.pocketspectra.sdr.Ft8Mode.FT8)
+            Radio.ft8.mode = app.pocketspectra.sdr.Ft8Mode.FT8
+        }
+    }
     @Test fun digitalVoice() { demo(Function.DIGIVOICE); shot("g15e_dmr") { app.pocketspectra.ui.DigitalVoiceScreen() } }
     private fun signallingCalls(now: Long): List<app.pocketspectra.sdr.VoiceCall> {
         val d = app.pocketspectra.sdr.VoiceMode.DSTAR

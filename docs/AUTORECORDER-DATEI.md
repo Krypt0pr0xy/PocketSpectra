@@ -50,12 +50,12 @@ Für `pass` braucht die App den Standort (Satelliten-Bildschirm).
 | `function` | ja | siehe unten |
 | `mhz` | je nach Funktion | Frequenz in MHz |
 | `modulation` | bei `RADIO` | `WFM` `NFM` `AM` `SAM` `USB` `LSB` `CW` `DSB`; bei `SSTV` freiwillig: `NFM` `USB` `LSB` |
-| `mode` | nein | `DIGIVOICE`: `AUTO` `DMR` `DPMR` `NXDN` `DSTAR` `YSF` `M17`; `FT8`: `FT8` `FT4` |
+| `mode` | nein | `DIGIVOICE`: `AUTO` `DMR` `DPMR` `NXDN` `DSTAR` `YSF` `M17`; `FT8`: `FT8` `FT4` `WSPR` `JS8` |
 | `minutes` | ja | 1 bis 1440 |
 
 | Funktionen | `mhz` |
 |---|---|
-| `RADIO` `PAGER` `ISM` (Sensoren) `APRS` `SONDE` `DIGIVOICE` `TETRA` `TETRAPOL` `P25` `MPT1327` `FT8` `SSTV` `FAX` `RTTY` `PSK` `NAVTEX` | Pflicht |
+| `RADIO` `PAGER` `ISM` (Sensoren) `APRS` `SONDE` `DIGIVOICE` `TETRA` `TETRAPOL` `P25` `MPT1327` `FT8` `SSTV` `FAX` `RTTY` `PSK` `OLIVIA` `NAVTEX` | Pflicht |
 | `ADSB` `DAB` `AIS` `ACARS` `VDL2` `LORA` `DCF77` | keine, die Funktion kennt ihre Frequenzen |
 
 ## Schritt mit einem Satelliten

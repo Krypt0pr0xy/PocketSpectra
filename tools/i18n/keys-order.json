@@ -9490,5 +9490,41 @@
 [
 "Telegrafie-Bake (Morsezeichen)",
 "sat/Satellites.kt:34"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:101"
+],
+[
+"Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau.",
+"ui/Ft8Screen.kt:102"
+],
+[
+"Langsam",
+"ui/Ft8Screen.kt:205"
+],
+[
+"Schnell",
+"ui/Ft8Screen.kt:207"
+],
+[
+"läuft noch",
+"ui/Ft8Screen.kt:228"
+],
+[
+"Geschriebene Funkgespräche der Funkamateure, langsam, aber noch lesbar, wenn das Signal im Rauschen kaum zu hören ist. Auch Contestia.",
+"ui/OliviaScreen.kt:58"
+],
+[
+"Töne/Hz",
+"ui/OliviaScreen.kt:101"
+],
+[
+"Zahl der Töne und Breite müssen stimmen, sonst kommt kein Text. Üblich sind 8/250, 16/500 und 32/1000: Schau im Spektrum, wie breit das Signal ist. Der erste Text braucht je nach Art 2 bis 30 Sekunden.",
+"ui/OliviaScreen.kt:105"
+],
+[
+"Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.",
+"ui/OliviaScreen.kt:133"
 ]
 ]
