@@ -72,7 +72,7 @@ class Ft8Test {
     }
 
     @Test fun workingFrequenciesOfTheBands() {
-        assertEquals(13, FT8_BANDS.size)
+        assertEquals(16, FT8_BANDS.size)
         assertEquals(14_074_000L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.FT8))
         assertEquals(7_047_500L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.FT4))
         assertNull(FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FT4))
