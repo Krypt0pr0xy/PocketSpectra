@@ -2276,6 +2276,12 @@ es Voz (FM)
 fr Phonie (FM)
 pt Voz (FM)
 zh 语音（FM）
+@ Telegrafie-Bake (Morsezeichen)
+en CW beacon (Morse code)
+es Baliza CW (código Morse)
+fr Balise CW (code Morse)
+pt Baliza CW (código Morse)
+zh CW 信标（莫尔斯电码）
 @ seit 13.08.2025 abgeschaltet
 en switched off since 13 Aug 2025
 es apagado desde el 13/08/2025
@@ -6890,12 +6896,12 @@ es Sintonizar
 fr Accorder
 pt Sintonizar
 zh 调谐
-@ Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). Geräteuhr auf ±1 s genau.
-en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). Device clock within ±1 s.
-es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). Reloj del dispositivo con ±1 s.
-fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). Horloge de l’appareil à ±1 s.
-pt Modo digital de radioamador: indicativo, locator, relatório em janelas de 15 s (FT8) ou 7,5 s (FT4). Relógio do aparelho com ±1 s.
-zh 业余无线电数字模式：呼号、网格、信号报告，时隙 15 秒（FT8）或 7.5 秒（FT4）。设备时钟误差需在 ±1 秒内。
+@ Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau.
+en Amateur digital mode: callsign, locator, report in 15 s (FT8) or 7.5 s slots (FT4). WSPR: low-power beacons, every 2 min. JS8: conversations in plain text. Device clock within ±1 s.
+es Modo digital de radioaficionados: indicativo, locator, reporte en ranuras de 15 s (FT8) o 7,5 s (FT4). WSPR: balizas de baja potencia, cada 2 min. JS8: conversaciones en texto claro. Reloj del dispositivo con ±1 s.
+fr Mode numérique radioamateur : indicatif, locator, report en créneaux de 15 s (FT8) ou 7,5 s (FT4). WSPR : balises de faible puissance, toutes les 2 min. JS8 : conversations en texte clair. Horloge de l’appareil à ±1 s.
+pt Modo digital de radioamador: indicativo, locator, relatório em janelas de 15 s (FT8) ou 7,5 s (FT4). WSPR: balizas de baixa potência, a cada 2 min. JS8: conversas em texto simples. Relógio do aparelho com ±1 s.
+zh 业余无线电数字模式：呼号、网格、信号报告，时隙 15 秒（FT8）或 7.5 秒（FT4）。WSPR：小功率信标，每 2 分钟一次。JS8：明文对话。设备时钟误差需在 ±1 秒内。
 @ Nachrichten ({0})
 en Messages ({0})
 es Mensajes ({0})
@@ -6920,6 +6926,30 @@ es en pausa
 fr en pause
 pt em pausa
 zh 已暂停
+@ Langsam
+en Slow
+es Lento
+fr Lent
+pt Lento
+zh 慢速
+@ Normal
+en Normal
+es Normal
+fr Normale
+pt Normal
+zh 正常
+@ Schnell
+en Fast
+es Rápido
+fr Rapide
+pt Rápido
+zh 快速
+@ läuft noch
+en in progress
+es en curso
+fr en cours
+pt em andamento
+zh 接收中
 @ Erste Schritte
 en Getting started
 es Primeros pasos
@@ -8672,6 +8702,36 @@ es Descargar
 fr Télécharger
 pt Baixar
 zh 下载
+@ Geschriebene Funkgespräche der Funkamateure, langsam, aber noch lesbar, wenn das Signal im Rauschen kaum zu hören ist. Auch Contestia.
+en Typed conversations of radio amateurs, slow, but still readable when the signal can hardly be heard in the noise. Contestia as well.
+es Conversaciones escritas de radioaficionados, lentas, pero legibles aun cuando la señal apenas se oye entre el ruido. También Contestia.
+fr Conversations écrites des radioamateurs, lentes, mais encore lisibles quand le signal s’entend à peine dans le bruit. Contestia aussi.
+pt Conversas escritas de radioamadores, lentas, mas ainda legíveis quando mal se ouve o sinal no ruído. Também Contestia.
+zh 业余无线电爱好者的文字通信，速度慢，但信号几乎淹没在噪声中时仍可读。也支持 Contestia。
+@ Töne/Hz
+en Tones/Hz
+es Tonos/Hz
+fr Tons/Hz
+pt Tons/Hz
+zh 音调数/Hz
+@ Zahl der Töne und Breite müssen stimmen, sonst kommt kein Text. Üblich sind 8/250, 16/500 und 32/1000: Schau im Spektrum, wie breit das Signal ist. Der erste Text braucht je nach Art 2 bis 30 Sekunden.
+en Number of tones and bandwidth must match, otherwise no text appears. Common are 8/250, 16/500 and 32/1000: look in the spectrum how wide the signal is. The first text takes 2 to 30 seconds, depending on the kind.
+es El número de tonos y el ancho deben coincidir; si no, no aparece texto. Lo habitual es 8/250, 16/500 y 32/1000: mira en el espectro cuánto ocupa la señal. El primer texto tarda de 2 a 30 segundos según el tipo.
+fr Le nombre de tons et la largeur doivent correspondre, sinon aucun texte n’apparaît. Les plus courants sont 8/250, 16/500 et 32/1000 : regarde dans le spectre la largeur du signal. Le premier texte demande 2 à 30 secondes selon le type.
+pt O número de tons e a largura têm de coincidir, senão não aparece texto. Os mais comuns são 8/250, 16/500 e 32/1000: vê no espectro a largura do sinal. O primeiro texto demora 2 a 30 segundos, conforme o tipo.
+zh 音调数和带宽必须匹配，否则不会出现文字。常用 8/250、16/500 和 32/1000：在频谱中查看信号有多宽。根据类型，首段文字需要 2 到 30 秒。
+@ Signal {0} Hz neben der Mitte, Güte {1} %
+en Signal {0} Hz off the middle, quality {1} %
+es Señal a {0} Hz del centro, calidad {1} %
+fr Signal à {0} Hz du milieu, qualité {1} %
+pt Sinal a {0} Hz do centro, qualidade {1} %
+zh 信号偏离中心 {0} Hz，质量 {1} %
+@ Tippe auf die Mitte des Signals; die Linien zeigen, wie breit es sein soll.
+en Tap the middle of the signal; the lines show how wide it should be.
+es Toca el centro de la señal; las líneas muestran el ancho que debería tener.
+fr Touche le milieu du signal ; les lignes montrent la largeur qu’il devrait avoir.
+pt Toca no meio do sinal; as linhas mostram a largura que deve ter.
+zh 点击信号的中间；线条显示信号应有的宽度。
 @ UKW-Radio (88–108 MHz)
 en FM radio (88–108 MHz)
 es Radio FM (88–108 MHz)
@@ -9317,12 +9377,6 @@ es Lo habitual es PSK31, en concursos también PSK63. De día, la mayor activida
 fr PSK31 est le plus courant, PSK63 aussi lors des concours. En journée, c’est sur 20 m qu’il y a le plus d’activité. Le texte reste jusqu’à la fermeture de l’appli.
 pt O comum é PSK31, em concursos também PSK63. Durante o dia, a maior atividade é em 20 m. O texto fica até o app ser fechado.
 zh 常用的是 PSK31，比赛中也用 PSK63。白天 20 米波段最活跃。文本保留到应用关闭为止。
-@ Signal {0} Hz neben der Mitte, Güte {1} %
-en Signal {0} Hz off the middle, quality {1} %
-es Señal a {0} Hz del centro, calidad {1} %
-fr Signal à {0} Hz du milieu, qualité {1} %
-pt Sinal a {0} Hz do centro, qualidade {1} %
-zh 信号偏离中心 {0} Hz，质量 {1} %
 @ Jede schmale Spitze kann ein Gespräch sein. Tippe darauf, um sie zu lesen.
 en Any narrow peak may be a conversation. Tap it to read it.
 es Cualquier pico estrecho puede ser una conversación. Tócalo para leerla.
@@ -9906,12 +9960,6 @@ es Polaridad
 fr Polarité
 pt Polaridade
 zh 极性
-@ Normal
-en Normal
-es Normal
-fr Normale
-pt Normal
-zh 正常
 @ Umgekehrt
 en Reverse
 es Invertida

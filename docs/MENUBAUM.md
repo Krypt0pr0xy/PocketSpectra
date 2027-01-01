@@ -91,6 +91,9 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - PSK31
       - Bänder · PSK31/63/125
       - Abstimmhilfe
+    - Olivia
+      - Bänder · Olivia/Contestia · Töne/Hz
+      - Abstimmhilfe
     - Hellschreiber
       - Bänder · Art · Umkehren · Rauschsperre
       - Abstimmhilfe
@@ -121,7 +124,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
         - Zum eigenen Standort
       - Stationen
       - Pakete
-      - 1200 / 9600 Bd
+      - 300 / 1200 / 9600 Bd
     - Sonden
       - Suche 400–406 MHz
       - Karte · Landeplatz
@@ -129,7 +132,7 @@ Aufbau der App (1.19.0). Unten: Analog · Digital · bis zu 3 Favoriten (Decoder
     - VDL2
       - Nur ACARS
     - FT8
-      - FT8 / FT4
+      - FT8 / FT4 / WSPR / JS8
       - Bänder
       - Stationen
     - DCF77

@@ -77,7 +77,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /** What the stick is currently used for. Exactly one at a time. */
-enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, HELL, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, LORA }
+enum class Function { IDLE, RADIO, DAB, ISM, ADSB, PAGER, SSTV, FAX, RTTY, PSK, OLIVIA, HELL, NAVTEX, DCF77, WXSAT, LRPT, AIS, ACARS, APRS, SONDE, VDL2, DIGIVOICE, FT8, TETRA, TETRAPOL, P25, MPT1327, HDLC4800, WMBUS, IRIDIUM, DECT, LORA }
 
 /** Connection state of the USB stick, shown in the header and in the device hint. */
 sealed interface DeviceState {
@@ -386,6 +386,8 @@ object Radio : UsbConnector.Listener {
     lateinit var fax: FaxRunner
     lateinit var rtty: RttyRunner
     lateinit var psk: PskRunner
+    lateinit var olivia: OliviaRunner
+        private set
     lateinit var hell: HellRunner
         private set
     lateinit var navtex: NavtexRunner
@@ -449,7 +451,7 @@ object Radio : UsbConnector.Listener {
      * Spectrum button "Fokus" (on) or "Spektrum" (off), the same for every demodulator: on, the
      * stick takes only the tuned signal. The radio (all modes but WFM), the pager (on one channel),
      * TETRA, Tetrapol and P25 (on one carrier), MPT1327, HDLC 4800, VDL2, APRS, the sondes (not
-     * while they search), SSTV, fax, RTTY, PSK31, Hell, NAVTEX and FT8 then run at the narrow input of 240 kS/s instead
+     * while they search), SSTV, fax, RTTY, PSK31, Olivia, Hell, NAVTEX and FT8 then run at the narrow input of 240 kS/s instead
      * of 1.92 MS/s: 1/8 of the USB data, less work for the stick and the phone. The tuner filter is
      * set as narrow as the channel allows (on R820T/R828D sticks, whatever the switch in the
      * settings says) and the spectrum shows the channel instead of the whole band: strong signals
@@ -530,6 +532,10 @@ object Radio : UsbConnector.Listener {
     val pskSettings: StateFlow<PskSettings> = _psk
     private val _pskListen = MutableStateFlow(false)
     val pskListen: StateFlow<Boolean> = _pskListen
+    private val _olivia = MutableStateFlow(OliviaSettings())
+    val oliviaSettings: StateFlow<OliviaSettings> = _olivia
+    private val _oliviaListen = MutableStateFlow(false)
+    val oliviaListen: StateFlow<Boolean> = _oliviaListen
     private val _hell = MutableStateFlow(HellSettings())
     val hellSettings: StateFlow<HellSettings> = _hell
     private val _hellListen = MutableStateFlow(false)
@@ -621,10 +627,11 @@ object Radio : UsbConnector.Listener {
         toneSignals = ToneSignalRunner { ToolProcess(app, "multimon") }
         aircraftDb = AircraftDb(app, scope).apply { enabled = prefs.adsbOnline }
         sstv = SstvRunner(app, scope) { _sstvFreq.value }
-        ft8 = Ft8Runner(scope)
+        ft8 = Ft8Runner(scope, { app.assets.open("js8words.txt").bufferedReader().use { it.readText() } })
         fax = FaxRunner(app, scope, prefs.faxSlant) { _faxFreq.value }
         rtty = RttyRunner(scope)
         psk = PskRunner(scope)
+        olivia = OliviaRunner(scope)
         hell = HellRunner(scope)
         navtex = NavtexRunner(scope) { _navtexFreq.value }
         dcf77 = Dcf77Runner(scope)
@@ -684,10 +691,11 @@ object Radio : UsbConnector.Listener {
         _sstvFreq.value = prefs.sstvFreq
         _sstvDemod.value = prefs.sstvDemod
         _ft8Freq.value = prefs.ft8Freq
-        _ft8Mode.value = if (prefs.ft8Ft4) Ft8Mode.FT4 else Ft8Mode.FT8
+        _ft8Mode.value = Ft8Mode.entries.firstOrNull { it.name == prefs.ft8Mode } ?: Ft8Mode.FT8
         _faxFreq.value = prefs.faxFreq
         _rtty.value = prefs.rtty
         _psk.value = prefs.psk
+        _olivia.value = prefs.olivia
         _hell.value = prefs.hell
         _navtexFreq.value = prefs.navtexFreq
         _loraConfig.value = prefs.loraConfig
@@ -790,6 +798,7 @@ object Radio : UsbConnector.Listener {
                 Function.FAX -> startFax()
                 Function.RTTY -> startRtty()
                 Function.PSK -> startPsk()
+                Function.OLIVIA -> startOlivia()
                 Function.HELL -> startHell()
                 Function.NAVTEX -> startNavtex()
                 Function.DCF77 -> startDcf77()
@@ -1248,7 +1257,7 @@ object Radio : UsbConnector.Listener {
     /**
      * The frequency of [f] (the one it receives on, or would, started now) as the user sets it;
      * shown above the digital decoders, where the keypad and the spectrum tune it again. Fax: the
-     * assigned frequency of the station lists, RTTY, PSK31, Hell and NAVTEX: the middle of the signal; all
+     * assigned frequency of the station lists, RTTY, PSK31, Olivia, Hell and NAVTEX: the middle of the signal; all
      * receive in USB below it (FaxStations.dialHz, TextRunner.dialHz).
      */
     fun frequencyOf(f: Function): Long? = when (f) {
@@ -1262,6 +1271,7 @@ object Radio : UsbConnector.Listener {
         Function.FAX -> _faxFreq.value
         Function.RTTY -> _rtty.value.freq
         Function.PSK -> _psk.value.freq
+        Function.OLIVIA -> _olivia.value.freq
         Function.HELL -> _hell.value.freq
         Function.NAVTEX -> _navtexFreq.value
         Function.DCF77 -> DCF77_HZ
@@ -1490,6 +1500,10 @@ object Radio : UsbConnector.Listener {
                 psk.stop()
                 Engine.setAudioMuted(false)
             }
+            Function.OLIVIA -> {
+                olivia.stop()
+                Engine.setAudioMuted(false)
+            }
             Function.HELL -> {
                 hell.stop()
                 Engine.setAudioMuted(false)
@@ -1600,7 +1614,7 @@ object Radio : UsbConnector.Listener {
                 Function.SSTV -> NativeSdr.MODE_ANALOG
                 Function.FAX -> NativeSdr.MODE_ANALOG
                 Function.RTTY -> NativeSdr.MODE_ANALOG
-                Function.PSK, Function.HELL, Function.NAVTEX -> NativeSdr.MODE_ANALOG
+                Function.PSK, Function.OLIVIA, Function.HELL, Function.NAVTEX -> NativeSdr.MODE_ANALOG
                 Function.DCF77 -> NativeSdr.MODE_ANALOG
                 Function.WXSAT -> NativeSdr.MODE_ANALOG
                 Function.LRPT -> NativeSdr.MODE_ISM  // raw 250 kS/s I/Q into a FIFO
@@ -1781,7 +1795,7 @@ object Radio : UsbConnector.Listener {
                         lastOverruns = ov
                         lastOverrunLog = System.currentTimeMillis()
                     }
-                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.FAX || _function.value == Function.RTTY || _function.value == Function.PSK || _function.value == Function.HELL || _function.value == Function.NAVTEX || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
+                    if (_function.value == Function.RADIO || _function.value == Function.PAGER || _function.value == Function.SSTV || _function.value == Function.FAX || _function.value == Function.RTTY || _function.value == Function.PSK || _function.value == Function.OLIVIA || _function.value == Function.HELL || _function.value == Function.NAVTEX || _function.value == Function.WXSAT || _function.value == Function.DIGIVOICE) {
                         val afc = Engine.afcHz()
                         val wfm = if (_analog.value.demod == Demod.WFM) Engine.wfmStatus() else null
                         _signal.value = SignalState(
@@ -1844,7 +1858,7 @@ object Radio : UsbConnector.Listener {
      * DAB+ takes welle.io's value while in sync, ADS-B the mean message level over the noise floor. Rounded to 1 dB so the flow does not fire on noise.
      */
     private fun currentSnr(): Float? = when (_function.value) {
-        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.HELL, Function.NAVTEX, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
+        Function.RADIO, Function.PAGER, Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.OLIVIA, Function.HELL, Function.NAVTEX, Function.DCF77, Function.WXSAT, Function.APRS, Function.SONDE,
         Function.VDL2, Function.DIGIVOICE, Function.FT8, Function.TETRA, Function.TETRAPOL, Function.P25, Function.MPT1327, Function.HDLC4800 -> Engine.channelSnr().takeIf { !it.isNaN() }
         Function.DAB -> _dab.value.takeIf { it.sync }?.snr
         Function.ADSB -> adsb.snr.value?.toFloat()
@@ -1930,6 +1944,7 @@ object Radio : UsbConnector.Listener {
         Function.FAX -> tr("Wetterfax · {0}", formatFreq(_faxFreq.value))
         Function.RTTY -> "RTTY · ${formatFreq(_rtty.value.freq)}"
         Function.PSK -> "PSK · ${formatFreq(_psk.value.freq)}"
+        Function.OLIVIA -> "Olivia · ${formatFreq(_olivia.value.freq)}"
         Function.HELL -> "Hell · ${formatFreq(_hell.value.freq)}"
         Function.NAVTEX -> "NAVTEX · ${formatFreq(_navtexFreq.value)}"
         Function.DCF77 -> tr("Zeitzeichen DCF77")
@@ -2167,7 +2182,7 @@ object Radio : UsbConnector.Listener {
             Function.P25 -> !_p25Searching.value
             Function.SONDE -> scanEnded || !sondeScanner.running
             Function.MPT1327, Function.HDLC4800, Function.VDL2, Function.APRS,
-            Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.HELL, Function.NAVTEX, Function.FT8 -> true
+            Function.SSTV, Function.FAX, Function.RTTY, Function.PSK, Function.OLIVIA, Function.HELL, Function.NAVTEX, Function.FT8 -> true
             else -> false
         }
     }
@@ -2190,11 +2205,12 @@ object Radio : UsbConnector.Listener {
             Function.MPT1327 -> _mpt1327Freq.value
             Function.HDLC4800 -> _hdlc4800Freq.value
             Function.VDL2 -> _vdl2Freq.value
-            Function.APRS -> _aprsFreq.value
+            Function.APRS -> aprsDialHz(_aprsFreq.value)
             Function.SSTV -> _sstvFreq.value
             Function.FAX -> FaxStations.dialHz(_faxFreq.value)
             Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
             Function.PSK -> TextRunner.dialHz(_psk.value.freq)
+            Function.OLIVIA -> TextRunner.dialHz(_olivia.value.freq)
             Function.HELL -> TextRunner.dialHz(_hell.value.freq)
             Function.NAVTEX -> TextRunner.dialHz(_navtexFreq.value)
             Function.FT8 -> _ft8Freq.value
@@ -3877,17 +3893,29 @@ object Radio : UsbConnector.Listener {
      * multimon-ng each time would lose frames).
      */
     fun setAprsFreq(hz: Long) {
-        stopSatTrack()  // tuned by hand: a satellite pass is no longer followed
-        _aprsFreq.value = hz
-        prefs.aprsFreq = hz
+        setAprsFreqOnly(hz)  // tuned by hand: a satellite pass is no longer followed
         if (_function.value == Function.APRS) applyAprsTuning()
     }
 
     private val _aprsBaud = MutableStateFlow(1200)
-    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m) or 9600 Bd (G3RUH FSK, 70 cm and satellites). */
+    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m), 9600 Bd (G3RUH FSK, 70 cm and satellites) or 300 Bd (shortwave, SSB). */
     val aprsBaud: StateFlow<Int> = _aprsBaud
 
-    /** Packet speed 1200 or 9600 Bd; restarts the decoder if running. */
+    /** A usual frequency with its speed (300 Bd on shortwave). */
+    fun setAprsChannel(hz: Long, baud: Int) {
+        if (baud != _aprsBaud.value) {
+            setAprsFreqOnly(hz)
+            setAprsBaud(baud)
+        } else setAprsFreq(hz)
+    }
+
+    private fun setAprsFreqOnly(hz: Long) {
+        stopSatTrack()
+        _aprsFreq.value = hz
+        prefs.aprsFreq = hz
+    }
+
+    /** Packet speed 300, 1200 or 9600 Bd; restarts the decoder if running. */
     fun setAprsBaud(baud: Int) {
         _aprsBaud.value = baud
         prefs.aprsBaud = baud
@@ -3897,7 +3925,8 @@ object Radio : UsbConnector.Listener {
     /**
      * NFM receiver; 1200 Bd: 12.5 kHz filter (10 kHz on CB, whose channels are 10 kHz apart) and the
      * discriminator tap into multimon-ng in APRS mode. 9600 Bd: 20 kHz filter (deviation 3 kHz +
-     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder.
+     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder. 300 Bd: SSB as for
+     * the text modes, the frequency is the middle between the two tones.
      */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
@@ -3920,17 +3949,21 @@ object Radio : UsbConnector.Listener {
         val hz = _aprsFreq.value
         val w = aprsWidth(hz, _aprsBaud.value)
         if (w != aprsWidthSet) {
-            Engine.setDemod(Demod.NFM.id, w)
+            Engine.setDemod(if (_aprsBaud.value == 300) Demod.USB.id else Demod.NFM.id, w)
             aprsWidthSet = w
         }
-        Engine.analogTune(hz)
+        Engine.analogTune(aprsDialHz(hz))
     }
 
     /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
     private var aprsWidthSet = 0
 
+    /** Where the receiver sits for the packet frequency [hz]: on shortwave (SSB) below the tones. */
+    private fun aprsDialHz(hz: Long): Long = if (_aprsBaud.value == 300) TextRunner.dialHz(hz) else hz
+
     /** Channel filter of the APRS receiver at [hz]. */
     internal fun aprsWidth(hz: Long, baud: Int): Int = when {
+        baud == 300 -> TextRunner.BANDWIDTH
         baud == 9600 -> 20_000
         hz in CB_PACKET_RANGE -> 10_000
         else -> 12_500
@@ -4844,7 +4877,7 @@ object Radio : UsbConnector.Listener {
     private fun wantsFocus(f: Function) = playsAudio(f) ||
         (f == Function.PAGER && _pagerListen.value) || (f == Function.SSTV && _sstvListen.value) || (f == Function.FT8 && _ft8Listen.value) ||
         (f == Function.FAX && _faxListen.value) || (f == Function.RTTY && _rttyListen.value) ||
-        (f == Function.PSK && _pskListen.value) || (f == Function.HELL && _hellListen.value) || (f == Function.NAVTEX && _navtexListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
+        (f == Function.PSK && _pskListen.value) || (f == Function.OLIVIA && _oliviaListen.value) || (f == Function.HELL && _hellListen.value) || (f == Function.NAVTEX && _navtexListen.value) || (f == Function.DCF77 && _dcf77Listen.value)
 
     private val _playsSound = MutableStateFlow(false)
 
@@ -5203,7 +5236,7 @@ object Radio : UsbConnector.Listener {
         sstv.start()
     }
 
-    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder)
+    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder), WSPR, JS8
 
     /** Dial frequency and mode; a running reception goes on with them (another mode starts with a new slot). */
     fun setFt8(freq: Long, mode: Ft8Mode) {
@@ -5211,7 +5244,7 @@ object Radio : UsbConnector.Listener {
         _ft8Freq.value = freq
         _ft8Mode.value = mode
         prefs.ft8Freq = freq
-        prefs.ft8Ft4 = mode == Ft8Mode.FT4
+        prefs.ft8Mode = mode.name
         if (_function.value != Function.FT8) return
         if (modeChanged) ft8.start(mode, ft8.home)
         applyFt8Tuning()
@@ -5360,6 +5393,35 @@ object Radio : UsbConnector.Listener {
         Engine.setAnalogNarrow(narrowInput(), true)
         applyTextTuning(_psk.value.freq)
         psk.start(_psk.value)
+    }
+
+    // ------------------------------------------------------------------ Olivia (own decoder)
+
+    /** Frequency (middle of the signal) and kind. */
+    fun setOlivia(settings: OliviaSettings) {
+        val s = settings.copy(freq = settings.freq.coerceIn(MIN_FREQ_HZ, MAX_FREQ_HZ))
+        val old = _olivia.value
+        _olivia.value = s
+        prefs.olivia = s
+        if (_function.value != Function.OLIVIA) return
+        olivia.configure(s)
+        if (s.freq != old.freq) applyTextTuning(s.freq)
+    }
+
+    /** Whether the signal is audible while decoding (off by default). */
+    fun setOliviaListen(on: Boolean) {
+        _oliviaListen.value = on
+        if (_function.value == Function.OLIVIA) Engine.setAudioMuted(!on)
+        updateFocus()
+    }
+
+    fun startOlivia() {
+        if (!ensureDevice(Function.OLIVIA)) return
+        switchTo(Function.OLIVIA)
+        Engine.setAudioMuted(!_oliviaListen.value)
+        Engine.setAnalogNarrow(narrowInput(), true)
+        applyTextTuning(_olivia.value.freq)
+        olivia.start(_olivia.value)
     }
 
     // ------------------------------------------------------------------ Hell (own decoder)
@@ -5524,7 +5586,7 @@ object Radio : UsbConnector.Listener {
         SatDecoder.LRPT -> Function.LRPT
         SatDecoder.SSTV -> Function.SSTV
         SatDecoder.PACKET_1200, SatDecoder.PACKET_9600 -> Function.APRS
-        SatDecoder.FM -> Function.RADIO
+        SatDecoder.FM, SatDecoder.CW -> Function.RADIO
     }
 
     /**
@@ -5550,6 +5612,13 @@ object Radio : UsbConnector.Listener {
                 startAprs()
             }
             SatDecoder.FM -> applyPreset(f, Demod.NFM, 5_000, 12_500)
+            SatDecoder.CW -> {
+                // the Morse decoder runs for the beacon; not stored: the user's own switch stays
+                _cw.update { it.copy(on = true, wpm = 0) }
+                if (_function.value == Function.RADIO) Engine.setCwDecoder(true)
+                // the widest filter: the beacons sit up to a few hundred Hz beside their published frequency
+                applyPreset(f, Demod.CW, 50, 1_000)
+            }
         }
         val fn = satFunction(decoder)
         if (_function.value != fn) return _function.value  // no stick: nothing to follow
@@ -5566,6 +5635,7 @@ object Radio : UsbConnector.Listener {
             var used: app.pocketspectra.sat.Tle = tle
             var sgp = Sgp4(tle)
             val obs = Observer(loc.first, loc.second)
+            val cw = decoder == SatDecoder.CW
             satTrackJob = scope.launch {
                 var applied = Long.MIN_VALUE
                 while (isActive) {
@@ -5577,13 +5647,16 @@ object Radio : UsbConnector.Listener {
                     val ok = withContext(Dispatchers.Main) {
                         if (_function.value != fn) return@withContext false
                         // the receiver only, not the decoder's stored frequency: retuned by the NCO,
-                        // a step under 50 Hz is left out
-                        if (kotlin.math.abs(shift - applied) >= DOPPLER_STEP_HZ) { Engine.analogTune(f + shift); applied = shift }
+                        // a step under 50 Hz is left out. CW in finer steps, and the Morse decoder goes on over them
+                        if (kotlin.math.abs(shift - applied) >= (if (cw) DOPPLER_STEP_CW_HZ else DOPPLER_STEP_HZ)) {
+                            if (cw && applied != Long.MIN_VALUE) Engine.analogFollow(f + shift) else Engine.analogTune(f + shift)
+                            applied = shift
+                        }
                         _satTrack.value = SatTrack(sat.name, sat.catalog, f, decoder, shift.toInt(), until)
                         true
                     }
                     if (!ok) break
-                    delay(DOPPLER_PERIOD_MS)
+                    delay(if (cw) DOPPLER_PERIOD_CW_MS else DOPPLER_PERIOD_MS)
                 }
                 withContext(Dispatchers.Main) { _satTrack.value = null }
             }
@@ -5674,6 +5747,8 @@ object Radio : UsbConnector.Listener {
 
     private const val DOPPLER_STEP_HZ = 50L         // a satellite's shift is applied in steps of this at least
     private const val DOPPLER_PERIOD_MS = 1000L     // and looked at this often (at 437 MHz it moves up to about 100 Hz/s)
+    private const val DOPPLER_STEP_CW_HZ = 10L      // for CW: a tone, and its decoder follows it within 100 Hz
+    private const val DOPPLER_PERIOD_CW_MS = 250L
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
     private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)

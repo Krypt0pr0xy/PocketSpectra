@@ -1,8 +1,9 @@
-// Host test: decodes 48 kHz float32 audio from the radio path with the app's PskDecoder or
-// NavtexDecoder and compares the text with what was sent (character error rate: edit distance /
+// Host test: decodes 48 kHz float32 audio from the radio path with the app's PskDecoder,
+// NavtexDecoder or OliviaDecoder and compares the text with what was sent (character error rate: edit distance /
 // sent characters; characters NAVTEX marks as unreadable count as errors).
-// Usage: java TextTest psk|navtex <in.f32> <ref.txt> [key=value ...]
+// Usage: java TextTest psk|navtex|olivia <in.f32> <ref.txt> [key=value ...]
 //   baud=31.25       PSK: decoder setting
+//   tones=32 bw=1000 contestia=0   Olivia: decoder setting
 //   cer=<max>        highest character error rate allowed (default 0: exact)
 //   offset=<Hz>      tuning error the frequency search must have found (+-tol, default 4 Hz)
 //   reversed=1       NAVTEX: the tones must have been found the other way round
@@ -11,6 +12,7 @@
 //   table=1          print the error rate only (for the noise sweep)
 import app.pocketspectra.rtty.AudioBaseband;
 import app.pocketspectra.rtty.NavtexDecoder;
+import app.pocketspectra.rtty.OliviaDecoder;
 import app.pocketspectra.rtty.PskDecoder;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -55,18 +57,20 @@ public class TextTest {
 
         boolean psk = args[0].equals("psk");
         PskDecoder p = psk ? new PskDecoder(48000) : null;
-        NavtexDecoder nav = psk ? null : new NavtexDecoder(48000);
+        OliviaDecoder oli = args[0].equals("olivia") ? new OliviaDecoder(48000) : null;
+        NavtexDecoder nav = psk || oli != null ? null : new NavtexDecoder(48000);
         if (psk) p.configure(Double.parseDouble(o.getOrDefault("baud", "31.25")));
-        AudioBaseband d = psk ? p : nav;
+        if (oli != null) oli.configure(Integer.parseInt(o.getOrDefault("tones", "32")), Double.parseDouble(o.getOrDefault("bw", "1000")), o.containsKey("contestia"));
+        AudioBaseband d = psk ? p : oli != null ? oli : nav;
         StringBuilder text = new StringBuilder();
         double offset = 0;
         boolean reversed = false;
         for (int i = 0; i < audio.length; i += 4096) {
             d.process(audio, i, Math.min(4096, audio.length - i));
             text.append(d.takeText());
-            if (psk ? p.open() : nav.open()) {
-                offset = d.offsetHz();
-                reversed = !psk && nav.reversed();
+            if (psk ? p.open() : oli != null ? oli.open() : nav.open()) {
+                offset = oli != null ? oli.signalHz() : d.offsetHz();
+                reversed = nav != null && nav.reversed();
             }
         }
         String got = text.toString();

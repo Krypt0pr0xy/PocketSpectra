@@ -44,7 +44,7 @@ class RadioFunctionTest {
     private val starts: Map<Function, () -> Unit> = mapOf(
         Function.RADIO to { Radio.startRadio() }, Function.DCF77 to { Radio.startDcf77() }, Function.PAGER to { Radio.startPager() },
         Function.SSTV to { Radio.startSstv() }, Function.FAX to { Radio.startFax() }, Function.RTTY to { Radio.startRtty() },
-        Function.PSK to { Radio.startPsk() }, Function.HELL to { Radio.startHell() }, Function.NAVTEX to { Radio.startNavtex() },
+        Function.PSK to { Radio.startPsk() }, Function.OLIVIA to { Radio.startOlivia() }, Function.HELL to { Radio.startHell() }, Function.NAVTEX to { Radio.startNavtex() },
         Function.FT8 to { Radio.startFt8() }, Function.APRS to { Radio.startAprs() }, Function.SONDE to { Radio.startSonde() },
         Function.VDL2 to { Radio.startVdl2() }, Function.TETRA to { Radio.startTetra() }, Function.DIGIVOICE to { Radio.startDigitalVoice() },
         Function.AIS to { Radio.startAis() }, Function.ACARS to { Radio.startAcars() }, Function.ISM to { Radio.startIsm() },
@@ -81,13 +81,13 @@ class RadioFunctionTest {
     /**
      * The frequency above the digital decoders, its keypad and a drag in its spectrum tune what
      * is shown: tuning to the shown frequency leaves the decoder where it was. Fax shows the
-     * assigned frequency, RTTY, PSK31, Hell and NAVTEX the middle of the signal, as their station lists do;
+     * assigned frequency, RTTY, PSK31, Olivia, Hell and NAVTEX the middle of the signal, as their station lists do;
      * they receive 1.9 kHz and 1 kHz below in USB.
      */
     @Test fun digitalFrameTunesWhatItShows() {
         Radio.setFax(7_880_000L)
         Radio.setRtty(Radio.rttySettings.value.copy(freq = 10_100_800L))
-        for (id in listOf("FAX", "RTTY", "PSK", "HELL", "NAVTEX", "SSTV", "FT8")) {
+        for (id in listOf("FAX", "RTTY", "PSK", "OLIVIA", "HELL", "NAVTEX", "SSTV", "FT8")) {
             val m = app.pocketspectra.ui.digitalMode(id)!!
             val shown = Radio.frequencyOf(m.main)!!
             m.tune!!(shown)
@@ -211,6 +211,43 @@ class RadioFunctionTest {
         }
     }
 
+    /**
+     * A CW beacon runs in the radio: CW with the Morse decoder on (the user's own switch stays as it
+     * was), and the Doppler steps after the first go through analogFollow, which lets the decoder go on.
+     */
+    @Test fun satelliteCwBeaconKeepsTheMorseDecoder() {
+        val before = Radio.prefs.cwDecode
+        val demod = Radio.analog.value
+        try {
+            Radio.setCwDecode(false)
+            val iss = app.pocketspectra.sat.SATELLITES.first { it.catalog == 25544 }
+            // near its largest value the shift stands still for a while: a place where it moves now
+            val sgp = app.pocketspectra.sat.Sgp4(Radio.satellites.tles.value.getValue(25544))
+            val now = System.currentTimeMillis()
+            fun at(lon: Double, ms: Long) = Radio.dopplerAt(sgp, app.pocketspectra.sat.Observer(47.5, lon), ms, 437_500_000)
+            val lon = (-170..170 step 20).map { it.toDouble() }.maxByOrNull { kotlin.math.abs(at(it, now + 10_000) - at(it, now)) }!!
+            Radio.setManualLocation(47.5, lon)
+            Radio.prefs.satDoppler = true
+            val link = app.pocketspectra.sat.SatLink(437_500_000, app.pocketspectra.sat.SatDecoder.CW)
+            assertEquals(Function.RADIO, Radio.startSatellite(iss, link))
+            idle()
+            assertEquals(app.pocketspectra.data.Demod.CW, Radio.analog.value.demod)
+            assertTrue("Morse decoder on", Radio.cw.value.on && fake.last("setCwDecoder") == true)
+            assertEquals("the user's switch stays", false, Radio.prefs.cwDecode)
+            waitFor(3_000) { Radio.satTrack.value != null }
+            val end = System.currentTimeMillis() + 20_000
+            while (fake.last("analogFollow") == null && System.currentTimeMillis() < end) pump(250)
+            val at = fake.last("analogFollow") as Long
+            assertTrue("followed to $at", kotlin.math.abs(at - 437_500_000L) < 12_000)
+        } finally {
+            Radio.stop()
+            Radio.prefs.obsManual = false
+            Radio.setCwDecode(before)
+            Radio.applyPreset(demod.freq, demod.demod, demod.step, demod.bandwidth)
+            Radio.stop()
+        }
+    }
+
     @Test fun aprsRetuneKeepsTheDecoder() {
         val before = Radio.aprsFreq.value to Radio.aprsBaud.value
         try {
@@ -234,6 +271,26 @@ class RadioFunctionTest {
             Radio.setAprsFreq(144_800_000)
             assertEquals(12_500, fake.calls.last { it.name == "setDemod" }.args[1])
             assertEquals("out of CB: one rebuild for the new width", atCb + 1, fake.count("setDemod"))
+        } finally {
+            Radio.stop(); idle()
+            Radio.setAprsBaud(before.second)
+            Radio.setAprsFreq(before.first)
+        }
+    }
+
+    @Test fun hfPacketListensInSsbBelowTheTones() {
+        val before = Radio.aprsFreq.value to Radio.aprsBaud.value
+        try {
+            Radio.setAprsChannel(10_149_300, 300)
+            assertEquals(300, Radio.prefs.aprsBaud)
+            start(Function.APRS)
+            assertEquals("the middle of the tones comes out at 1000 Hz", 10_148_300L, fake.last("analogTune"))
+            assertEquals(listOf(Demod.USB.id, 1_800), fake.calls.last { it.name == "setDemod" }.args.toList())
+            assertEquals(true, fake.last("setAudioTap"))
+            Radio.setAprsChannel(144_800_000, 1200)
+            assertEquals("back on 2 m the audio tap is off", false, fake.last("setAudioTap"))
+            assertEquals(144_800_000L, fake.last("analogTune"))
+            assertEquals(Demod.NFM.id, fake.calls.last { it.name == "setDemod" }.args[0])
         } finally {
             Radio.stop(); idle()
             Radio.setAprsBaud(before.second)

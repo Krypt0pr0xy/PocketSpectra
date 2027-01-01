@@ -67,22 +67,33 @@ class Ft8Test {
         assertEquals(0.5f, Ft8Mode.FT8.slotProgress(minute + 52_500), 1e-6f)
         assertEquals(0f, Ft8Mode.FT4.slotProgress(minute + 52_500), 1e-6f)
         assertEquals(0.2f, Ft8Mode.FT4.slotProgress(minute + 9_000), 1e-6f)
+        assertEquals(minute, Ft8Mode.WSPR.slotStart(minute + 119_999))  // from every even minute
         assertEquals(-15_000L, Ft8Mode.FT8.slotStart(-1))  // before 1970 as well
     }
 
     @Test fun workingFrequenciesOfTheBands() {
-        assertEquals(11, FT8_BANDS.size)
+        assertEquals(13, FT8_BANDS.size)
         assertEquals(14_074_000L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.FT8))
         assertEquals(7_047_500L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.FT4))
         assertNull(FT8_BANDS.first { it.name == "160 m" }.freq(Ft8Mode.FT4))
+        assertEquals(14_095_600L, FT8_BANDS.first { it.name == "20 m" }.freq(Ft8Mode.WSPR))
+        assertNull(FT8_BANDS.first { it.name == "630 m" }.freq(Ft8Mode.FT8))
+        assertEquals(7_078_000L, FT8_BANDS.first { it.name == "40 m" }.freq(Ft8Mode.JS8))
         for (m in Ft8Mode.entries) {
             val f = FT8_BANDS.mapNotNull { it.freq(m) }
             assertEquals("ascending, each once", f.sorted().distinct(), f)
         }
     }
 
+    @Test fun wsprMessages() {
+        assertEquals(Ft8Parser.Parsed("DL1ABC", "JN48", false), Ft8Parser.parseWspr("DL1ABC JN48 23"))
+        assertEquals(Ft8Parser.Parsed("PJ4/K1ABC", null, false), Ft8Parser.parseWspr("PJ4/K1ABC 37"))
+        assertEquals(Ft8Parser.Parsed("PJ4/K1ABC", "FK52UD", false), Ft8Parser.parseWspr("<PJ4/K1ABC> FK52UD 37"))
+        assertEquals(Ft8Parser.Parsed(null, "FK52UD", false), Ft8Parser.parseWspr("<...> FK52UD 37"))
+    }
+
     private var now = 1_700_000_040_000L
-    private fun runner() = Ft8Runner(CoroutineScope(Dispatchers.Unconfined)) { now }.apply { home = 48.5 to 9.0 }
+    private fun runner() = Ft8Runner(CoroutineScope(Dispatchers.Unconfined), { "" }) { now }.apply { home = 48.5 to 9.0 }
 
     @Test fun decodedSlotBecomesMessages() {
         val r = runner()
