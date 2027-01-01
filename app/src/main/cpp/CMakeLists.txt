@@ -118,6 +118,21 @@ target_compile_definitions(ft8 PRIVATE "LOG_PRINTF(...)=((void)0)"
     kiss_fft_cleanup=ft8_kiss_fft_cleanup kiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size)
 target_compile_options(ft8 PRIVATE -w)
 
+# ---------------------------------------------------------------- code of Q65 (from WSJT-X, GPL-3)
+# q65.c includes fadengauss.c and fadenlorentz.c.
+add_library(q65code STATIC
+    ${TP}/q65/q65.c ${TP}/q65/qracodes.c ${TP}/q65/pdmath.c ${TP}/q65/npfwht.c ${TP}/q65/qra15_65_64_irr_e23.c)
+target_include_directories(q65code PUBLIC ${TP})
+target_compile_options(q65code PRIVATE -w)
+
+# ---------------------------------------------------------------- libmpeg2 (MPEG-1/2 video, GPL-2.0-or-later)
+set(MP2V ${TP}/libmpeg2)
+add_library(mpeg2 STATIC
+    ${MP2V}/libmpeg2/alloc.c ${MP2V}/libmpeg2/cpu_accel.c ${MP2V}/libmpeg2/cpu_state.c ${MP2V}/libmpeg2/decode.c
+    ${MP2V}/libmpeg2/header.c ${MP2V}/libmpeg2/idct.c ${MP2V}/libmpeg2/motion_comp.c ${MP2V}/libmpeg2/slice.c)
+target_include_directories(mpeg2 PUBLIC ${MP2V}/include PRIVATE ${MP2V}/pocketspectra ${MP2V}/libmpeg2)
+target_compile_options(mpeg2 PRIVATE -w)
+
 # ---------------------------------------------------------------- codec2 (Codec 2 speech for M17, LGPL-2.1)
 # The codec core only. M17 uses the modes 3200 and 1600; the code of the others stays in
 # codec2.c, so their tables are needed to link. The codebook tables codec2's own build generates
@@ -153,7 +168,8 @@ add_library(pocketspectra SHARED
     dfm.cpp
     m10.cpp
     m20.cpp
-    packet.cpp
+    packet.cpp bpsk.cpp
+    packet_fec.cpp
     vdl2.cpp
     tetra.cpp
     tetrapol.cpp
@@ -171,6 +187,11 @@ add_library(pocketspectra SHARED
     ysf.cpp
     dmr_voice.cpp
     ft8_rx.cpp
+    wspr.cpp
+    js8.cpp
+    q65.cpp
+    msk144.cpp
+    fst4.cpp
     m17.cpp
     m17_voice.cpp
     rds.cpp
@@ -180,6 +201,19 @@ add_library(pocketspectra SHARED
     lora.cpp
     iridium.cpp
     dect.cpp
+    cvbs.cpp
+    atv_rx.cpp
+    dvb_fec.cpp
+    dvbs_demod.cpp
+    dvbs_rx.cpp
+    dvbt_rx.cpp
+    dvbt2_frame.cpp
+    dvbt2_sync.cpp
+    dvbt2_demod.cpp
+    dvbt2_rx.cpp
+    ts_demux.cpp
+    ts_decode.cpp
+    ts_player.cpp
     dab_rx.cpp
     fifo_writer.cpp
     audio_out.cpp
@@ -188,8 +222,10 @@ add_library(pocketspectra SHARED
     spur_filter.cpp
     spur_cal.cpp
     jni.cpp)
-target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 codec2 aaudio log android)
+target_link_libraries(pocketspectra rtlsdr hackrf welle mbe ft8 q65code codec2 mpeg2 aaudio log android)
 target_compile_definitions(pocketspectra PRIVATE PS_WITH_MBE)
+# LDPC tables; and the headers of the decoders inside welle (ts_decode.cpp uses them directly)
+target_include_directories(pocketspectra PRIVATE ${TP}/xdsopl-ldpc ${W}/libs/mpg123/include ${W}/libs/faad2/include)
 target_compile_options(pocketspectra PRIVATE -Wall -Wextra)
 # Only the JNI entry points (JNIEXPORT) are exported: the engine's own code is hidden, the symbols
 # of the static libraries above are not re-exported, and code nothing calls is dropped by the linker
