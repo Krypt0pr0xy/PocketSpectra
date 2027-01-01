@@ -234,8 +234,13 @@ class Prefs(context: Context) {
     var aprsFreq: Long
         get() = p.getLong("aprsFreq", 144_800_000)
         set(v) = p.edit().putLong("aprsFreq", v).apply()
+    var satTlm: app.pocketspectra.sdr.SatTlmSettings
+        get() = app.pocketspectra.sdr.SatTlmSettings(
+            p.getLong("satTlmFreq", 145_935_000), p.getInt("satTlmBaud", 1200).takeIf { it in app.pocketspectra.sdr.SatTlmSettings.BAUDS } ?: 1200,
+        )
+        set(v) = p.edit().putLong("satTlmFreq", v.freq).putInt("satTlmBaud", v.baud).apply()
     var aprsBaud: Int
-        get() = if (p.getInt("aprsBaud", 1200) == 9600) 9600 else 1200
+        get() = p.getInt("aprsBaud", 1200).takeIf { it in setOf(300, 9600) } ?: 1200
         set(v) = p.edit().putInt("aprsBaud", v).apply()
     /** Pager wideband: decode the known channels near the tuned one at once. */
     var pagerWide: Boolean
@@ -327,9 +332,10 @@ class Prefs(context: Context) {
     var ft8Freq: Long
         get() = p.getLong("ft8Freq", 14_074_000)
         set(v) = p.edit().putLong("ft8Freq", v).apply()
-    var ft8Ft4: Boolean
-        get() = p.getBoolean("ft8Ft4", false)
-        set(v) = p.edit().putBoolean("ft8Ft4", v).apply()
+    /** Name of the Ft8Mode; before WSPR there was only a switch for FT4. */
+    var ft8Mode: String
+        get() = p.getString("ft8Mode", null) ?: if (p.getBoolean("ft8Ft4", false)) "FT4" else "FT8"
+        set(v) = p.edit().putString("ft8Mode", v).apply()
     var faxFreq: Long
         get() = p.getLong("faxFreq", 7_880_000)
         set(v) = p.edit().putLong("faxFreq", v).apply()
@@ -352,6 +358,29 @@ class Prefs(context: Context) {
             app.pocketspectra.sdr.PskSettings(p.getLong("pskFreq", d.freq), p.getInt("pskBaud100", Math.round(d.baud * 100).toInt()) / 100.0)
         }
         set(v) = p.edit().putLong("pskFreq", v.freq).putInt("pskBaud100", Math.round(v.baud * 100).toInt()).apply()
+    /** Olivia frequency, kind ("8/250") and whether it is Contestia. */
+    var olivia: app.pocketspectra.sdr.OliviaSettings
+        get() = app.pocketspectra.sdr.OliviaSettings().let { d ->
+            app.pocketspectra.sdr.OliviaSettings(p.getLong("oliviaFreq", d.freq), app.pocketspectra.sdr.OliviaBands.kindOf(p.getString("oliviaKind", null)), p.getBoolean("oliviaContestia", false))
+        }
+        set(v) = p.edit().putLong("oliviaFreq", v.freq).putString("oliviaKind", v.kind.label).putBoolean("oliviaContestia", v.contestia).apply()
+    /** Hellschreiber frequency, mode, polarity and squelch. */
+    var hell: app.pocketspectra.sdr.HellSettings
+        get() = app.pocketspectra.sdr.HellSettings().let { d ->
+            app.pocketspectra.sdr.HellSettings(
+                p.getLong("hellFreq", d.freq),
+                app.pocketspectra.rtty.HellDecoder.Mode.values().firstOrNull { it.name == p.getString("hellMode", null) } ?: d.mode,
+                p.getBoolean("hellInverted", d.inverted),
+                p.getBoolean("hellSquelch", d.squelch),
+            )
+        }
+        set(v) = p.edit().putLong("hellFreq", v.freq).putString("hellMode", v.mode.name).putBoolean("hellInverted", v.inverted).putBoolean("hellSquelch", v.squelch).apply()
+    /** MFSK frequency and kind (0: several at once). */
+    var mfsk: app.pocketspectra.sdr.MfskSettings
+        get() = app.pocketspectra.sdr.MfskSettings().let { d ->
+            app.pocketspectra.sdr.MfskSettings(p.getLong("mfskFreq", d.freq), app.pocketspectra.sdr.MfskBands.kindOf(p.getInt("mfskKind", d.kind)))
+        }
+        set(v) = p.edit().putLong("mfskFreq", v.freq).putInt("mfskKind", v.kind).apply()
     var navtexFreq: Long
         get() = p.getLong("navtexFreq", app.pocketspectra.sdr.NavtexFreqs.INTERNATIONAL)
         set(v) = p.edit().putLong("navtexFreq", v).apply()
