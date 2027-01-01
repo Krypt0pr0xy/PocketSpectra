@@ -620,6 +620,19 @@ int64_t Engine::analogTune(int64_t hz) {
     return center_;
 }
 
+int64_t Engine::analogFollow(int64_t hz) {
+    std::lock_guard<std::recursive_timed_mutex> l(mtx_);
+    const int64_t off = hz - center_;
+    const bool narrow = rate_ < 1000000;
+    const bool inside = std::llabs(off) > (narrow ? 25000 : 150000) && std::llabs(off) < (int64_t)analogWindowHalf();
+    const bool fixed = dev_ && dev_->fixedCenter();
+    if (mode_.load() != Mode::Analog || analogTuned_ <= 0 || retune_ || fixed || !inside || calTuningHit(off)) return analogTune(hz);
+    analogTuned_ = hz;
+    analog.followOffset((double)off);
+    updateTunerFilter(true);
+    return center_;
+}
+
 double Engine::analogWindowHalf() const {
     // the part of the band analogTune() lets the NCO use (same limits as there)
     const bool narrow = rate_ < 1000000;
