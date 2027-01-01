@@ -494,6 +494,15 @@ static void tunerFilterTuningTests(Engine& e) {
         for (int i = 1; i <= 8; i++) e.analogTune(146000000 - 250000 - i * 12500);  // still inside the window
         CHECK(w1 == w0 + 1 && widened == 1550000 && fake::bwCalls == w1, "tuner filter: past the cover widened once to %lld Hz, then %d writes", (long long)widened, fake::bwCalls - w1);
         // the next retune of the stick sets it afresh
+        // a satellite's Doppler shift: the station moves by the NCO, the stick is retuned only at the window's edge
+        {
+            e.analogTune(146000000);
+            const int64_t c0 = e.analogFollow(146000040);
+            bool still = true;
+            for (int i = 2; i <= 200; i++) still = still && e.analogFollow(146000000 + i * 40) == c0;
+            const int64_t c1 = e.analogFollow(149000000);
+            CHECK(still && c1 != c0 && std::llabs(149000000 - c1) < 800000, "follow: 8 kHz in 40 Hz steps without a retune of the stick, 3 MHz away it is tuned afresh");
+        }
         e.analogTune(150000000);
         CHECK(fake::lastBw == 900000, "tuner filter after a retune of the stick: %lld (900 kHz again)", (long long)fake::lastBw.load());
     }

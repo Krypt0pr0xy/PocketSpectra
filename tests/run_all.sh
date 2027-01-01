@@ -125,6 +125,9 @@
 #          NFM 20 kHz -> PacketDecoder: frames byte for byte, shared flags, offset, inverted, clock off,
 #          bad CRC, noise sweep (also at 240 kS/s, the input in "Fokus"), filter widths, noise alone; the same bits must decode in multimon-ng's
 #          FSK9600 (independent scrambler and CRC). packet_file replays a recording (not included)
+#   hfpacket own 300 Bd packet transmitter (AX.25, CRC, bit stuffing, NRZI, two tones 200 Hz apart) in USB -> AnalogRx
+#          audio tap -> HfPacketDecoder: frames byte for byte, tuning and baud error, tones the other way round, a weak
+#          tone, bad CRC, noise sweep (also at 1.92 MS/s); noise and a carrier give no frame, no frame comes twice
 #   engine USB ring buffer, the R820T's lowest stick centre, stall watchdog, hung-stick close and reconnect (fake driver), rtl_tcp source (fake server), raw recording + playback, WAV;
 #          HackRF One / rad1o (fake libhackrf): USB IDs against libhackrf, every function's rate from a multiple >= 2 MS/s,
 #          the decimation filter (flat to 0.42, 60 dB from 0.58 of the rate), stations kept and signals outside not folded
@@ -155,6 +158,8 @@
 #          slot, noise sweep (also at 240 kS/s, the input in "Fokus"), empty band, wrong clock, consecutive slots,
 #          lost samples. ft8_file replays a
 #          recording of a slot the same way (tests/ft8/compare.py against WSJT-X lists; recordings not included)
+#   wspr   own WSPR transmitter: coder against a published transmission, the three kinds of messages, noise from -20
+#          to -32 dB with drift, noise alone, a full band, one slot over USB carrier -> AnalogRx -> Ft8Rx
 #   js8    transmissions of JS8Call (tests/js8/vectors.txt, made with its own source code), all four speeds: every
 #          frame, noise sweep, noise alone, a band with all speeds at once over USB carrier -> AnalogRx -> Ft8Rx,
 #          with a gap in the samples and a clock that is off
@@ -177,7 +182,7 @@
 set -e -o pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$ROOT/tests; APP=$ROOT/app/src/main/cpp; H=$ROOT/build/host
-TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 js8 cw packet dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
+TESTS=${*:-dsp wfm snr tone scan spur search tunerfilter perf nr afc sonde sonde_dfm sonde_m10 sonde_m20 sonde_types vdl2 dmr dpmr nxdn rds ais acars engine dab ism adsb pager aprs sstv apt lrpt ft8 wspr js8 cw packet hfpacket dstar ysf m17 fax rtty psk navtex dcf77 tetra tetrapol p25 mpt1327 hdlc4800 wmbus iridium lora mbelib selcall}
 mkdir -p $H
 
 stage() { # dir files... -> copies app sources + stubs into build/host/<dir>
@@ -749,6 +754,32 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
       report "nur Rauschen, 5 min, 450 Hz: " java -cp $D/java RttyTest $D/noise-usb.f32 $D/noise.txt expect=none baud=50 shift=450
       rt carrier "Träger in der Mitte" "parts=carrier seconds=60" 10 expect=none
       rt carrierm "Träger auf dem Mark-Ton" "parts=carrier seconds=60 tune=85" 10 expect=none ;;
+    hfpacket)
+      D=$(stage hfpacket dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
+      cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
+      g++ -O2 -std=c++17 -I$D -o $D/tap $D/radio_tap.cpp $(rxlib plain -O2) -pthread
+      mkdir -p $D/java
+      javac -nowarn -d $D/java $ROOT/app/src/main/java/app/pocketspectra/rtty/*.java $T/hfpacket/HfPacketTest.java
+      # SNR as for rtty: the tap's argument plus 10 dB is the signal over the noise in 3 kHz
+      hp() { # name label "transmitter options" tap_snr [test options ...]
+        local n=$1 l=$2 g=$3 snr=$4; shift 4
+        python3 -I $T/hfpacket/gen_hfpacket.py $D/$n.f32 $D/$n.txt $g >/dev/null
+        $D/tap $D/$n.f32 $D/$n-usb.f32 usb $snr 1800 $(case $n in (plain) ;; (*_full) echo full-agc ;; (*) echo narrow ;; esac)
+        report "$l: " java -cp $D/java HfPacketTest $D/$n-usb.f32 $D/$n.txt "$@"
+      }
+      hp plain "Pakete 300 Bd, 1,92 MS/s" "" 20
+      hp t90 "90 Hz zu hoch" "tune=90" 20
+      hp t_90 "90 Hz zu tief" "tune=-90" 20
+      hp swap "Töne umgekehrt (LSB)" "swap=1 tune=40" 20
+      hp b1 "Baudrate +0,5 %" "bauderr=0.5" 20
+      hp b_1 "Baudrate -0,5 %" "bauderr=-0.5" 20
+      hp weak "ein Ton 10 dB schwächer" "weak=10 repeat=3 spread=90" 10
+      hp bad "ein Bit falsch" "parts=badcrc repeat=3" 20
+      hp n-4 "SNR 6 dB in 3 kHz" "repeat=6 spread=90" -4
+      hp n-6 "SNR 4 dB in 3 kHz" "repeat=6 spread=90" -6 min=0.9
+      hp n-6_full "SNR 4 dB in 3 kHz, 1,92 MS/s" "repeat=6 spread=90" -6 min=0.9
+      hp noise "nur Rauschen, 5 min" "parts=none seconds=300" 0
+      hp carrier "Träger" "parts=carrier seconds=60" 10 ;;
     psk | navtex)
       D=$(stage $t dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp)
       cp $T/dsp/audio_out.h $T/sstv/radio_tap.cpp $D/
@@ -850,7 +881,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         python3 -I $T/lrpt/check.py $D/dec$esn0.txt "Es/N0 $esn0 dB"
       done ;;
     ft8)
-      D=$(stage ft8 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp js8.h js8.cpp js8_tables.h)
+      D=$(stage ft8 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp wspr.h wspr.cpp js8.h js8.cpp js8_tables.h)
       F=$ROOT/third_party/ft8_lib
       cp $T/dsp/audio_out.h $T/ft8/ft8_path.h $T/ft8/ft8_test.cpp $T/ft8/ft8_file.cpp $D/
       # ft8_lib as in app/src/main/cpp/CMakeLists.txt: quiet, its KISS FFT under its own names
@@ -860,11 +891,29 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
           -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
       done
       for p in ft8_test ft8_file; do
-        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $D/js8.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
+        g++ -O2 -std=c++17 -I$D -I$F -o $D/$p $D/$p.cpp $D/ft8_rx.cpp $D/wspr.cpp $D/js8.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
       done
       $D/ft8_test ;;
+    wspr)
+      D=$(stage wspr dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp wspr.h wspr.cpp js8.h js8.cpp js8_tables.h)
+      F=$ROOT/third_party/ft8_lib
+      cp $T/dsp/audio_out.h $T/ft8/ft8_path.h $T/ft8/wspr_test.cpp $D/
+      # ft8_lib as in app/src/main/cpp/CMakeLists.txt: quiet, its KISS FFT under its own names
+      mkdir -p $D/lib
+      for c in $F/ft8/*.c $F/common/monitor.c $F/fft/*.c; do
+        gcc -O2 -w -I$F "-DLOG_PRINTF(...)=((void)0)" -Dkiss_fft=ft8_kiss_fft -Dkiss_fft_alloc=ft8_kiss_fft_alloc -Dkiss_fft_stride=ft8_kiss_fft_stride \
+          -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
+      done
+      g++ -O2 -std=c++17 -I$D -I$F -o $D/wspr_test $D/wspr_test.cpp $D/ft8_rx.cpp $D/wspr.cpp $D/js8.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
+      # the parts have nothing to do with each other: side by side, their output in order
+      P=
+      for p in 1 2 3 4; do $D/wspr_test $p > $D/part$p.txt & P="$P $!"; done
+      R=0
+      for p in $P; do wait $p || R=1; done
+      cat $D/part?.txt
+      [ $R = 0 ] ;;
     js8)
-      D=$(stage js8 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp js8.h js8.cpp js8_tables.h)
+      D=$(stage js8 dsp.h dsp.cpp analog_rx.h pager_multi.h pager_multi.cpp spur_filter.h spur_filter.cpp analog_rx.cpp cw.cpp cw.h dfm.cpp dfm.h m10.cpp m10.h m20.cpp m20.h sonde_fsk.cpp sonde_fsk.h wfm_monitor.h signal_detector.h voice_out.h tone_squelch.h noise_reduction.h noise_reduction.cpp rs41.h rs41.cpp vdl2.h vdl2.cpp dmr.h dmr.cpp dpmr.h dpmr.cpp nxdn.h nxdn.cpp rds.h rds.cpp common.h fifo_writer.h fifo_writer.cpp ft8_rx.h ft8_rx.cpp wspr.h wspr.cpp js8.h js8.cpp js8_tables.h)
       F=$ROOT/third_party/ft8_lib
       cp $T/dsp/audio_out.h $T/ft8/ft8_path.h $T/js8/js8_test.cpp $D/
       # ft8_lib as in app/src/main/cpp/CMakeLists.txt: quiet, its KISS FFT under its own names
@@ -873,7 +922,7 @@ print('   OK   4d2023 AMC421 mit Position' if ok else '   FAIL 4d2023 AMC421 mit
         gcc -O2 -w -I$F "-DLOG_PRINTF(...)=((void)0)" -Dkiss_fft=ft8_kiss_fft -Dkiss_fft_alloc=ft8_kiss_fft_alloc -Dkiss_fft_stride=ft8_kiss_fft_stride \
           -Dkiss_fft_cleanup=ft8_kiss_fft_cleanup -Dkiss_fft_next_fast_size=ft8_kiss_fft_next_fast_size -c $c -o $D/lib/$(basename $c .c).o
       done
-      g++ -O2 -std=c++17 -I$D -I$F -o $D/js8_test $D/js8_test.cpp $D/ft8_rx.cpp $D/js8.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
+      g++ -O2 -std=c++17 -I$D -I$F -o $D/js8_test $D/js8_test.cpp $D/ft8_rx.cpp $D/wspr.cpp $D/js8.cpp $(rxlib plain -O2) $D/lib/*.o -pthread
       # the parts have nothing to do with each other: side by side, their output in order
       P=
       for p in 1 2 3 4; do $D/js8_test $p $T/js8/vectors.txt > $D/part$p.txt & P="$P $!"; done

@@ -2175,7 +2175,7 @@ object Radio : UsbConnector.Listener {
             Function.MPT1327 -> _mpt1327Freq.value
             Function.HDLC4800 -> _hdlc4800Freq.value
             Function.VDL2 -> _vdl2Freq.value
-            Function.APRS -> _aprsFreq.value
+            Function.APRS -> aprsDialHz(_aprsFreq.value)
             Function.SSTV -> _sstvFreq.value
             Function.FAX -> FaxStations.dialHz(_faxFreq.value)
             Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
@@ -3861,17 +3861,29 @@ object Radio : UsbConnector.Listener {
      * multimon-ng each time would lose frames).
      */
     fun setAprsFreq(hz: Long) {
-        stopSatTrack()  // tuned by hand: a satellite pass is no longer followed
-        _aprsFreq.value = hz
-        prefs.aprsFreq = hz
+        setAprsFreqOnly(hz)  // tuned by hand: a satellite pass is no longer followed
         if (_function.value == Function.APRS) applyAprsTuning()
     }
 
     private val _aprsBaud = MutableStateFlow(1200)
-    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m) or 9600 Bd (G3RUH FSK, 70 cm and satellites). */
+    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m), 9600 Bd (G3RUH FSK, 70 cm and satellites) or 300 Bd (shortwave, SSB). */
     val aprsBaud: StateFlow<Int> = _aprsBaud
 
-    /** Packet speed 1200 or 9600 Bd; restarts the decoder if running. */
+    /** A usual frequency with its speed (300 Bd on shortwave). */
+    fun setAprsChannel(hz: Long, baud: Int) {
+        if (baud != _aprsBaud.value) {
+            setAprsFreqOnly(hz)
+            setAprsBaud(baud)
+        } else setAprsFreq(hz)
+    }
+
+    private fun setAprsFreqOnly(hz: Long) {
+        stopSatTrack()
+        _aprsFreq.value = hz
+        prefs.aprsFreq = hz
+    }
+
+    /** Packet speed 300, 1200 or 9600 Bd; restarts the decoder if running. */
     fun setAprsBaud(baud: Int) {
         _aprsBaud.value = baud
         prefs.aprsBaud = baud
@@ -3881,7 +3893,8 @@ object Radio : UsbConnector.Listener {
     /**
      * NFM receiver; 1200 Bd: 12.5 kHz filter (10 kHz on CB, whose channels are 10 kHz apart) and the
      * discriminator tap into multimon-ng in APRS mode. 9600 Bd: 20 kHz filter (deviation 3 kHz +
-     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder.
+     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder. 300 Bd: SSB as for
+     * the text modes, the frequency is the middle between the two tones.
      */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
@@ -3904,17 +3917,21 @@ object Radio : UsbConnector.Listener {
         val hz = _aprsFreq.value
         val w = aprsWidth(hz, _aprsBaud.value)
         if (w != aprsWidthSet) {
-            Engine.setDemod(Demod.NFM.id, w)
+            Engine.setDemod(if (_aprsBaud.value == 300) Demod.USB.id else Demod.NFM.id, w)
             aprsWidthSet = w
         }
-        Engine.analogTune(hz)
+        Engine.analogTune(aprsDialHz(hz))
     }
 
     /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
     private var aprsWidthSet = 0
 
+    /** Where the receiver sits for the packet frequency [hz]: on shortwave (SSB) below the tones. */
+    private fun aprsDialHz(hz: Long): Long = if (_aprsBaud.value == 300) TextRunner.dialHz(hz) else hz
+
     /** Channel filter of the APRS receiver at [hz]. */
     internal fun aprsWidth(hz: Long, baud: Int): Int = when {
+        baud == 300 -> TextRunner.BANDWIDTH
         baud == 9600 -> 20_000
         hz in CB_PACKET_RANGE -> 10_000
         else -> 12_500
@@ -5187,7 +5204,7 @@ object Radio : UsbConnector.Listener {
         sstv.start()
     }
 
-    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder), JS8
+    // ------------------------------------------------------------------ FT8 / FT4 (ft8_lib decoder), WSPR, JS8
 
     /** Dial frequency and mode; a running reception goes on with them (another mode starts with a new slot). */
     fun setFt8(freq: Long, mode: Ft8Mode) {
@@ -5479,7 +5496,7 @@ object Radio : UsbConnector.Listener {
         SatDecoder.LRPT -> Function.LRPT
         SatDecoder.SSTV -> Function.SSTV
         SatDecoder.PACKET_1200, SatDecoder.PACKET_9600 -> Function.APRS
-        SatDecoder.FM -> Function.RADIO
+        SatDecoder.FM, SatDecoder.CW -> Function.RADIO
     }
 
     /**
@@ -5505,6 +5522,13 @@ object Radio : UsbConnector.Listener {
                 startAprs()
             }
             SatDecoder.FM -> applyPreset(f, Demod.NFM, 5_000, 12_500)
+            SatDecoder.CW -> {
+                // the Morse decoder runs for the beacon; not stored: the user's own switch stays
+                _cw.update { it.copy(on = true, wpm = 0) }
+                if (_function.value == Function.RADIO) Engine.setCwDecoder(true)
+                // the widest filter: the beacons sit up to a few hundred Hz beside their published frequency
+                applyPreset(f, Demod.CW, 50, 1_000)
+            }
         }
         val fn = satFunction(decoder)
         if (_function.value != fn) return _function.value  // no stick: nothing to follow
@@ -5521,6 +5545,7 @@ object Radio : UsbConnector.Listener {
             var used: app.pocketspectra.sat.Tle = tle
             var sgp = Sgp4(tle)
             val obs = Observer(loc.first, loc.second)
+            val cw = decoder == SatDecoder.CW
             satTrackJob = scope.launch {
                 var applied = Long.MIN_VALUE
                 while (isActive) {
@@ -5532,13 +5557,16 @@ object Radio : UsbConnector.Listener {
                     val ok = withContext(Dispatchers.Main) {
                         if (_function.value != fn) return@withContext false
                         // the receiver only, not the decoder's stored frequency: retuned by the NCO,
-                        // a step under 50 Hz is left out
-                        if (kotlin.math.abs(shift - applied) >= DOPPLER_STEP_HZ) { Engine.analogTune(f + shift); applied = shift }
+                        // a step under 50 Hz is left out. CW in finer steps, and the Morse decoder goes on over them
+                        if (kotlin.math.abs(shift - applied) >= (if (cw) DOPPLER_STEP_CW_HZ else DOPPLER_STEP_HZ)) {
+                            if (cw && applied != Long.MIN_VALUE) Engine.analogFollow(f + shift) else Engine.analogTune(f + shift)
+                            applied = shift
+                        }
                         _satTrack.value = SatTrack(sat.name, sat.catalog, f, decoder, shift.toInt(), until)
                         true
                     }
                     if (!ok) break
-                    delay(DOPPLER_PERIOD_MS)
+                    delay(if (cw) DOPPLER_PERIOD_CW_MS else DOPPLER_PERIOD_MS)
                 }
                 withContext(Dispatchers.Main) { _satTrack.value = null }
             }
@@ -5629,6 +5657,8 @@ object Radio : UsbConnector.Listener {
 
     private const val DOPPLER_STEP_HZ = 50L         // a satellite's shift is applied in steps of this at least
     private const val DOPPLER_PERIOD_MS = 1000L     // and looked at this often (at 437 MHz it moves up to about 100 Hz/s)
+    private const val DOPPLER_STEP_CW_HZ = 10L      // for CW: a tone, and its decoder follows it within 100 Hz
+    private const val DOPPLER_PERIOD_CW_MS = 250L
     private const val AIS_CENTER_HZ = 161_950_000L  // channels A/B at +25/+75 kHz (see ais_rx.h)
     const val WMBUS_CHANNEL_HZ = 868_950_000L  // modes T1 and C1, meter to other device (see wmbus.h)
     private const val WMBUS_OFFSET_HZ = 250_000L    // the channel above the stick centre (WmbusRx::kOffsetHz)

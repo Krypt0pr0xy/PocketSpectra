@@ -80,7 +80,7 @@ struct RadioPath {
     double carrier = 0;
     uint64_t fed = 0;  // samples at kFs so far
 
-    explicit RadioPath(int mode, bool narrow = false)
+    explicit RadioPath(int mode, bool narrow = false)  // mode: Ft8Rx::Mode
         : kFs(narrow ? AnalogRx::kNarrowRate : AnalogRx::kInputRate), kOff(narrow ? 50000 : 200000), sigma(kSigma * std::sqrt(kFs / AnalogRx::kInputRate)) {
         rx.setInputRate((int)kFs);
         rx.setOffset(kOff);

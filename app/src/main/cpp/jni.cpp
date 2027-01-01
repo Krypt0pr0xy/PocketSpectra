@@ -694,6 +694,7 @@ JNIEXPORT jintArray JNICALL FN(toneHeard)(JNIEnv* env, jobject) {
 }
 JNIEXPORT void JNICALL FN(setAnalogNarrow)(JNIEnv*, jobject, jboolean on, jboolean restart) { E().setAnalogNarrow(on, restart); }
 JNIEXPORT jlong JNICALL FN(analogTune)(JNIEnv*, jobject, jlong hz) { return E().analogTune(hz); }
+JNIEXPORT jlong JNICALL FN(analogFollow)(JNIEnv*, jobject, jlong hz) { return E().analogFollow(hz); }
 JNIEXPORT void JNICALL FN(setHwFrequency)(JNIEnv*, jobject, jlong hz) { E().setHwFrequency(hz); }
 JNIEXPORT jlong JNICALL FN(centerFrequency)(JNIEnv*, jobject) { return E().centerFrequency(); }
 JNIEXPORT jint JNICALL FN(sampleRate)(JNIEnv*, jobject) { return (jint)E().sampleRate(); }
@@ -888,7 +889,7 @@ JNIEXPORT jint JNICALL FN(readAudioTap)(JNIEnv* env, jobject, jfloatArray out) {
     return (jint)n;
 }
 
-// ---- FT8 / FT4 / JS8 on the audio tap
+// ---- FT8 / FT4 / WSPR / JS8 on the audio tap
 static Ft8Rx g_ft8;  // fed from the audio tap of the analog receiver; the engine does not know it
 JNIEXPORT void JNICALL FN(ft8Start)(JNIEnv*, jobject, jint mode) { g_ft8.start(mode); }
 /** Moves what the audio tap holds into the time slot of [utcMs] (the clock now); true: a slot waits for ft8Decode. */

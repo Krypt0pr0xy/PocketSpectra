@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// FT8 / FT4 / JS8: time slot collector and decoding with ft8_lib, see ft8_rx.h.
+// FT8 / FT4 / WSPR / JS8: time slot collector and decoding with ft8_lib, see ft8_rx.h.
 #include "ft8_rx.h"
 #include <algorithm>
 #include <cmath>
@@ -108,6 +108,7 @@ void Ft8Rx::start(int mode) {
     std::lock_guard<std::mutex> d(decodeMtx_);
     std::lock_guard<std::mutex> l(mtx_);
     mode_ = mode;
+    wsprCalls_.clear();
     ring_.assign(mode == JS8 ? (size_t)(30 * kRate) : 0, 0.f);
     at_ = -1;
     js8Ready_.clear();
@@ -214,17 +215,21 @@ int64_t Ft8Rx::decode(std::vector<Message>& out) {
     out.clear();
     std::vector<float> s;
     int64_t start;
-    bool ft4, isJs8;
+    int mode;
     {
         std::lock_guard<std::mutex> l(mtx_);
-        isJs8 = mode_ == JS8;
-        if (!isJs8 && !hasReady_) return -1;
+        if (mode_ != JS8 && !hasReady_) return -1;
         s.swap(ready_);
         start = readyStart_;
         hasReady_ = false;
-        ft4 = mode_ == FT4;
+        mode = mode_;
     }
-    if (isJs8) return decodeJs8(out);
+    if (mode == WSPR) {
+        for (const wspr::Decode& d : wspr::decode(s.data(), s.size(), wsprCalls_)) out.push_back({(int)std::lround(d.snr), d.dt, d.freq, d.text});
+        return start;
+    }
+    if (mode == JS8) return decodeJs8(out);
+    const bool ft4 = mode == FT4;
     monitor_config_t cfg = {};
     cfg.f_min = 200;
     cfg.f_max = 3000;

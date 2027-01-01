@@ -68,7 +68,7 @@ private fun distance(km: Double?, bearing: Int?): String? =
     km?.let { String.format(I18n.locale, "%.0f km", it) + (bearing?.let { b -> " · $b°" } ?: "") }
 
 /**
- * FT8 / FT4 / JS8 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
+ * FT8 / FT4 / WSPR / JS8 sub-screen: dial frequency with the working frequencies of the bands, the UTC clock
  * with the running time slot, the decoded messages per slot and the stations heard.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -98,8 +98,8 @@ fun Ft8Screen() {
         item {
             ScreenHeader(
                 icon = Icons.Default.Public,
-                title = "FT8 / FT4 / JS8",
-                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau."),
+                title = "FT8 / FT4 / WSPR / JS8",
+                description = tr("Amateurfunk-Digimode: Rufzeichen, Locator, Rapport in 15-s- (FT8) oder 7,5-s-Schlitzen (FT4). WSPR: Baken kleiner Leistung, alle 2 min. JS8: Unterhaltungen im Klartext. Geräteuhr auf ±1 s genau."),
                 running = active,
                 startLabel = tr("Empfangen"),
                 onStart = { start() },
@@ -108,16 +108,17 @@ fun Ft8Screen() {
                 trailing = { ListenSwitch(listen) { Radio.setFt8Listen(it) } },
             ) {
                 FrequencyField(formatFreq(freq), freq) { keypad = true }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ft8Mode.entries.forEach { m ->
                         FilterChip(
                             selected = mode == m,
+                            modifier = Modifier.keepVisible(mode == m),
                             // a band stays selected: its working frequency differs between the modes
                             onClick = { Radio.setFt8(FT8_BANDS.firstOrNull { it.freq(mode) == freq }?.freq(m) ?: freq, m) },
                             label = { Text(m.label, maxLines = 1, softWrap = false) },
                         )
                     }
-                    Text("USB", color = TextDim, fontSize = Type.Label)
+                    Text("USB", color = TextDim, fontSize = Type.Label, modifier = Modifier.align(Alignment.CenterVertically))
                 }
                 ScrollRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FT8_BANDS.forEach { b ->
