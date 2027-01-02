@@ -259,7 +259,7 @@ Ein Entwurf des Build-Rezepts liegt in `docs/fdroid/app.pocketspectra.yml` (geh�
 `metadata/app.pocketspectra.yml` im Repository fdroiddata). **Nicht ausgeführt:** `fdroid lint`,
 `fdroid build`, `fdroid scanner`, `fdroid checkupdates`; das Rezept ist nur gegen die
 Beschreibung der Felder geschrieben (https://f-droid.org/docs/Build_Metadata_Reference/, gelesen
-07.12.2026). Was es tut:
+01.01.2027). Was es tut:
 
 - `UpdateCheckMode: Tags ^v[0-9.]+$` und `AutoUpdateMode: Version`: neue Versionen kommen über die
   Tags (Grundsatz 1).
@@ -271,8 +271,10 @@ Beschreibung der Felder geschrieben (https://f-droid.org/docs/Build_Metadata_Ref
   `assets/basemap.bin`: Dateien, die der Scanner sonst meldet, die aber nicht gebaut werden bzw.
   Daten sind. Einfacher wäre, die beiden Ordner im Repository zu löschen und die Grundkarte anders
   zu benennen; das berührt `third_party/` und den Code, der die Karte lädt.
-- Ausgabe ohne Updater (`gradle: [store]`), erste Version im Rezept 1.16.2 (versionCode 11602);
-  die Ausgabe „store“ enthält keinen Updater-Code und fragt nie bei GitHub nach.
+- Ausgabe ohne Updater (`gradle: [store]`), Version im Rezept 1.31.1 (versionCode 13101), auf den
+  vollen Hash ihres Commits festgelegt, weil es `v1.31.1` noch nicht gibt (die Tags enden bei
+  `v1.24.0`); die Ausgabe „store“ enthält keinen Updater-Code und fragt nie bei GitHub nach.
+  `FdroidRecipeTest` prüft, dass NDK, CMake, Ausgabe und Pfade des neuesten Builds zum Baum passen.
 - F-Droid baut nur die Android-App. `desktop/` (die Linux-Ausgabe) ist ein eigener Gradle-Build mit
   eigener `settings.gradle.kts` und wird vom Rezept nicht gebaut; der Scanner liest den Ordner aber
   mit. Was er nach einer Durchsicht des Baums (nicht nach einem Lauf) finden dürfte und was offen

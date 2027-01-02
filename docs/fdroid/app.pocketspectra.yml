@@ -1,25 +1,46 @@
 # DRAFT build recipe for F-Droid (fdroiddata: metadata/app.pocketspectra.yml). Not submitted.
-# NOT RUN: fdroid lint, fdroid build, fdroid scanner, fdroid checkupdates. Written against
-# https://f-droid.org/docs/Build_Metadata_Reference/ (read 2026-12-07). See docs/RELEASE.md, section "F-Droid".
+# NOT RUN: fdroid lint, fdroid build, fdroid scanner, fdroid checkupdates (fdroidserver is not
+# installed where this was written). Written against https://f-droid.org/docs/Build_Metadata_Reference/
+# (read 2027-01-01). See docs/RELEASE.md, section "F-Droid".
+# Checked by reading the tree at the pinned commit, not by a build: the flavour names, ndkVersion
+# and the CMake version in app/build.gradle.kts; the NDK and CMake that CI installs and uses for
+# scripts/build_tools.sh (.github/workflows/ci.yml); the 15 prebuilt programs against
+# app/src/main/jniLibs/SHA256SUMS (all match, unchanged since 1.16.2); the store flavour for
+# updater code. FdroidRecipeTest keeps the steps in line with the tree.
 # Builds the Android app only: desktop/ (the Linux edition) is a separate Gradle build and is not built here.
 # Scanner (fdroid scanner NOT run; from a look at the tree only): it walks the whole source tree,
-# desktop/ included. Files that look binary by their name in the tree, outside the folders handled
-# below: gradle/wrapper/gradle-wrapper.jar (F-Droid's handling of the wrapper not verified here) and
-# assets/basemap.bin (scanignore). desktop/ holds sources and one PNG icon, no jar, .so or class
+# desktop/ included. Files that are binary by their content, apart from images and outside the
+# folders handled below: gradle/wrapper/gradle-wrapper.jar (F-Droid's handling of the wrapper not
+# verified here) and assets/basemap.bin (scanignore). third_party/hackrf (new since 1.16.2) holds
+# two source files and two texts. desktop/ holds sources and one PNG icon, no jar, .so or class
 # file. No Google Play services, Firebase or similar dependency in any build file. Not verified:
 # whether the scanner objects to gradlePluginPortal() in settings.gradle.kts and
 # desktop/settings.gradle.kts, and what it reports for files it does not recognise by extension.
 #
 # Anti-Features: none declared. By F-Droid's definitions (https://f-droid.org/docs/Anti-Features/,
-# read 2026-12-07) none applies to the build below:
-#   Tracking     - no: the aircraft lookup (adsbdb.com) is off until the user switches it on, and
-#                  there is no statistics or crash upload.
+# read 2027-01-01) none applies to the build below. What the app contacts (the list under
+# Settings > About, ui/About.kt, checked against the code):
+#   tile.openstreetmap.org - map tiles while a map is open; another server can be set.
+#   celestrak.org - satellite elements: on opening the satellite page when the stored ones are
+#     older than 12 h, on "Abgleichen", and when the auto recorder plans or starts a satellite
+#     program. A bundled set works offline.
+#   download.mapsforge.org - offline maps: when their list is opened and when one is downloaded.
+#   www.dxsummit.fi - DX cluster spots: off until switched on; sends only the request itself.
+#   adsbdb.com, api.planespotters.net - aircraft details and photos by ICAO address (adsbdb also
+#     by call sign): off until switched on. Photos are loaded only from adsbdb.com,
+#     airport-data.com, planespotters.net and plnspttrs.net.
+#   triq.org, project pages - only opened in the browser on a tap.
+#   rtl_tcp servers on the local network - the one the user enters or taps; the search asks
+#     private local addresses once at a start without a stick and on a tap.
+#   The home screen widgets (1.31.0) draw from data already on the device and contact nothing.
+#   Tracking     - no: the aircraft lookup and the DX cluster are off until the user switches
+#                  them on, and there is no statistics or crash upload.
 #   Update check - no: the build below (gradle: store) contains no updater code and never
 #                  contacts GitHub.
 #   TetheredNet  - no: the map tile server can be changed in the settings.
-#   NonFreeNet   - reviewer's call: CelesTrak (satellite elements, refreshed when the satellite page
-#                  is opened; a bundled set works offline) and adsbdb.com / airport-data.com (opt-in
-#                  aircraft details). The app does not "depend entirely" on either.
+#   NonFreeNet   - reviewer's call: CelesTrak, DX Summit, adsbdb.com and planespotters.net are
+#                  not free services. The app does not "depend entirely" on any of them and
+#                  does not promote them.
 #   NonFreeAssets, NonFreeDep, NonFreeAdd, Ads - no.
 # Open question for the reviewers: the digital voice decoder contains mbelib (AMBE/IMBE), whose
 # notice warns about patents; F-Droid's anti-feature list has no entry for patents.
@@ -39,22 +60,28 @@ RepoType: git
 Repo: https://github.com/Krypt0pr0xy/PocketSpectra.git
 
 Builds:
-  - versionName: 1.16.2
-    versionCode: 11602
-    # the tag does not exist yet: docs/RELEASE.md, "Nachholen"
-    commit: v1.16.2
+  - versionName: 1.31.1
+    versionCode: 13101
+    # the commit "1.31.1: System Fusion Voice FR error correction (#226)". The reference asks for
+    # the full hash here, not a tag name, so it stays when v1.31.1 is tagged. The tags (they stop
+    # at v1.24.0; docs/RELEASE.md, "Nachholen") are needed for UpdateCheckMode below.
+    commit: 0ca5ee9e58d7690252d486969de7f9826ffdeae3
     subdir: app
+    # make for the Makefile build of dump1090 in scripts/build_tools.sh; CMake and Ninja come
+    # from the SDK (prebuild)
     sudo:
       - apt-get update
       - apt-get install -y make
     # the store distribution: no updater code, no install permission
     gradle:
       - store
-    # not built, but the scanner would flag them: libusb's fuzzing corpus (3 binary files) and
-    # rtl_433's documentation site (package.json without a lock file)
+    # not built, but the scanner would flag them: libusb's fuzzing corpus (4 binary files) and its
+    # webusb test shim (a package.json), rtl_433's documentation site (package.json without a lock
+    # file)
     rm:
       - third_party/libusb/tests
       - third_party/rtl_433/docs
+    # the CMake of app/build.gradle.kts and scripts/build_tools.sh, the one CI installs
     prebuild: sdkmanager 'cmake;3.22.1'
     # the offline base map (Natural Earth, public domain) is data in an own binary format, made by
     # scripts/make_basemap.py; not code
@@ -69,9 +96,11 @@ Builds:
     build:
       - cd ..
       - ANDROID_NDK=$$NDK$$ bash scripts/build_tools.sh
+    # ndkVersion of app/build.gradle.kts; scripts/build_tools.sh refuses any other NDK
     ndk: 27.0.12077973
 
 AutoUpdateMode: Version
+# finds tagged versions only: until v1.25.0 to v1.31.1 are tagged, v1.24.0 is the newest it sees
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 1.16.2
-CurrentVersionCode: 11602
+CurrentVersion: 1.31.1
+CurrentVersionCode: 13101
