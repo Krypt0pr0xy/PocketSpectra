@@ -2175,7 +2175,7 @@ object Radio : UsbConnector.Listener {
             Function.MPT1327 -> _mpt1327Freq.value
             Function.HDLC4800 -> _hdlc4800Freq.value
             Function.VDL2 -> _vdl2Freq.value
-            Function.APRS -> _aprsFreq.value
+            Function.APRS -> aprsDialHz(_aprsFreq.value)
             Function.SSTV -> _sstvFreq.value
             Function.FAX -> FaxStations.dialHz(_faxFreq.value)
             Function.RTTY -> RttyStations.dialHz(_rtty.value.freq)
@@ -3861,17 +3861,29 @@ object Radio : UsbConnector.Listener {
      * multimon-ng each time would lose frames).
      */
     fun setAprsFreq(hz: Long) {
-        stopSatTrack()  // tuned by hand: a satellite pass is no longer followed
-        _aprsFreq.value = hz
-        prefs.aprsFreq = hz
+        setAprsFreqOnly(hz)  // tuned by hand: a satellite pass is no longer followed
         if (_function.value == Function.APRS) applyAprsTuning()
     }
 
     private val _aprsBaud = MutableStateFlow(1200)
-    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m) or 9600 Bd (G3RUH FSK, 70 cm and satellites). */
+    /** Packet speed: 1200 Bd (AFSK, APRS on 2 m), 9600 Bd (G3RUH FSK, 70 cm and satellites) or 300 Bd (shortwave, SSB). */
     val aprsBaud: StateFlow<Int> = _aprsBaud
 
-    /** Packet speed 1200 or 9600 Bd; restarts the decoder if running. */
+    /** A usual frequency with its speed (300 Bd on shortwave). */
+    fun setAprsChannel(hz: Long, baud: Int) {
+        if (baud != _aprsBaud.value) {
+            setAprsFreqOnly(hz)
+            setAprsBaud(baud)
+        } else setAprsFreq(hz)
+    }
+
+    private fun setAprsFreqOnly(hz: Long) {
+        stopSatTrack()
+        _aprsFreq.value = hz
+        prefs.aprsFreq = hz
+    }
+
+    /** Packet speed 300, 1200 or 9600 Bd; restarts the decoder if running. */
     fun setAprsBaud(baud: Int) {
         _aprsBaud.value = baud
         prefs.aprsBaud = baud
@@ -3881,7 +3893,8 @@ object Radio : UsbConnector.Listener {
     /**
      * NFM receiver; 1200 Bd: 12.5 kHz filter (10 kHz on CB, whose channels are 10 kHz apart) and the
      * discriminator tap into multimon-ng in APRS mode. 9600 Bd: 20 kHz filter (deviation 3 kHz +
-     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder.
+     * 4.8 kHz signal + 2 kHz offset on each side) and the engine's own decoder. 300 Bd: SSB as for
+     * the text modes, the frequency is the middle between the two tones.
      */
     fun startAprs() {
         if (!ensureDevice(Function.APRS)) return
@@ -3904,17 +3917,21 @@ object Radio : UsbConnector.Listener {
         val hz = _aprsFreq.value
         val w = aprsWidth(hz, _aprsBaud.value)
         if (w != aprsWidthSet) {
-            Engine.setDemod(Demod.NFM.id, w)
+            Engine.setDemod(if (_aprsBaud.value == 300) Demod.USB.id else Demod.NFM.id, w)
             aprsWidthSet = w
         }
-        Engine.analogTune(hz)
+        Engine.analogTune(aprsDialHz(hz))
     }
 
     /** The width startAprs/applyAprsTuning last set (0: set it at the next tuning). */
     private var aprsWidthSet = 0
 
+    /** Where the receiver sits for the packet frequency [hz]: on shortwave (SSB) below the tones. */
+    private fun aprsDialHz(hz: Long): Long = if (_aprsBaud.value == 300) TextRunner.dialHz(hz) else hz
+
     /** Channel filter of the APRS receiver at [hz]. */
     internal fun aprsWidth(hz: Long, baud: Int): Int = when {
+        baud == 300 -> TextRunner.BANDWIDTH
         baud == 9600 -> 20_000
         hz in CB_PACKET_RANGE -> 10_000
         else -> 12_500
