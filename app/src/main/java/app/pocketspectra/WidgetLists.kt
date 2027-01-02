@@ -110,7 +110,7 @@ object WidgetLists {
     internal fun rows(heightDp: Int, rowDp: Int): Int = ((heightDp - 46) / rowDp).coerceIn(1, MAX)
 
     internal fun views(ctx: Context, c: Class<*>, heightDp: Int): RemoteViews = when (c) {
-        FavoritesWidget::class.java -> favoriteViews(ctx, favorites(), rows(heightDp, 42))
+        FavoritesWidget::class.java -> favoriteViews(ctx, favorites(), rows(heightDp, 48))
         AircraftWidget::class.java -> listViews(ctx, aircraft(), rows(heightDp, 23), c, "ADSB")
         SensorWidget::class.java -> listViews(ctx, sensors(), rows(heightDp, 23), c, "ISM")
         else -> recorderViews(ctx, recorder(AutoRecorder.plans.value, AutoRecorder.live.value?.plan?.id, System.currentTimeMillis()), rows(heightDp, 40))

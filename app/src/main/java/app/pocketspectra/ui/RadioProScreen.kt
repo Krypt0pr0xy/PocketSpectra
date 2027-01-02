@@ -239,7 +239,11 @@ internal fun RadioProScreen(ui: RadioUi) {
     }
 
     if (ui.scanSheet) {
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { ui.scanSheet = false }, containerColor = Bg) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { ui.scanSheet = false }, containerColor = Bg,
+            // open all the way: half a low window cut off the start button
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 ScannerPanel()
             }

@@ -70,8 +70,10 @@ class ShortWindowTest {
         set(Radio, "_device", DeviceState.Connected("RTL-SDR Blog V4", listOf(0, 90, 200, 496)))
     }
 
+    private var backOwner: androidx.activity.OnBackPressedDispatcherOwner? = null
+
     private fun showApp() {
-        compose.setContent { PocketSpectraTheme { app.pocketspectra.App() } }
+        compose.setContent { backOwner = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current; PocketSpectraTheme { app.pocketspectra.App() } }
         repeat(5) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
     }
 
@@ -116,6 +118,18 @@ class ShortWindowTest {
         compose.onNode(hasContentDescription("Alle nach Frequenz anzeigen")).performClick()
         compose.waitForIdle()
         app.pocketspectra.ui.DIGITAL_MODES.forEach { d -> assertTrue(d.title, compose.onAllNodesWithText(d.title, substring = true).fetchSemanticsNodes().isNotEmpty()) }
+    }
+
+    /** "Back" closes the overview by frequency; without one the app is left. */
+    @Test fun backClosesTheOverview() {
+        showApp()
+        app.pocketspectra.ui.BandNav.digital.value = true
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodes(androidx.compose.ui.test.hasTestTag(app.pocketspectra.ui.BAND_OVERVIEW_TAG)).fetchSemanticsNodes().size)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        backOwner!!.onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasTestTag(app.pocketspectra.ui.BAND_OVERVIEW_TAG)).fetchSemanticsNodes().size)
     }
 
     /** The handle beside the spectrum: dragged, the spectrum gets narrower and stays so; a tap resets it. */
