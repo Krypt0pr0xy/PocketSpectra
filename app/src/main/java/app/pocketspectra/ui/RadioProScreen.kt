@@ -48,6 +48,10 @@ import app.pocketspectra.data.formatBandwidth
 import app.pocketspectra.sdr.Function
 import app.pocketspectra.sdr.Radio
 
+/** Size of the start button: with the window's height, as far as the controls' width [widthDp] has room for the row. */
+internal fun playButtonDp(heightDp: Int, widthDp: Float): Float =
+    minOf(heightDp * 0.1f, widthDp * 0.24f).coerceIn(48f, 96f)
+
 /**
  * Landscape "pro" view of the radio: spectrum and waterfall over almost the whole screen,
  * a narrow control column on the right (frequency, modulation, bandwidth, step, squelch).
@@ -146,14 +150,17 @@ internal fun RadioProScreen(ui: RadioUi) {
             Surface(color = Surface1, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     FrequencyDisplay(a.freq, onDelta = { Radio.tuneBy(it) }, onTap = { ui.keypad = true }, compact = true)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalIconButton(onClick = { Radio.tuneBy(-a.step.toLong()) }) { Icon(Icons.Default.ChevronLeft, tr("Frequenz runter")) }
+                    androidx.compose.foundation.layout.BoxWithConstraints { val room = maxWidth.value; Row(verticalAlignment = Alignment.CenterVertically) {
+                        val play = playButtonDp(androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp, room).dp
+                        val side = Modifier.size(maxOf(play * 0.75f, 40.dp))
+                        val sideIcon = Modifier.size(maxOf(play * 0.4f, 24.dp))
+                        FilledTonalIconButton(onClick = { Radio.tuneBy(-a.step.toLong()) }, modifier = side) { Icon(Icons.Default.ChevronLeft, tr("Frequenz runter"), sideIcon) }
                         FilledIconButton(
                             onClick = { if (active) Radio.stop() else Radio.startRadio() },
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = if (active) Bad else Accent),
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        ) { Icon(if (active) Icons.Default.Stop else Icons.Default.PlayArrow, if (active) tr("Stopp") else tr("Start")) }
-                        FilledTonalIconButton(onClick = { Radio.tuneBy(a.step.toLong()) }) { Icon(Icons.Default.ChevronRight, tr("Frequenz hoch")) }
+                            modifier = Modifier.padding(horizontal = 6.dp).size(play),
+                        ) { Icon(if (active) Icons.Default.Stop else Icons.Default.PlayArrow, if (active) tr("Stopp") else tr("Start"), Modifier.size(play * 0.6f)) }
+                        FilledTonalIconButton(onClick = { Radio.tuneBy(a.step.toLong()) }, modifier = side) { Icon(Icons.Default.ChevronRight, tr("Frequenz hoch"), sideIcon) }
                         IconButton(onClick = { if (stored != null) ui.memSheet = true else ui.saveDialog = true }) {
                             Icon(
                                 if (stored != null) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -161,11 +168,12 @@ internal fun RadioProScreen(ui: RadioUi) {
                                 tint = if (stored != null) Warn else TextDim,
                             )
                         }
-                    }
+                    } }
                     StepSelector(a.step)
                     SignalMeter(if (active) sig.db else -120f, a.squelch)
                 }
             }
+            if (active && a.demod == Demod.WFM && rds.hasData) RdsPanel(rds, Modifier)
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 androidx.compose.material3.FilledTonalButton(onClick = { ui.memSheet = true }, modifier = Modifier.weight(1f)) {
@@ -223,7 +231,6 @@ internal fun RadioProScreen(ui: RadioUi) {
                     label = { Text(tr("Rauschunterdrückung: {0}", NR_LEVELS[a.nr]), fontSize = Type.Caption, maxLines = 1, softWrap = false) },
                 )
             }
-            if (active && a.demod == Demod.WFM && rds.hasData) RdsPanel(rds)
             Text(
                 tr("Spektrum: tippen = abstimmen, ziehen = verschieben. Bandplan unter „Extras“."),
                 color = TextDim, fontSize = Type.Hint,

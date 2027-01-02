@@ -137,6 +137,12 @@ class ShortWindowTest {
         assertEquals(0, Radio.prefs.spectrumHeight("quer-digital"))
     }
 
+    /** The start button grows with the window, never below the size of a finger or out of a narrow column. */
+    @Test fun startButtonFollowsTheWindow() {
+        assertEquals(48f, app.pocketspectra.ui.playButtonDp(360, 280f)); assertEquals(80f, app.pocketspectra.ui.playButtonDp(800, 340f), 0.1f)
+        assertEquals(96f, app.pocketspectra.ui.playButtonDp(1400, 600f)); assertEquals(52.8f, app.pocketspectra.ui.playButtonDp(800, 220f), 0.1f)
+    }
+
     @Test fun bothPanesKeepTheirWidth() {
         assertEquals(240f, app.pocketspectra.ui.paneWidth(10f, 1000f)); assertEquals(760f, app.pocketspectra.ui.paneWidth(990f, 1000f))
         assertEquals(500f, app.pocketspectra.ui.paneWidth(500f, 1000f)); assertEquals(200f, app.pocketspectra.ui.paneWidth(300f, 400f))

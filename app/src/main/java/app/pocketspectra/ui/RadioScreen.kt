@@ -652,8 +652,8 @@ private val PTY_NAMES get() = listOf(
 
 /** Station name, radio text and programme type from RDS. */
 @Composable
-internal fun RdsPanel(r: app.pocketspectra.sdr.RdsState) {
-    Surface(color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+internal fun RdsPanel(r: app.pocketspectra.sdr.RdsState, modifier: Modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+    Surface(color = Surface2, shape = RoundedCornerShape(Corner.M), modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
