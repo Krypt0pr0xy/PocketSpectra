@@ -66,6 +66,14 @@ class WidgetsTest {
 
     private fun send(action: String) { RadioWidget().onReceive(ctx, android.content.Intent(ctx, RadioWidget::class.java).setAction(action)); idle() }
 
+    /** "Stopp" closes the stick in the background; a start before that is done waits for it ("Verbinde …"). */
+    private fun stickClosed() {
+        val job = Radio.javaClass.getDeclaredField("netClosing").apply { isAccessible = true }.get(Radio) as kotlinx.coroutines.Job?
+        val end = System.nanoTime() + 10_000_000_000
+        while (job?.isCompleted == false && System.nanoTime() < end) { idle(); Thread.sleep(5) }
+        assertTrue("stick still closing", job?.isCompleted != false)
+    }
+
     /** The widget as the launcher draws it (pictures in build/widgets). */
     private fun draw(v: android.widget.RemoteViews, w: Int, h: Int, name: String): View {
         val view = v.apply(ctx, FrameLayout(ctx))
@@ -180,6 +188,7 @@ class WidgetsTest {
             assertEquals(1, rows(draw(WidgetLists.favoriteViews(ctx, WidgetLists.favorites(), 1), 320, 90, "favoriten_klein")).childCount)
             FavoritesWidget().onReceive(ctx, android.content.Intent(ctx, FavoritesWidget::class.java).setAction(ListWidget.STOP)); idle()
             assertEquals(Function.IDLE, Radio.function.value)
+            stickClosed()
             flow("_device").value = DeviceState.NoDevice
             WidgetLists.pick("mem:1"); WidgetLists.pick("mem:99"); idle()
             assertTrue(WidgetLists.favorites().title, "Kein Stick" in WidgetLists.favorites().title)
